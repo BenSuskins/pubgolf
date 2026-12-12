@@ -7,45 +7,34 @@ import { API_BASE_URL, gamePath } from '@/lib/apiLocation';
 interface UseGameStreamOptions {
   gameCode: string | null;
   onGameStateUpdate: (state: GameState) => void;
-  onReconnect?: () => void;
   enabled?: boolean;
 }
 
 export function useGameStream({
   gameCode,
   onGameStateUpdate,
-  onReconnect,
   enabled = true,
 }: UseGameStreamOptions) {
-  const [connectedGame, setConnectedGame] = useState<string | null>(null);
-  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [disconnectedGame, setDisconnectedGame] = useState<string | null>(null);
   const updateRef = useRef(onGameStateUpdate);
-  const reconnectRef = useRef(onReconnect);
 
   useEffect(() => {
     updateRef.current = onGameStateUpdate;
-    reconnectRef.current = onReconnect;
-  }, [onGameStateUpdate, onReconnect]);
+  }, [onGameStateUpdate]);
 
   useEffect(() => {
     if (!gameCode || !enabled) return;
 
     let disposed = false;
-    let hasConnected = false;
     const stream = new EventSource(
       `${API_BASE_URL}${gamePath(gameCode.toLowerCase(), '/stream')}`
     );
     stream.onopen = () => {
       if (disposed) return;
-      setConnectedGame(gameCode);
-      setConnectionError(null);
-      if (hasConnected) reconnectRef.current?.();
-      hasConnected = true;
+      setDisconnectedGame(null);
     };
     stream.onerror = () => {
-      if (disposed) return;
-      setConnectedGame(null);
-      setConnectionError('Reconnecting — live updates may be delayed.');
+      if (!disposed) setDisconnectedGame(gameCode);
     };
     const receiveSnapshot = (event: Event) => {
       if (disposed) return;
@@ -65,5 +54,9 @@ export function useGameStream({
     };
   }, [gameCode, enabled]);
 
-  return { isConnected: enabled && !!gameCode && connectedGame === gameCode, connectionError: enabled && gameCode ? connectionError : null };
+  return {
+    connectionError: enabled && gameCode && disconnectedGame === gameCode
+      ? 'Reconnecting — live updates may be delayed.'
+      : null,
+  };
 }

@@ -40,3 +40,17 @@ test('uses fresh scores when returning to the score form', async ({ authenticate
   await page.getByRole('link', { name: 'Log Your Sips' }).click();
   await expect(page.getByRole('heading', { name: /hole 2/i })).toBeVisible();
 });
+
+test('hydrates the leaderboard directly from the server and live stream', async ({ authenticatedPage: page }) => {
+  const reads: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'GET' && /^\/api\/v1\/games\/[^/]+$/.test(new URL(request.url()).pathname)) {
+      reads.push(request.url());
+    }
+  });
+  const stream = page.waitForResponse(response => response.url().endsWith('/stream'));
+  await page.goto('/game');
+  expect((await stream).ok()).toBe(true);
+  await expect(page.getByText('TestPlayer', { exact: true }).first()).toBeVisible();
+  expect(reads).toEqual([]);
+});

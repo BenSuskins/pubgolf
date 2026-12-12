@@ -27,29 +27,31 @@ afterEach(() => { globalThis.EventSource = originalEventSource; });
 describe('useGameStream', () => {
   test('receives snapshots and reports reconnects', () => {
     const update = mock(() => {});
-    const reconnect = mock(() => {});
-    const { result, unmount } = renderHook(() => useGameStream({ gameCode: 'PAR001', onGameStateUpdate: update, onReconnect: reconnect }));
+    const { result, unmount } = renderHook(() => useGameStream({ gameCode: 'PAR001', onGameStateUpdate: update }));
     const connection = EventSourceFake.connections[0];
     expect(connection.url).toEndWith('/api/v1/games/par001/stream');
     act(() => { connection.onopen?.(); });
-    expect(result.current.isConnected).toBe(true);
-    expect(reconnect).not.toHaveBeenCalled();
+    expect(result.current.connectionError).toBeNull();
     const snapshot = { gameCode: 'PAR001', players: [] } as unknown as GameState;
     act(() => { connection.snapshot(snapshot); });
     expect(update).toHaveBeenCalledWith(snapshot);
     act(() => { connection.onerror?.(); });
-    expect(result.current.isConnected).toBe(false);
     expect(result.current.connectionError).toContain('Reconnecting');
     act(() => { connection.onopen?.(); });
-    expect(reconnect).toHaveBeenCalledTimes(1);
+    expect(result.current.connectionError).toBeNull();
+    const latest = { ...snapshot, status: 'COMPLETED' };
+    act(() => { connection.snapshot(latest); });
+    expect(update).toHaveBeenLastCalledWith(latest);
     unmount();
     expect(connection.closed).toBe(true);
   });
   test('replaces the connection when the game changes and ignores stale events', () => {
     const update = mock(() => {});
-    const { rerender, unmount } = renderHook(({ gameCode }) => useGameStream({ gameCode, onGameStateUpdate: update }), { initialProps: { gameCode: 'PAR001' } });
+    const { result, rerender, unmount } = renderHook(({ gameCode }) => useGameStream({ gameCode, onGameStateUpdate: update }), { initialProps: { gameCode: 'PAR001' } });
     const first = EventSourceFake.connections[0];
+    act(() => { first.onerror?.(); });
     rerender({ gameCode: 'PAR002' });
+    expect(result.current.connectionError).toBeNull();
     expect(first.closed).toBe(true);
     act(() => { first.snapshot({ gameCode: 'PAR001' }); });
     expect(update).not.toHaveBeenCalled();

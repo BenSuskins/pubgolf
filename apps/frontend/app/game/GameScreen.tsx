@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { AnimatePresence } from 'motion/react';
@@ -10,43 +9,34 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useSessionStorage } from '@/hooks/useSessionStorage';
 import { useGameStream } from '@/hooks/useGameStream';
 import { Leaderboard } from '@/components/Leaderboard';
-import { ScoreboardSkeleton } from '@/components/ScoreboardSkeleton';
 import { ShareModal } from '@/components/ShareModal';
 import { CelebrationScreen } from '@/components/CelebrationScreen';
 import { EventNotificationOverlay } from '@/components/EventNotificationOverlay';
 import { EventBanner } from '@/components/EventBanner';
 import { Player, GameState } from '@/lib/types';
 import { GAME_RULES_HREF } from '@/lib/constants';
-import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
-export default function GameScreen({ initialGame, initialGameCode, initialPlayerId }: { initialGame: GameState; initialGameCode: string; initialPlayerId: string }) {
-  const [committedGameState, setCommittedGameState] = useState<GameState | null>(initialGame);
-  const [gameCode, setGameCode] = useState<string>(initialGameCode);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+export default function GameScreen({ initialGame, playerId }: { initialGame: GameState; playerId: string }) {
+  const [game, setGame] = useState(initialGame);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showCelebration, setShowCelebration] = useState(initialGame.status === 'COMPLETED');
   const [showEventNotification, setShowEventNotification] = useState(false);
   const [hasPubRoute, setHasPubRoute] = useState(false);
-  const [playerId, setPlayerId] = useState<string | null>(initialPlayerId);
   const previousEventIdRef = useRef<string | null>(null);
   const gameStateRevisionRef = useRef(0);
-  const router = useRouter();
   const { getGameCode, getPlayerId } = useLocalStorage();
   const { getLastSeenEventId, setLastSeenEventId, getQueuedEventId, setQueuedEventId } =
     useSessionStorage();
 
-  const players = committedGameState?.players || [];
-  const status = committedGameState?.status || 'ACTIVE';
-  const hostPlayerId = committedGameState?.hostPlayerId || null;
-  const activeEvent = committedGameState?.activeEvent || null;
-  // The course comes with game state, so a host's par edit re-ranks the board live.
-  const pars = (committedGameState?.holes ?? []).map((hole) => hole.par);
+  const { gameCode, players, status, hostPlayerId, activeEvent, holes } = game;
+  const pars = holes.map((hole) => hole.par);
+  const isCompleted = status === 'COMPLETED';
 
   const handleGameStateUpdate = useCallback(
     (state: GameState) => {
       gameStateRevisionRef.current += 1;
-      setCommittedGameState(state);
+      setGame(state);
 
       const newEventId = state.activeEvent?.id ?? null;
       const prevEventId = previousEventIdRef.current;
@@ -73,62 +63,48 @@ export default function GameScreen({ initialGame, initialGameCode, initialPlayer
       if (state.status === 'COMPLETED') {
         setShowCelebration(true);
       }
-      setError('');
+      setRefreshFailed(false);
     },
     [getLastSeenEventId, getQueuedEventId, setQueuedEventId]
   );
 
-  const fetchGame = useCallback(async () => {
-    const code = getGameCode();
-    if (!code) {
-      router.push('/play');
-      return;
-    }
-
-    const revision = gameStateRevisionRef.current;
-    try {
-      const state = await getGameState(code);
-      // A stream snapshot can overtake this request while it is in flight.
-      if (gameStateRevisionRef.current === revision) handleGameStateUpdate(state);
-    } catch (err) {
-      if (gameStateRevisionRef.current === revision) {
-        setError(err instanceof Error ? err.message : "Couldn't load the round. Try again.");
-      }
-    } finally {
-      setGameCode(code);
-      setPlayerId(getPlayerId());
-      setLoading(false);
-    }
-  }, [getGameCode, getPlayerId, router, handleGameStateUpdate]);
-
   const { connectionError } = useGameStream({
     gameCode,
     onGameStateUpdate: handleGameStateUpdate,
-    onReconnect: fetchGame,
-    enabled: !loading && status !== 'COMPLETED',
+    enabled: !isCompleted,
   });
+  const warning = connectionError ?? (refreshFailed ? 'Couldn’t refresh scores. Showing the last update.' : null);
 
+  // Each stream starts with a snapshot. A sleeping phone can silently miss updates.
   useEffect(() => {
-    // The request settles before fetchGame updates state.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchGame();
-  }, [fetchGame]);
-
-  // Mobile browsers drop the connection while the phone is locked or backgrounded;
-  // refetch when the page becomes visible again so the board is never stale.
-  useEffect(() => {
-    const refreshIfVisible = () => {
-      if (document.visibilityState === 'visible') {
-        fetchGame();
+    let pending = false;
+    let disposed = false;
+    const refreshIfVisible = async () => {
+      if (document.visibilityState !== 'visible') return;
+      if (getGameCode()?.toLowerCase() !== gameCode.toLowerCase() || getPlayerId() !== playerId) {
+        window.location.reload();
+        return;
+      }
+      if (isCompleted || pending) return;
+      pending = true;
+      const revision = gameStateRevisionRef.current;
+      try {
+        const state = await getGameState(gameCode);
+        if (!disposed && revision === gameStateRevisionRef.current) handleGameStateUpdate(state);
+      } catch {
+        if (!disposed && revision === gameStateRevisionRef.current) setRefreshFailed(true);
+      } finally {
+        pending = false;
       }
     };
     document.addEventListener('visibilitychange', refreshIfVisible);
     window.addEventListener('focus', refreshIfVisible);
     return () => {
+      disposed = true;
       document.removeEventListener('visibilitychange', refreshIfVisible);
       window.removeEventListener('focus', refreshIfVisible);
     };
-  }, [fetchGame]);
+  }, [gameCode, playerId, getGameCode, getPlayerId, handleGameStateUpdate, isCompleted]);
 
   useEffect(() => {
     if (!gameCode) return;
@@ -154,39 +130,13 @@ export default function GameScreen({ initialGame, initialGameCode, initialPlayer
 
   const currentPlayer = players.find((p) => p.id === playerId);
   const hasUsedWildcard = currentPlayer?.randomise != null;
-  const isHost = playerId !== null && playerId === hostPlayerId;
-  const isCompleted = status === 'COMPLETED';
+  const isHost = playerId === hostPlayerId;
 
   const holeCount = pars.length || 9;
   const referencePlayer = currentPlayer ?? players[0];
   const currentHole = referencePlayer ? referencePlayer.currentHole : 1;
 
   const getWinners = (): Player[] => players.filter((player) => player.rank === 1);
-
-  if (error) {
-    return (
-      <main className="min-h-full flex flex-col items-center justify-center p-4 gap-4">
-        <ErrorMessage
-          message={error}
-          variant="card"
-          action={{
-            label: 'Try Again',
-            onClick: () => {
-              setError('');
-              setLoading(true);
-              fetchGame();
-            },
-          }}
-        />
-        <button
-          onClick={() => router.push('/play')}
-          className="text-sm text-[var(--color-text-secondary)] hover:underline"
-        >
-          Back to Home
-        </button>
-      </main>
-    );
-  }
 
   return (
     <main className="page-container py-5 md:py-8">
@@ -236,9 +186,9 @@ export default function GameScreen({ initialGame, initialGameCode, initialPlayer
           </div>
         </header>
 
-        {connectionError && !isCompleted && (
+        {warning && !isCompleted && (
           <div className="bg-[rgba(224,185,93,0.08)] border border-[var(--color-border-gold)] rounded-xl px-4 py-2 flex items-center justify-between gap-3">
-            <p className="text-sm text-[var(--color-accent)]">{connectionError}</p>
+            <p className="text-sm text-[var(--color-accent)]">{warning}</p>
             <button
               onClick={() => window.location.reload()}
               className="text-xs text-[var(--color-accent)] underline shrink-0"
@@ -260,23 +210,19 @@ export default function GameScreen({ initialGame, initialGameCode, initialPlayer
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)]">
           <section className="min-w-0">
-            {loading ? (
-              <ScoreboardSkeleton />
-            ) : (
-              <Leaderboard
-                players={players}
-                pars={pars}
-                currentPlayerId={playerId ?? undefined}
-                hostPlayerId={hostPlayerId ?? undefined}
-              />
-            )}
+            <Leaderboard
+              players={players}
+              pars={pars}
+              currentPlayerId={playerId}
+              hostPlayerId={hostPlayerId ?? undefined}
+            />
           </section>
 
           <nav
             aria-label="Round actions"
             className="space-y-3 lg:sticky lg:top-6 lg:glass lg:rounded-2xl lg:p-4"
           >
-            {playerId && !isCompleted && (
+            {!isCompleted && (
               <>
                 <Link
                   prefetch={false}
