@@ -1,8 +1,13 @@
 import { expect, mock, test } from 'bun:test';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { GameState } from '@/lib/types';
 
 const getGameState = mock(async (): Promise<GameState> => { throw new Error('offline'); });
+const getPenaltyOptions = mock(async () => ({ penalties: [
+  { type: 'SKIP', points: 5, name: 'Skip a drink' },
+  { type: 'CHUNDER', points: 10, name: 'Tactical chunder' },
+] }));
+const submitScore = mock(async () => {});
 let publish: (state: GameState) => void;
 mock.module('next/link', () => ({
   default: ({ href, children }: React.PropsWithChildren<{ href: string }>) => <a href={href}>{children}</a>,
@@ -10,7 +15,7 @@ mock.module('next/link', () => ({
 // Keep the foreground session independent of other suites' storage mocks.
 const session = { getGameCode: () => 'abc123', getPlayerId: () => 'a' };
 mock.module('@/hooks/useLocalStorage', () => ({ useLocalStorage: () => session }));
-mock.module('@/lib/api', () => ({ getGameState, submitScore: mock(), getRoute: async () => ({ pubs: [] }) }));
+mock.module('@/lib/api', () => ({ getGameState, getPenaltyOptions, submitScore, getRoute: async () => ({ pubs: [] }) }));
 mock.module('@/hooks/useGameStream', () => ({
   useGameStream: ({ onGameStateUpdate }: { onGameStateUpdate: typeof publish }) => {
     publish = onGameStateUpdate;
@@ -19,16 +24,20 @@ mock.module('@/hooks/useGameStream', () => ({
 }));
 const { default: GameScreen } = await import('./GameScreen');
 
-async function openLeaderboard() {
+async function openLeaderboard(serverFailed = false) {
+  getPenaltyOptions.mockClear();
+  submitScore.mockClear();
   getGameState.mockClear();
   const game: GameState = {
     gameId: '1', gameCode: 'ABC123', status: 'ACTIVE', hostPlayerId: 'a',
-    activeEvent: null, holes: [], players: [{
-      id: 'a', name: 'Alice', rank: 1, currentHole: 2, holesPlayed: 1, scores: [0],
+    activeEvent: null,
+    holes: Array.from({ length: 9 }, (_, i) => ({ hole: i + 1, par: 3, drinks: {} })),
+    players: [{
+      id: 'a', name: 'Alice', rank: 1, currentHole: 2, holesPlayed: 1, scores: [0, null, null],
       totalScore: 0, parRelative: -3, randomise: null, penalties: [],
     }],
   };
-  await act(async () => { render(<GameScreen initialGame={game} playerId="a" />); });
+  await act(async () => { render(<GameScreen initialGame={game} playerId="a" penalties={serverFailed ? undefined : []} />); });
   return game;
 }
 
@@ -55,4 +64,50 @@ test('a late wake-up response cannot replace newer live standings', async () => 
   });
   expect(getGameState).toHaveBeenCalledTimes(1);
   expect(screen.getByText(/Hole 3 of 9/)).toBeVisible();
+});
+
+async function clickButton(name: RegExp) {
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+}
+
+test('waits for the saved score before opening the next hole', async () => {
+  const game = await openLeaderboard();
+  expect(getPenaltyOptions).not.toHaveBeenCalled();
+  const refresh = Promise.withResolvers<GameState>();
+  getGameState.mockReturnValueOnce(refresh.promise);
+  await clickButton(/log your sips/i);
+  await clickButton(/log it/i);
+  expect(screen.getByRole('dialog')).toBeVisible();
+  expect(submitScore).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    refresh.resolve({ ...game, players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }] });
+  });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await clickButton(/log your sips/i);
+  expect(screen.getByRole('dialog', { name: /Hole 3/ })).toBeVisible();
+});
+
+test('recovers penalty choices when server options were unavailable', async () => {
+  await openLeaderboard(true);
+  await clickButton(/log your sips/i);
+  expect(getPenaltyOptions).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: /Tactical chunder/ })).toBeVisible();
+  await clickButton(/Skip a drink/);
+  await clickButton(/log it/i);
+  expect(submitScore).toHaveBeenCalledWith('ABC123', 'a', 2, 5, 'SKIP');
+});
+
+test('a failed post-save refresh blocks stale edits until live standings recover', async () => {
+  const game = await openLeaderboard();
+  await clickButton(/log your sips/i);
+  await clickButton(/log it/i);
+  expect(screen.getByText(/Score saved. Refresh/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /log your sips/i })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Hole 2,/ })).toBeNull();
+  await act(async () => {
+    publish({ ...game, players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }] });
+  });
+  await clickButton(/log your sips/i);
+  expect(screen.getByRole('dialog', { name: /Hole 3/ })).toBeVisible();
+  expect(submitScore).toHaveBeenCalledTimes(1);
 });
