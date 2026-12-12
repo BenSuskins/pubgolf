@@ -7,6 +7,9 @@ let publish: (state: GameState) => void;
 mock.module('next/link', () => ({
   default: ({ href, children }: React.PropsWithChildren<{ href: string }>) => <a href={href}>{children}</a>,
 }));
+// Keep the foreground session independent of other suites' storage mocks.
+const session = { getGameCode: () => 'abc123', getPlayerId: () => 'a' };
+mock.module('@/hooks/useLocalStorage', () => ({ useLocalStorage: () => session }));
 mock.module('@/lib/api', () => ({ getGameState, getRoute: async () => ({ pubs: [] }) }));
 mock.module('@/hooks/useGameStream', () => ({
   useGameStream: ({ onGameStateUpdate }: { onGameStateUpdate: typeof publish }) => {
@@ -25,8 +28,6 @@ async function openLeaderboard() {
       totalScore: 0, parRelative: -3, randomise: null, penalties: [],
     }],
   };
-  document.cookie = 'gameCode=abc123';
-  document.cookie = 'playerId=a';
   await act(async () => { render(<GameScreen initialGame={game} playerId="a" />); });
   return game;
 }
