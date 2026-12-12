@@ -184,7 +184,7 @@ test.describe('Complete Game', () => {
         await celebration.click();
       }
 
-      await expect(page.getByRole('link', { name: 'Log Your Sips' })).not.toBeVisible();
+      await expect(page.getByRole('button', { name: 'Log your sips' })).not.toBeVisible();
     });
   });
 

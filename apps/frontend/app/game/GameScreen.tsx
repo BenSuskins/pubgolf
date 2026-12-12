@@ -4,27 +4,30 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { AnimatePresence } from 'motion/react';
-import { getGameState, getRoute } from '@/lib/api';
+import { getGameState, getPenaltyOptions, getRoute, submitScore, type PenaltyOption } from '@/lib/api';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useSessionStorage } from '@/hooks/useSessionStorage';
 import { useGameStream } from '@/hooks/useGameStream';
+import { ScoreDock, Scoring } from '@/components/Scoring';
 import { Leaderboard } from '@/components/Leaderboard';
 import { ShareModal } from '@/components/ShareModal';
 import { CelebrationScreen } from '@/components/CelebrationScreen';
 import { EventNotificationOverlay } from '@/components/EventNotificationOverlay';
 import { EventBanner } from '@/components/EventBanner';
-import { Player, GameState } from '@/lib/types';
+import { Player, GameState, PenaltyType, PubLocation } from '@/lib/types';
 import { GAME_RULES_HREF } from '@/lib/constants';
 
-export default function GameScreen({ initialGame, playerId }: { initialGame: GameState; playerId: string }) {
+export default function GameScreen({ initialGame, playerId, penalties: serverPenalties }: { penalties?: PenaltyOption[]; initialGame: GameState; playerId: string }) {
   const [game, setGame] = useState(initialGame);
-  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [recoveredPenalties, setRecoveredPenalties] = useState<PenaltyOption[]>([]);
+  const [refreshError, setRefreshError] = useState<'wake' | 'save' | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showCelebration, setShowCelebration] = useState(initialGame.status === 'COMPLETED');
   const [showEventNotification, setShowEventNotification] = useState(false);
-  const [hasPubRoute, setHasPubRoute] = useState(false);
+  const [pubs, setPubs] = useState<PubLocation[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
   const previousEventIdRef = useRef<string | null>(null);
-  const gameStateRevisionRef = useRef(0);
+  const latestGame = useRef(initialGame);
   const { getGameCode, getPlayerId } = useLocalStorage();
   const { getLastSeenEventId, setLastSeenEventId, getQueuedEventId, setQueuedEventId } =
     useSessionStorage();
@@ -33,9 +36,14 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
   const pars = holes.map((hole) => hole.par);
   const isCompleted = status === 'COMPLETED';
 
+  useEffect(() => {
+    if (serverPenalties !== undefined) return;
+    getPenaltyOptions().then(({ penalties }) => setRecoveredPenalties(penalties)).catch(() => {});
+  }, [serverPenalties]);
+
   const handleGameStateUpdate = useCallback(
     (state: GameState) => {
-      gameStateRevisionRef.current += 1;
+      latestGame.current = state;
       setGame(state);
 
       const newEventId = state.activeEvent?.id ?? null;
@@ -63,7 +71,7 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
       if (state.status === 'COMPLETED') {
         setShowCelebration(true);
       }
-      setRefreshFailed(false);
+      setRefreshError(null);
     },
     [getLastSeenEventId, getQueuedEventId, setQueuedEventId]
   );
@@ -73,7 +81,9 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
     onGameStateUpdate: handleGameStateUpdate,
     enabled: !isCompleted,
   });
-  const warning = connectionError ?? (refreshFailed ? 'Couldn’t refresh scores. Showing the last update.' : null);
+  const warning = refreshError === 'save'
+    ? 'Score saved. Refresh the leaderboard before scoring again.'
+    : connectionError ?? (refreshError ? 'Couldn’t refresh scores. Showing the last update.' : null);
 
   // Each stream starts with a snapshot. A sleeping phone can silently miss updates.
   useEffect(() => {
@@ -85,14 +95,14 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
         window.location.reload();
         return;
       }
-      if (isCompleted || pending) return;
+      if (isCompleted || selected !== null || pending) return;
       pending = true;
-      const revision = gameStateRevisionRef.current;
+      const before = latestGame.current;
       try {
         const state = await getGameState(gameCode);
-        if (!disposed && revision === gameStateRevisionRef.current) handleGameStateUpdate(state);
+        if (!disposed && before === latestGame.current) handleGameStateUpdate(state);
       } catch {
-        if (!disposed && revision === gameStateRevisionRef.current) setRefreshFailed(true);
+        if (!disposed && before === latestGame.current) setRefreshError(error => error ?? 'wake');
       } finally {
         pending = false;
       }
@@ -104,7 +114,7 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
       document.removeEventListener('visibilitychange', refreshIfVisible);
       window.removeEventListener('focus', refreshIfVisible);
     };
-  }, [gameCode, playerId, getGameCode, getPlayerId, handleGameStateUpdate, isCompleted]);
+  }, [gameCode, playerId, getGameCode, getPlayerId, handleGameStateUpdate, isCompleted, selected]);
 
   useEffect(() => {
     if (!gameCode) return;
@@ -112,9 +122,9 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
     const checkPubRoute = async () => {
       try {
         const routeData = await getRoute(gameCode);
-        setHasPubRoute(routeData.pubs.length > 0);
+        setPubs(routeData.pubs);
       } catch {
-        setHasPubRoute(false);
+        setPubs([]);
       }
     };
 
@@ -136,10 +146,38 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
   const referencePlayer = currentPlayer ?? players[0];
   const currentHole = referencePlayer ? referencePlayer.currentHole : 1;
 
+  const currentCourseHole = !isCompleted && refreshError !== 'save' && currentPlayer ? holes[currentHole - 1] : null;
+
+  async function saveScore(hole: number, score: number, penalty: PenaltyType | null) {
+    if (getPlayerId() !== playerId || getGameCode()?.toLowerCase() !== gameCode.toLowerCase()) {
+      throw new Error('Round changed. Refresh before saving.');
+    }
+    await submitScore(gameCode, playerId, hole, score, penalty);
+    toast('Hole ' + hole + ' saved');
+
+    // A stream update during the POST may belong to a different player.
+    const saved = (state: GameState) => {
+      const player = state.players.find(p => p.id === playerId);
+      return player?.scores[hole - 1] === score &&
+        (player.penalties.find(p => p.hole === hole)?.type ?? null) === penalty;
+    };
+    if (saved(latestGame.current)) return;
+
+    try {
+      const state = await getGameState(gameCode);
+      if (saved(latestGame.current)) return;
+      if (saved(state)) handleGameStateUpdate(state);
+      else setRefreshError('save');
+    } catch {
+      // The POST succeeded. Never ask the player to submit it twice.
+      if (!saved(latestGame.current)) setRefreshError('save');
+    }
+  }
+
   const getWinners = (): Player[] => players.filter((player) => player.rank === 1);
 
   return (
-    <main className="page-container py-5 md:py-8">
+    <main className="page-container py-5 md:py-8" style={currentCourseHole ? { marginBottom: 'calc(96px + env(safe-area-inset-bottom))' } : undefined}>
       <div className="space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -213,6 +251,7 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
             <Leaderboard
               players={players}
               pars={pars}
+              onScore={currentCourseHole ? setSelected : undefined}
               currentPlayerId={playerId}
               hostPlayerId={hostPlayerId ?? undefined}
             />
@@ -224,13 +263,14 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
           >
             {!isCompleted && (
               <>
-                <Link
-                  prefetch={false}
-                  href="/submit-score"
-                  className="block w-full py-4 px-4 btn-gradient text-center text-[17px] rounded-2xl"
-                >
-                  LOG YOUR SIPS
-                </Link>
+                {currentPlayer && currentCourseHole && (
+                  <>
+                    <ScoreDock hole={currentCourseHole} onOpen={() => setSelected(currentHole)} />
+                    <Scoring selected={selected} onClose={() => setSelected(null)} player={currentPlayer}
+                      holes={holes} pubs={pubs} penalties={serverPenalties ?? recoveredPenalties}
+                      onSave={saveScore} />
+                  </>
+                )}
                 <div className={`grid gap-2.5 ${isHost ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   {hasUsedWildcard ? (
                     <div
@@ -281,7 +321,7 @@ export default function GameScreen({ initialGame, playerId }: { initialGame: Gam
                 </div>
               </>
             )}
-            {hasPubRoute && (
+            {pubs.length > 0 && (
               <Link
                 href="/game/map"
                 className="block py-3 px-4 glass text-center font-semibold text-[13.5px] rounded-[14px] hover:bg-[var(--color-surface-hover)] transition-colors text-[var(--color-text-secondary)]"

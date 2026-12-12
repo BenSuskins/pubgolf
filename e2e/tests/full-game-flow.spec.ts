@@ -27,20 +27,18 @@ test.describe('Full Game Flow', () => {
     // Live update: the host's scoreboard shows Player2 joining without a reload
     await expect(page.locator('ol[aria-label="Leaderboard"] > li')).toHaveCount(2, { timeout: 15_000 });
 
-    await page.getByRole('link', { name: 'Log Your Sips' }).click();
-    await page.getByRole('button', { name: /^Hole 1,/ }).click();
+    await page.getByRole('button', { name: 'Log your sips' }).click();
     await page.getByRole('button', { name: 'Increment' }).click();
     await page.getByRole('button', { name: 'Increment' }).click();
-    await page.getByRole('button', { name: 'Log It' }).click();
+    await page.getByRole('button', { name: 'Log it' }).click();
 
     await expect(page).toHaveURL('/game');
 
-    await player2Page.getByRole('link', { name: 'Log Your Sips' }).click();
-    await player2Page.getByRole('button', { name: /^Hole 1,/ }).click();
+    await player2Page.getByRole('button', { name: 'Log your sips' }).click();
     for (let i = 0; i < 4; i++) {
       await player2Page.getByRole('button', { name: 'Increment' }).click();
     }
-    await player2Page.getByRole('button', { name: 'Log It' }).click();
+    await player2Page.getByRole('button', { name: 'Log it' }).click();
 
     await expect(player2Page).toHaveURL('/game');
 

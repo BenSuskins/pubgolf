@@ -13,15 +13,12 @@ test.describe('Submit Score', () => {
     const page = authenticatedPage;
 
     await page.goto('/game');
-    await page.getByRole('link', { name: 'Log Your Sips' }).click();
-
-    await expect(page).toHaveURL('/submit-score');
-
-    await page.getByRole('button', { name: /^Hole 3,/ }).click();
+    await page.getByRole('button', { name: /^Hole 3, not played/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Increment' }).click();
-    await page.getByRole('button', { name: 'Increment' }).click();
-    await page.getByRole('button', { name: 'Log It' }).click();
-
+    await page.getByRole('button', { name: 'Log it' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Hole 3, score 1/ })).toBeVisible();
     await expect(page).toHaveURL('/game');
   });
 

@@ -33,11 +33,12 @@ test('hydrates the server-rendered wildcard without mismatched markup', async ({
 
 test('uses fresh scores when returning to the score form', async ({ authenticatedPage: page }) => {
   await page.goto('/game');
-  await page.getByRole('link', { name: 'Log Your Sips' }).click();
+  await page.getByRole('button', { name: 'Log your sips' }).click();
   await expect(page.getByRole('heading', { name: /hole 1/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Log It' }).click();
+  await page.getByRole('button', { name: 'Log it' }).click();
   await expect(page).toHaveURL('/game');
-  await page.getByRole('link', { name: 'Log Your Sips' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('button', { name: 'Log your sips' }).click();
   await expect(page.getByRole('heading', { name: /hole 2/i })).toBeVisible();
 });
 

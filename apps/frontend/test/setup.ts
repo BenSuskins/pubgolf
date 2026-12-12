@@ -31,6 +31,7 @@ mock.module('motion/react', () => ({
       },
     }
   ),
+  useReducedMotion: () => false,
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
 }));
 
