@@ -3,5 +3,5 @@ import GameScreen from './GameScreen';
 
 export default async function GamePage() {
   const session = await getServerGameSession();
-  return <GameScreen initialGame={session.game} initialGameCode={session.gameCode} initialPlayerId={session.playerId} />;
+  return <GameScreen key={session.game.gameId} initialGame={session.game} playerId={session.playerId} />;
 }
