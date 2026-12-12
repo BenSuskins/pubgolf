@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Player, PENALTY_EMOJI_MAP, PenaltyType } from '@/lib/types';
 import { hasPlayedHole, formatParRelative } from '@/lib/scoring';
 import { staggerContainerVariants, staggerItemVariants } from '@/lib/animations';
@@ -11,6 +11,7 @@ interface LeaderboardProps {
   pars: number[];
   currentPlayerId?: string;
   hostPlayerId?: string;
+  onScore?: (hole: number) => void;
 }
 
 function parRelativeColor(parRelative: number, hasPlayed: boolean): string {
@@ -28,11 +29,12 @@ function scoreColor(score: number, par: number | undefined): string {
 }
 
 interface HoleStripProps {
+  onScore?: (hole: number) => void;
   player: Player;
   pars: number[];
 }
 
-function HoleStrip({ player, pars }: HoleStripProps) {
+function HoleStrip({ player, pars, onScore }: HoleStripProps) {
   return (
     <div className="flex gap-1 mt-3 pt-3 border-t border-[var(--color-border-gold)]/40">
       {player.scores.map((score, holeIndex) => {
@@ -41,8 +43,12 @@ function HoleStrip({ player, pars }: HoleStripProps) {
         const penalty = player.penalties?.find((p) => p.hole === holeNumber);
         const isPlayed = hasPlayedHole(score);
 
+        const Cell = onScore ? 'button' : 'div';
         return (
-          <div key={holeNumber} className="flex-1 text-center rounded">
+          <Cell key={holeNumber} className="score-hole"
+            aria-current={onScore && player.currentHole === holeNumber ? true : undefined}
+            aria-label={onScore ? 'Hole ' + holeNumber + (isPlayed ? ', score ' + score + ', edit' : ', not played') : undefined}
+            onClick={onScore ? () => onScore(holeNumber) : undefined}>
             <div className="text-[9px] text-[var(--color-text-faint)]">{holeNumber}</div>
             <div
               className={`font-display text-sm ${
@@ -71,7 +77,7 @@ function HoleStrip({ player, pars }: HoleStripProps) {
                 </div>
               </div>
             )}
-          </div>
+          </Cell>
         );
       })}
     </div>
@@ -83,7 +89,9 @@ export function Leaderboard({
   pars,
   currentPlayerId,
   hostPlayerId,
+  onScore,
 }: LeaderboardProps) {
+  const reduced = useReducedMotion();
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
   const [autoExpandedPlayerId, setAutoExpandedPlayerId] = useState<string | null>(null);
 
@@ -137,7 +145,8 @@ export function Leaderboard({
         const parRelative = player.parRelative;
 
         return (
-          <motion.li key={player.id} variants={staggerItemVariants} className="list-none">
+          <motion.li key={player.id} layout={reduced ? false : 'position'}
+            transition={{ layout: { duration: 0.42, delay: 0.18, ease: 'easeInOut' } }} variants={staggerItemVariants} className="list-none">
             <div
               className={`rounded-[14px] px-3.5 py-3 ${
                 isLeader ? 'surface-gold' : 'glass'
@@ -195,7 +204,7 @@ export function Leaderboard({
                   <path d="M6 9l6 6 6-6" stroke="var(--color-text-secondary)" strokeWidth="2" />
                 </svg>
               </button>
-              {isExpanded && <HoleStrip player={player} pars={pars} />}
+              {isExpanded && <HoleStrip onScore={isCurrentPlayer ? onScore : undefined} player={player} pars={pars} />}
             </div>
           </motion.li>
         );

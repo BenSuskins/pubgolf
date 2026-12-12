@@ -10,7 +10,7 @@ mock.module('next/link', () => ({
 // Keep the foreground session independent of other suites' storage mocks.
 const session = { getGameCode: () => 'abc123', getPlayerId: () => 'a' };
 mock.module('@/hooks/useLocalStorage', () => ({ useLocalStorage: () => session }));
-mock.module('@/lib/api', () => ({ getGameState, getRoute: async () => ({ pubs: [] }) }));
+mock.module('@/lib/api', () => ({ getGameState, submitScore: mock(), getRoute: async () => ({ pubs: [] }) }));
 mock.module('@/hooks/useGameStream', () => ({
   useGameStream: ({ onGameStateUpdate }: { onGameStateUpdate: typeof publish }) => {
     publish = onGameStateUpdate;
