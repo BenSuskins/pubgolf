@@ -100,3 +100,27 @@ test('renders the first unplayed hole in the initial HTML', async ({ page, baseU
   await page.goto('/submit-score');
   await expect(page.getByRole('heading', { name: /hole 3/i })).toBeVisible();
 });
+
+test('the grab handle springs back on a small pull and dismisses without saving on a long pull', async ({ authenticatedPage: page }) => {
+  await page.goto('/game');
+  const dock = page.getByRole('button', { name: /log your sips/i });
+  await dock.click();
+  const dialog = page.getByRole('dialog');
+  const handle = dialog.locator('.sheet-handle');
+  await handle.hover();
+  const { x, y, width, height } = (await handle.boundingBox())!;
+  const start = y + height / 2;
+  const pull = async (distance: number) => {
+    await page.mouse.move(x + width / 2, start);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2, start + distance, { steps: 6 });
+    await expect.poll(async () => (await handle.boundingBox())?.y).toBeCloseTo(y + distance, 0);
+    await page.mouse.up();
+  };
+
+  await pull(24);
+  await expect.poll(async () => (await handle.boundingBox())?.y).toBeCloseTo(y, 0);
+  await pull(165);
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Hole 1, not played' })).toBeVisible();
+});

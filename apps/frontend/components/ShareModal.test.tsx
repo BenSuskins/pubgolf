@@ -66,7 +66,7 @@ describe('ShareModal', () => {
 
       const dialog = screen.getByRole('dialog');
       expect(dialog).toHaveAttribute('aria-modal', 'true');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'share-modal-title');
+      expect(dialog).toHaveAccessibleName('Rally Your Crew');
     });
 
     test('should have accessible labels on buttons', () => {

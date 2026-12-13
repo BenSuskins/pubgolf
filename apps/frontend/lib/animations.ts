@@ -26,23 +26,6 @@ export const pageVariants: Variants = {
   },
 };
 
-export const modalVariants: Variants = {
-  initial: {
-    opacity: 0,
-    scale: 0.95,
-  },
-  animate: {
-    opacity: 1,
-    scale: 1,
-    transition: transitions.standard,
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.95,
-    transition: transitions.fast,
-  },
-};
-
 export const overlayVariants: Variants = {
   initial: {
     opacity: 0,
@@ -75,19 +58,16 @@ export const slideFromTopVariants: Variants = {
 };
 
 export const slideFromBottomVariants: Variants = {
-  initial: {
-    y: '100%',
-    opacity: 0,
-  },
+  initial: { y: '100%', opacity: 0 },
   animate: {
-    y: 0,
+    y: '0%',
     opacity: 1,
-    transition: transitions.spring,
+    transition: { y: { type: 'spring', stiffness: 420, damping: 40 }, opacity: { duration: 0.12 } },
   },
   exit: {
     y: '100%',
     opacity: 0,
-    transition: transitions.fast,
+    transition: { duration: 0.24, ease: [0.32, 0, 0.67, 0] },
   },
 };
 
