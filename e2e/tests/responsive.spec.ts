@@ -79,7 +79,7 @@ for (const width of [375, 768, 1024, 1440]) {
     );
     await page.goto('/game/map');
     expect((await workerResponse).ok()).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Route', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pub route', exact: true })).toBeVisible();
     await expect(page.locator('.maplibregl-canvas')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeVisible();
     await expect
@@ -88,7 +88,7 @@ for (const width of [375, 768, 1024, 1440]) {
     await page.screenshot({ path: `../plans/qa/${width}-map.png`, fullPage: true, animations: 'disabled' });
 
     await page.goto('/game');
-    await page.getByRole('button', { name: 'Invite', exact: true }).click();
+    await page.getByRole('button', { name: 'Invite players', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy invite link to clipboard' })).toBeVisible();
     await page.keyboard.press('Escape');

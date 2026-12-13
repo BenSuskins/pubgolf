@@ -21,7 +21,7 @@ describe('RouteMapCard', () => {
   test('should prompt to set up a route when none is mapped', () => {
     render(<RouteMapCard pubs={[]} />);
 
-    expect(screen.getByText('No route mapped yet')).toBeInTheDocument();
+    expect(screen.getByText('No pub route yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Set up →' })).toHaveAttribute('href', '/game/route');
   });
 

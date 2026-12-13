@@ -19,16 +19,6 @@ function drinks(hole: RouteHole) {
   return [...new Set(Object.values(hole.drinks).filter(Boolean))].join(' / ');
 }
 
-export function ScoreDock({ hole, onOpen }: { hole: RouteHole; onOpen: () => void }) {
-  return <div className="score-dock">
-    <div className="min-w-0">
-      <div className="eyebrow text-[var(--color-accent)]">Hole {hole.hole} · Par {hole.par}</div>
-      <div className="text-sm font-bold truncate mt-1">{drinks(hole) || 'Your score'}</div>
-    </div>
-    <button type="button" className="btn-gradient rounded-2xl px-5 py-4 shrink-0" onClick={onOpen}>Log your sips</button>
-  </div>;
-}
-
 export function Scoring({ selected, onClose, ...props }: Props & { selected: number | null; onClose: () => void }) {
   return <AnimatePresence>
     {selected !== null && <ScoreSheet key={selected} {...props} hole={selected} onClose={onClose} />}

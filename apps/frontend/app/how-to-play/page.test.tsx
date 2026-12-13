@@ -113,7 +113,7 @@ describe('HowToPlayPage', () => {
 
       // Wait for route content to appear
       await waitFor(() => {
-        expect(screen.getByText('Route A')).toBeInTheDocument();
+        expect(screen.getByText('Track A')).toBeInTheDocument();
       });
 
       // Then verify skeleton is gone
@@ -135,7 +135,7 @@ describe('HowToPlayPage', () => {
       render(<RulesContent fromGame={window.location.search === '?from=game'} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Route A')).toBeInTheDocument();
+        expect(screen.getByText('Track A')).toBeInTheDocument();
       });
     });
 
@@ -152,7 +152,7 @@ describe('HowToPlayPage', () => {
       render(<RulesContent fromGame={window.location.search === '?from=game'} />);
 
       expect(
-        screen.getByText('Pick your route at the start. No switching mid-game.')
+        screen.getByText('Pick your drink track at the start. No switching mid-round.')
       ).toBeInTheDocument();
     });
 
@@ -176,7 +176,7 @@ describe('HowToPlayPage', () => {
       await waitFor(() => {
         expect(
           screen.getByText(
-            'Pick Ale Trail, Spirit Run, Wine Walk, or Soft Stroll at the start. No switching mid-game.'
+            'Pick Ale Trail, Spirit Run, Wine Walk, or Soft Stroll at the start. No switching mid-round.'
           )
         ).toBeInTheDocument();
       });
@@ -189,7 +189,7 @@ describe('HowToPlayPage', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText('Everyone plays Ale Trail. One route, no switching mid-game.')
+          screen.getByText('Everyone plays Ale Trail. One drink track, no switching mid-round.')
         ).toBeInTheDocument();
       });
     });
@@ -202,7 +202,7 @@ describe('HowToPlayPage', () => {
         expect(screen.getByText('Skip')).toBeInTheDocument();
       });
       expect(
-        screen.getByText('Pick your route at the start. No switching mid-game.')
+        screen.getByText('Pick your drink track at the start. No switching mid-round.')
       ).toBeInTheDocument();
     });
   });
@@ -225,7 +225,7 @@ describe('HowToPlayPage', () => {
       render(<RulesContent fromGame={window.location.search === '?from=game'} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Route A')).toBeInTheDocument();
+        expect(screen.getByText('Track A')).toBeInTheDocument();
       });
       expect(mockGetGameState).not.toHaveBeenCalled();
     });
@@ -235,7 +235,7 @@ describe('HowToPlayPage', () => {
       render(<RulesContent fromGame={window.location.search === '?from=game'} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Route A')).toBeInTheDocument();
+        expect(screen.getByText('Track A')).toBeInTheDocument();
       });
       expect(mockGetGameState).not.toHaveBeenCalled();
       expect(mockGetRoutes).toHaveBeenCalled();
@@ -271,7 +271,7 @@ describe('HowToPlayPage', () => {
 
       // Routes still load independently - wait for them
       await waitFor(() => {
-        expect(screen.getByText('Route A')).toBeInTheDocument();
+        expect(screen.getByText('Track A')).toBeInTheDocument();
       });
 
       // Verify penalty skeleton is gone (error was handled)
@@ -304,9 +304,9 @@ describe('public guide', () => {
     const html = renderToStaticMarkup(await HowToPlayPage());
     expect(html).toContain('Skip a drink');
     expect(html).toContain('Example drink');
-    expect(html).toContain('Route A');
+    expect(html).toContain('Track A');
     expect(html).toContain('Finish your drink in as few sips as possible. Your score = your sips.');
-    expect(html).toContain('Pick Route A or Route B at the start. No switching mid-game.');
+    expect(html).toContain('Pick Track A or Track B at the start. No switching mid-round.');
     expect(html).toContain('surface-danger');
   });
 

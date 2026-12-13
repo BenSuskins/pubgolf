@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { roundLabels } from '@/lib/roundLanguage';
 import { joinGame } from '@/lib/api';
 import { ApiError } from '@/lib/apiTransport';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -87,7 +88,7 @@ export function JoinGameForm() {
       />
       <Input
         id="game-code"
-        label="Game Code"
+        label={roundLabels.gameCode}
         type="text"
         value={gameCode}
         onChange={(e) => setGameCode(e.target.value.toUpperCase())}

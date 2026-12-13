@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { roundLabels } from '@/lib/roundLanguage';
 import { getRoute } from '@/lib/api';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { RouteData } from '@/lib/types';
@@ -107,7 +108,7 @@ export default function MapPage() {
         >
           ← Back to Leaderboard
         </Link>
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Route</h1>
+        <h1 className="round-title">{roundLabels.route}</h1>
         <div className="w-20" />
       </header>
 

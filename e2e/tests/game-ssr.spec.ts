@@ -34,12 +34,13 @@ test('hydrates the server-rendered wildcard without mismatched markup', async ({
 test('uses fresh scores when returning to the score form', async ({ authenticatedPage: page }) => {
   await page.goto('/game');
   await page.getByRole('button', { name: 'Log your sips' }).click();
-  await expect(page.getByRole('heading', { name: /hole 1/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Log it' }).click();
+  const scoreSheet = page.getByRole('dialog');
+  await expect(scoreSheet.getByRole('heading', { name: 'Hole 1', exact: true })).toBeVisible();
+  await scoreSheet.getByRole('button', { name: 'Log it' }).click();
   await expect(page).toHaveURL('/game');
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(scoreSheet).toBeHidden();
   await page.getByRole('button', { name: 'Log your sips' }).click();
-  await expect(page.getByRole('heading', { name: /hole 2/i })).toBeVisible();
+  await expect(scoreSheet.getByRole('heading', { name: 'Hole 2', exact: true })).toBeVisible();
 });
 
 test('hydrates the leaderboard directly from the server and live stream', async ({ authenticatedPage: page }) => {

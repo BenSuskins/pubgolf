@@ -9,8 +9,8 @@ test.describe('Routes on How To Play', () => {
     await expect(page.getByText('Tequila')).toBeVisible();
     await expect(page.getByText('Sambuca')).toBeVisible();
 
-    await expect(page.getByRole('columnheader', { name: 'Route A' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Route B' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Track A' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Track B' })).toBeVisible();
   });
 
   test('displays all 9 holes', async ({ page }) => {

@@ -17,12 +17,12 @@ beforeEach(() => {
 test('a landing-page Join action opens the join form', () => {
   parameters.set('mode', 'join');
   render(<HomeGameEntry />);
-  expect(screen.getByLabelText('Game Code')).toBeInTheDocument();
+  expect(screen.getByLabelText('Game code')).toBeInTheDocument();
 });
 
 test('an invitation selects Join even when the mode says Host', () => {
   parameters.set('mode', 'host');
   parameters.set('gameCode', 'ABC123');
   render(<HomeGameEntry />);
-  expect(screen.getByLabelText('Game Code')).toHaveValue('ABC123');
+  expect(screen.getByLabelText('Game code')).toHaveValue('ABC123');
 });

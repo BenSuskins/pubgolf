@@ -46,11 +46,9 @@ describe('ConfirmModal', () => {
 
   test('should call onCancel when backdrop is clicked', () => {
     const onCancel = mock(() => {});
-    const { container } = render(<ConfirmModal {...defaultProps} onCancel={onCancel} />);
+    render(<ConfirmModal {...defaultProps} onCancel={onCancel} />);
 
-    // The backdrop is the outermost div with the fixed positioning
-    const backdrop = container.querySelector('.fixed');
-    fireEvent.click(backdrop!);
+    fireEvent.click(screen.getByRole('dialog'));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
@@ -82,10 +80,9 @@ describe('ConfirmModal', () => {
 
   test('should not call onCancel when backdrop is clicked while loading', () => {
     const onCancel = mock(() => {});
-    const { container } = render(<ConfirmModal {...defaultProps} onCancel={onCancel} loading={true} />);
+    render(<ConfirmModal {...defaultProps} onCancel={onCancel} loading={true} />);
 
-    const backdrop = container.querySelector('.fixed');
-    fireEvent.click(backdrop!);
+    fireEvent.click(screen.getByRole('dialog'));
 
     expect(onCancel).not.toHaveBeenCalled();
   });
@@ -104,6 +101,6 @@ describe('ConfirmModal', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAttribute('aria-labelledby', 'confirm-modal-title');
+    expect(dialog).toHaveAccessibleName('Confirm Action');
   });
 });

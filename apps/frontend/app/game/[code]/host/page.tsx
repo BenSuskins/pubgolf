@@ -300,29 +300,33 @@ export default function HostPanelPage() {
         )}
       </AnimatePresence>
 
-      {confirmEvent && (
-        <ConfirmModal
-          title={`Activate "${confirmEvent.title}"?`}
-          message="This event will be announced to all players in the game."
-          confirmText="Activate"
-          cancelText="Cancel"
-          onConfirm={() => handleActivateEvent(confirmEvent)}
-          onCancel={() => setConfirmEvent(null)}
-          loading={activatingEventId === confirmEvent.id}
-        />
-      )}
+      <AnimatePresence>
+        {confirmEvent && (
+          <ConfirmModal
+            key="event"
+            title={`Activate "${confirmEvent.title}"?`}
+            message="This event will be announced to all players in the game."
+            confirmText="Activate"
+            cancelText="Cancel"
+            onConfirm={() => handleActivateEvent(confirmEvent)}
+            onCancel={() => setConfirmEvent(null)}
+            loading={activatingEventId === confirmEvent.id}
+          />
+        )}
 
-      {showEndGameModal && (
-        <ConfirmModal
-          title="End Round?"
-          message="This will permanently end the round. No more scores can be submitted and no one else can join."
-          confirmText="End Round"
-          cancelText="Cancel"
-          onConfirm={handleCompleteGame}
-          onCancel={() => setShowEndGameModal(false)}
-          loading={completing}
-        />
-      )}
+        {showEndGameModal && (
+          <ConfirmModal
+            key="end"
+            title="End Round?"
+            message="This will permanently end the round. No more scores can be submitted and no one else can join."
+            confirmText="End Round"
+            cancelText="Cancel"
+            onConfirm={handleCompleteGame}
+            onCancel={() => setShowEndGameModal(false)}
+            loading={completing}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 }

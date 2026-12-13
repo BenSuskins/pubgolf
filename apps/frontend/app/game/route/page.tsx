@@ -105,7 +105,7 @@ export default function RouteBuilderPage() {
           role="status"
           aria-live="polite"
         >
-          Loading route builder...
+          Loading pub route...
         </p>
       </main>
     );
@@ -122,7 +122,7 @@ export default function RouteBuilderPage() {
             ← Skip for now
           </Link>
           <h1 className="font-display text-2xl text-[var(--color-text)] mt-3">
-            {editingExisting ? 'Edit Route Map' : 'Add Route Map'}
+            {editingExisting ? 'Edit pub route' : 'Add pub route'}
           </h1>
           <p className="text-[13px] text-[var(--color-text-muted)] mt-1">
             Search for each pub, in order
@@ -156,8 +156,8 @@ export default function RouteBuilderPage() {
               {saving
                 ? 'SAVING...'
                 : selectedPubs.length === REQUIRED_PUB_COUNT
-                  ? 'SAVE ROUTE'
-                  : `SAVE ROUTE (${selectedPubs.length}/${REQUIRED_PUB_COUNT})`}
+                  ? 'Save pub route'
+                  : `Save pub route (${selectedPubs.length}/${REQUIRED_PUB_COUNT})`}
             </button>
           </div>
           <div className="min-w-0 lg:sticky lg:top-6">
@@ -165,7 +165,7 @@ export default function RouteBuilderPage() {
               <MiniMapPreview pubs={selectedPubs} />
             ) : (
               <div className="hidden lg:flex glass min-h-80 items-center justify-center rounded-2xl p-8 text-center text-[var(--color-text-secondary)]">
-                Add your first pub to preview the route.
+                Add your first pub to preview the pub route.
               </div>
             )}
           </div>

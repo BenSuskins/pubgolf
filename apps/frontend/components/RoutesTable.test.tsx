@@ -18,8 +18,8 @@ describe('RoutesTable', () => {
       render(<RoutesTable holes={holes} />);
 
       expect(screen.getByRole('table')).toBeInTheDocument();
-      expect(screen.getByText('Route A')).toBeInTheDocument();
-      expect(screen.getByText('Route B')).toBeInTheDocument();
+      expect(screen.getByText('Track A')).toBeInTheDocument();
+      expect(screen.getByText('Track B')).toBeInTheDocument();
     });
 
     test('should render single column layout for one route', () => {
@@ -102,7 +102,7 @@ describe('RoutesTable', () => {
       ];
       render(<RoutesTable holes={holes} />);
 
-      expect(screen.queryByText('Route A')).not.toBeInTheDocument();
+      expect(screen.queryByText('Track A')).not.toBeInTheDocument();
     });
   });
 });

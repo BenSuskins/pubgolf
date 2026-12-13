@@ -18,19 +18,19 @@ const stepUp = (hole: number) =>
 const stepDown = (hole: number) =>
   screen.getByRole('button', { name: `Decrease hole ${hole} par` });
 
-/** Tap a chip to view that route; tap the selected one again to rename it. */
-async function selectRoute(user: ReturnType<typeof userEvent.setup>, name: string) {
+/** Tap a chip to view that track; tap the selected one again to rename it. */
+async function selectTrack(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole('button', { name }));
 }
 
-async function renameRoute(
+async function renameTrack(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
   position: number
 ) {
-  // The first tap selects the route; a second tap on the selected one opens rename.
+  // The first tap selects the track; a second tap on the selected one opens rename.
   await user.click(screen.getByRole('button', { name }));
-  const label = `Route ${position} name`;
+  const label = `Track ${position} name`;
   if (!screen.queryByLabelText(label)) {
     await user.click(screen.getByRole('button', { name }));
   }
@@ -39,25 +39,25 @@ async function renameRoute(
 
 describe('CourseEditor', () => {
   describe('rendering', () => {
-    test('should render the selected route drinks alongside the shared par', () => {
+    test('should render the selected track drinks alongside the shared par', () => {
       render(<CourseEditor holes={holes} onSave={mock(async () => {})} />);
 
-      expect(screen.getByLabelText('Hole 1 drink on Route A')).toHaveValue('Tequila');
-      expect(screen.getByLabelText('Hole 2 drink on Route A')).toHaveValue('Beer');
+      expect(screen.getByLabelText('Hole 1 drink on Track A')).toHaveValue('Tequila');
+      expect(screen.getByLabelText('Hole 2 drink on Track A')).toHaveValue('Beer');
       expect(par(2)).toHaveTextContent('3');
-      // Only the selected route's column is shown.
-      expect(screen.queryByLabelText('Hole 1 drink on Route B')).not.toBeInTheDocument();
+      // Only the selected track's column is shown.
+      expect(screen.queryByLabelText('Hole 1 drink on Track B')).not.toBeInTheDocument();
     });
 
-    test('should swap the drink column when another route is tapped, leaving par alone', async () => {
+    test('should swap the drink column when another track is tapped, leaving par alone', async () => {
       const user = userEvent.setup();
       render(<CourseEditor holes={holes} onSave={mock(async () => {})} />);
 
-      await selectRoute(user, 'Route B');
+      await selectTrack(user, 'Track B');
 
-      expect(screen.getByLabelText('Hole 1 drink on Route B')).toHaveValue('Sambuca');
+      expect(screen.getByLabelText('Hole 1 drink on Track B')).toHaveValue('Sambuca');
       expect(par(2)).toHaveTextContent('3');
-      expect(screen.queryByLabelText('Hole 1 drink on Route A')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Hole 1 drink on Track A')).not.toBeInTheDocument();
     });
 
     test('should disable save until something changes', () => {
@@ -73,8 +73,8 @@ describe('CourseEditor', () => {
       const onSave = mock(async () => {});
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      await user.clear(screen.getByLabelText('Hole 1 drink on Route A'));
-      await user.type(screen.getByLabelText('Hole 1 drink on Route A'), 'Cider');
+      await user.clear(screen.getByLabelText('Hole 1 drink on Track A'));
+      await user.type(screen.getByLabelText('Hole 1 drink on Track A'), 'Cider');
       await user.click(save());
 
       await waitFor(() => {
@@ -85,14 +85,14 @@ describe('CourseEditor', () => {
       });
     });
 
-    test('should edit the drinks of whichever route is selected', async () => {
+    test('should edit the drinks of whichever track is selected', async () => {
       const user = userEvent.setup();
       const onSave = mock(async () => {});
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      await selectRoute(user, 'Route B');
-      await user.clear(screen.getByLabelText('Hole 1 drink on Route B'));
-      await user.type(screen.getByLabelText('Hole 1 drink on Route B'), 'Port');
+      await selectTrack(user, 'Track B');
+      await user.clear(screen.getByLabelText('Hole 1 drink on Track B'));
+      await user.type(screen.getByLabelText('Hole 1 drink on Track B'), 'Port');
       await user.click(save());
 
       await waitFor(() => {
@@ -103,12 +103,12 @@ describe('CourseEditor', () => {
       });
     });
 
-    test('should keep a route column when it is renamed', async () => {
+    test('should keep a track column when it is renamed', async () => {
       const user = userEvent.setup();
       const onSave = mock(async () => {});
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      const nameInput = await renameRoute(user, 'Route A', 1);
+      const nameInput = await renameTrack(user, 'Track A', 1);
       await user.clear(nameInput);
       await user.type(nameInput, 'Ale Trail');
       await user.click(save());
@@ -121,26 +121,26 @@ describe('CourseEditor', () => {
       });
     });
 
-    test('should add a route from the sheet and select it', async () => {
+    test('should add a track from the sheet and select it', async () => {
       const user = userEvent.setup();
       render(<CourseEditor holes={holes} onSave={mock(async () => {})} />);
 
-      await user.click(screen.getByRole('button', { name: '+ Route' }));
-      await user.type(screen.getByLabelText('Route name'), 'Wine Walk');
-      await user.type(screen.getByLabelText('New route drink for hole 1'), 'Merlot');
-      await user.click(screen.getByRole('button', { name: 'CREATE ROUTE' }));
+      await user.click(screen.getByRole('button', { name: '+ Drink track' }));
+      await user.type(screen.getByLabelText('Track name'), 'Wine Walk');
+      await user.type(screen.getByLabelText('New track drink for hole 1'), 'Merlot');
+      await user.click(screen.getByRole('button', { name: 'Create drink track' }));
 
       expect(screen.getByLabelText('Hole 1 drink on Wine Walk')).toHaveValue('Merlot');
       expect(screen.getByLabelText('Hole 2 drink on Wine Walk')).toHaveValue('');
     });
 
-    test('should remove a route and its drinks', async () => {
+    test('should remove a track and its drinks', async () => {
       const user = userEvent.setup();
       const onSave = mock(async () => {});
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      await selectRoute(user, 'Route B');
-      await user.click(screen.getByRole('button', { name: /remove route b/i }));
+      await selectTrack(user, 'Track B');
+      await user.click(screen.getByRole('button', { name: /remove track b/i }));
       await user.click(save());
 
       await waitFor(() => {
@@ -151,7 +151,7 @@ describe('CourseEditor', () => {
       });
     });
 
-    test('should not offer to remove the only route', () => {
+    test('should not offer to remove the only track', () => {
       render(
         <CourseEditor
           holes={[{ hole: 1, par: 1, drinks: { Classic: 'Tequila' } }]}
@@ -166,11 +166,11 @@ describe('CourseEditor', () => {
       const user = userEvent.setup();
       render(<CourseEditor holes={holes} onSave={mock(async () => {})} />);
 
-      await user.clear(screen.getByLabelText('Hole 1 drink on Route A'));
-      await user.type(screen.getByLabelText('Hole 1 drink on Route A'), 'Cider');
+      await user.clear(screen.getByLabelText('Hole 1 drink on Track A'));
+      await user.type(screen.getByLabelText('Hole 1 drink on Track A'), 'Cider');
       await user.click(screen.getByRole('button', { name: /reset/i }));
 
-      expect(screen.getByLabelText('Hole 1 drink on Route A')).toHaveValue('Tequila');
+      expect(screen.getByLabelText('Hole 1 drink on Track A')).toHaveValue('Tequila');
     });
   });
 
@@ -180,38 +180,38 @@ describe('CourseEditor', () => {
       const onSave = mock(async () => {});
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      await selectRoute(user, 'Route B');
-      await user.clear(screen.getByLabelText('Hole 2 drink on Route B'));
+      await selectTrack(user, 'Track B');
+      await user.clear(screen.getByLabelText('Hole 2 drink on Track B'));
       await user.click(save());
 
-      expect(screen.getByText(/every route needs a drink for hole 2/i)).toBeInTheDocument();
+      expect(screen.getByText(/every track needs a drink for hole 2/i)).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
     });
 
-    test('should reject a blank route name', async () => {
+    test('should reject a blank track name', async () => {
       const user = userEvent.setup();
       const onSave = mock(async () => {});
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      const nameInput = await renameRoute(user, 'Route B', 2);
+      const nameInput = await renameTrack(user, 'Track B', 2);
       await user.clear(nameInput);
       await user.click(save());
 
-      expect(screen.getByText(/every route needs a name/i)).toBeInTheDocument();
+      expect(screen.getByText(/every track needs a name/i)).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
     });
 
-    test('should reject duplicate route names', async () => {
+    test('should reject duplicate track names', async () => {
       const user = userEvent.setup();
       const onSave = mock(async () => {});
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      const nameInput = await renameRoute(user, 'Route B', 2);
+      const nameInput = await renameTrack(user, 'Track B', 2);
       await user.clear(nameInput);
       await user.type(nameInput, 'route a');
       await user.click(save());
 
-      expect(screen.getByText(/route names must be unique/i)).toBeInTheDocument();
+      expect(screen.getByText(/track names must be unique/i)).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
     });
 
@@ -255,8 +255,8 @@ describe('CourseEditor', () => {
       const user = userEvent.setup();
       render(<CourseEditor holes={holes} onSave={mock(async () => {})} />);
 
-      await user.clear(screen.getByLabelText('Hole 1 drink on Route A'));
-      await user.type(screen.getByLabelText('Hole 1 drink on Route A'), 'Cider');
+      await user.clear(screen.getByLabelText('Hole 1 drink on Track A'));
+      await user.type(screen.getByLabelText('Hole 1 drink on Track A'), 'Cider');
 
       expect(par(1)).toHaveTextContent('1');
     });
@@ -268,8 +268,8 @@ describe('CourseEditor', () => {
       const onSave = mock(() => Promise.reject(new Error('Only the host can change drinks and pars')));
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
-      await user.clear(screen.getByLabelText('Hole 1 drink on Route A'));
-      await user.type(screen.getByLabelText('Hole 1 drink on Route A'), 'Cider');
+      await user.clear(screen.getByLabelText('Hole 1 drink on Track A'));
+      await user.type(screen.getByLabelText('Hole 1 drink on Track A'), 'Cider');
       await user.click(save());
 
       await waitFor(() => {

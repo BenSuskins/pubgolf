@@ -1,3 +1,4 @@
+import { drinkTrackLabel } from '@/lib/roundLanguage';
 import type { RouteHole } from '@/lib/types';
 
 interface RoutesTableProps {
@@ -9,17 +10,17 @@ export function RoutesTable({ holes }: RoutesTableProps) {
     return null;
   }
 
-  const routeNames = Object.keys(holes[0].drinks);
-  const isSingleRoute = routeNames.length === 1;
+  const trackNames = Object.keys(holes[0].drinks);
+  const isSingleTrack = trackNames.length === 1;
 
-  if (isSingleRoute) {
-    return <SingleRouteList holes={holes} />;
+  if (isSingleTrack) {
+    return <SingleTrackList holes={holes} />;
   }
 
-  return <MultiRouteTable holes={holes} routeNames={routeNames} />;
+  return <MultiTrackTable holes={holes} trackNames={trackNames} />;
 }
 
-function SingleRouteList({ holes }: { holes: RouteHole[] }) {
+function SingleTrackList({ holes }: { holes: RouteHole[] }) {
   return (
     <ul className="space-y-0">
       {holes.map((hole) => {
@@ -45,12 +46,12 @@ function SingleRouteList({ holes }: { holes: RouteHole[] }) {
   );
 }
 
-function MultiRouteTable({
+function MultiTrackTable({
   holes,
-  routeNames,
+  trackNames,
 }: {
   holes: RouteHole[];
-  routeNames: string[];
+  trackNames: string[];
 }) {
   return (
     <div className="overflow-x-auto -mx-2 px-2">
@@ -60,12 +61,12 @@ function MultiRouteTable({
             <th className="pr-2 pb-2 text-left eyebrow font-semibold text-[var(--color-text-muted)]">
               #
             </th>
-            {routeNames.map((name) => (
+            {trackNames.map((name) => (
               <th
                 key={name}
                 className="px-2 pb-2 text-left eyebrow text-[var(--color-text-muted)]"
               >
-                {name}
+                {drinkTrackLabel(name, trackNames)}
               </th>
             ))}
             <th className="pl-2 pb-2 text-right eyebrow text-[var(--color-accent)]">
@@ -82,7 +83,7 @@ function MultiRouteTable({
               <td className="pr-2 py-2.5 font-display text-[var(--color-primary)]">
                 {hole.hole}
               </td>
-              {routeNames.map((name) => (
+              {trackNames.map((name) => (
                 <td key={name} className="px-2 py-2.5 text-[12.5px] text-[var(--color-text-secondary)]">
                   {hole.drinks[name]}
                 </td>
