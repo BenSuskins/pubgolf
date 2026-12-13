@@ -171,8 +171,9 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
   const getWinners = (): Player[] => players.filter((player) => player.rank === 1);
 
   return (
-    <main className="page-container round-page" style={!isCompleted ? { paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' } : undefined}>
+    <main className="page-container round-page" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}>
       <RoundNavigation game={game} player={currentPlayer} pubs={pubs}
+        penalties={serverPenalties ?? recoveredPenalties} onChange={handleGameStateUpdate}
         onScore={currentCourseHole ? () => setSelected(currentHole) : undefined}>
         {warning && !isCompleted && (
           <div className="bg-[rgba(224,185,93,0.08)] border border-[var(--color-border-gold)] rounded-xl px-4 py-2 flex items-center justify-between gap-3">

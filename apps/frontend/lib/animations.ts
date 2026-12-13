@@ -62,7 +62,7 @@ export const slideFromBottomVariants: Variants = {
   animate: {
     y: '0%',
     opacity: 1,
-    transition: { y: { type: 'spring', stiffness: 420, damping: 40 }, opacity: { duration: 0.12 } },
+    transition: { y: { type: 'tween', duration: 0.32, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.12 } },
   },
   exit: {
     y: '100%',

@@ -10,8 +10,8 @@ interface PubSlotListProps {
 export default function PubSlotList({ pubs, onRemove }: PubSlotListProps) {
   return (
     <div className="space-y-2">
-      <h3 className="eyebrow text-[var(--color-text-muted)]">Pub Route ({pubs.length}/9)</h3>
-      <ul className="glass rounded-[14px] overflow-hidden" aria-label="Selected pubs">
+      <h3 className="eyebrow text-[var(--color-text-secondary)]">Selected pubs</h3>
+      <ul className="rounded-[18px] bg-[#1b2c21] overflow-hidden" aria-label="Selected pubs">
         {pubs.map((pub, index) => {
           const isLastFilled = index === pubs.length - 1;
 
@@ -23,19 +23,19 @@ export default function PubSlotList({ pubs, onRemove }: PubSlotListProps) {
               }`}
             >
               <span
-                className="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-[var(--color-primary)] text-[var(--color-ink)] rounded-full text-xs font-bold"
+                className="stop-number w-8 shrink-0"
                 aria-hidden="true"
               >
                 {index + 1}
               </span>
-              <span className="flex-1 truncate text-[13.5px] font-semibold text-[var(--color-text)]">
+              <span className="flex-1 min-w-0 wrap-anywhere text-sm font-semibold text-[var(--color-text)]">
                 {pub.name}
               </span>
               {isLastFilled && (
                 <button
                   type="button"
                   onClick={() => onRemove(index)}
-                  className="flex-shrink-0 px-2.5 py-1.5 text-xs font-bold text-[var(--color-error)] hover:bg-[var(--color-danger-surface)] rounded-lg transition-colors"
+                  className="flex-shrink-0 min-h-11 px-2.5 py-1.5 text-xs font-bold text-[var(--color-error)] hover:bg-[var(--color-danger-surface)] rounded-lg transition-colors"
                   aria-label={`Remove ${pub.name}`}
                 >
                   Remove

@@ -97,9 +97,9 @@ export function RulesContent({ fromGame = false }: { fromGame?: boolean }) {
           <BackButton fromGame={fromGame} />
         </div>
         <div className="lg:col-span-2">
-          <Typography variant="display" className="mb-3 text-4xl">
-            {fromGame ? 'Round Rules' : 'How to Play Pub Golf'}
-          </Typography>
+          {fromGame
+            ? <h1 className="round-title">Round Rules</h1>
+            : <Typography variant="display" className="mb-3 text-4xl">How to Play Pub Golf</Typography>}
           {!fromGame && (
             <Typography as="p" color="secondary" className="max-w-2xl text-base leading-relaxed">
               Pub golf turns your pub crawl into a round of golf: every pub is a hole with a set

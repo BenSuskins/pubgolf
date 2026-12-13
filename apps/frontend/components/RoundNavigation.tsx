@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { GAME_RULES_HREF } from '@/lib/constants';
-import { drinkChoices, roundLabels as labels } from '@/lib/roundLanguage';
-import type { GameState, Player, PubLocation, RouteHole, Randomise } from '@/lib/types';
+import type { PenaltyOption } from '@/lib/api';
+import { RoundMenu } from './RoundMenu';
+import { DrinkChoices } from './DrinkChoices';
+import { roundLabels as labels } from '@/lib/roundLanguage';
+import type { GameState, Player, PubLocation, Randomise } from '@/lib/types';
 import { GolfBallLogo } from './GolfBallLogo';
 import { BottomSheet } from './ui/BottomSheet';
 import { ShareModal } from './ShareModal';
@@ -13,55 +15,77 @@ type Props = {
   game: GameState;
   player?: Player;
   pubs: PubLocation[];
+  penalties: PenaltyOption[];
+  onChange: (game: GameState) => void;
   onScore?: () => void;
   children: ReactNode;
 };
 
-function Choices({ hole }: { hole: RouteHole }) {
-  return <dl className="drink-choices">
-    {drinkChoices(hole).map(({ track, drink }) => (
-      <div key={track}><dt>{track}</dt><dd>{drink}</dd></div>
-    ))}
-  </dl>;
-}
-
 function CourseSheet({ game, pubs, player, onClose }: Pick<Props, 'game' | 'pubs' | 'player'> & { onClose: () => void }) {
   const start = useRef<HTMLDivElement>(null);
   const mapped = pubs.length > 0;
-  const active = game.status !== 'COMPLETED';
-  const next = player && pubs.find(pub => pub.hole === player.currentHole + 1);
-  return <BottomSheet title={mapped ? labels.route : labels.course} onClose={onClose} initialFocusRef={start}
-    footer={<button className="round-close" onClick={onClose}>Close</button>}>
-    <div ref={start} tabIndex={-1}>
-      {active && next && <p className="mb-3 text-sm wrap-anywhere">Next up · <strong>{next.name}</strong></p>}
-      <div className="flex flex-wrap gap-3">
-        {mapped && <Link className="round-link" href="/game/map">Open map</Link>}
-        {active && player && player.id === game.hostPlayerId && <Link className="round-link" href="/game/route">
+  const active = game.status === 'ACTIVE';
+  const host = active && player?.id === game.hostPlayerId;
+  const stops = game.holes.map(hole => ({
+    hole,
+    pub: pubs.find(p => p.hole === hole.hole)?.name,
+    score: player?.scores[hole.hole - 1],
+  }));
+  const current = active && stops.find(stop => stop.hole.hole === player?.currentHole && stop.score == null);
+  const remaining = stops.filter(stop => stop !== current && stop.score == null);
+  const played = stops.filter(stop => stop.score != null);
+
+  function group(title: string, entries: typeof stops) {
+    if (!entries.length) return null;
+    return (
+      <section className="course-group">
+        <h3 className="eyebrow">{title}</h3>
+        <ol aria-label={title}>
+          {entries.map(({ hole, pub, score }) => (
+            <li key={hole.hole} value={hole.hole}>
+              <span className="stop-number"><span className="sr-only">Hole </span>{hole.hole}</span>
+              <div className="min-w-0">
+                {pub && <strong>{pub}</strong>}
+                <DrinkChoices hole={hole} />
+              </div>
+              <div className="stop-par">
+                Par {hole.par}
+                {score != null && <span>Score {score}</span>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
+
+  return (
+    <BottomSheet title={mapped ? labels.route : labels.course} onClose={onClose} initialFocusRef={start}
+      footer={<div className="course-footer">
+        {mapped && <Link className="round-link" href="/game/map"><FoldMap />Open map</Link>}
+        {host && <Link className="round-link" href="/game/route">
           {mapped ? 'Edit pub route' : 'Add pub route'}
         </Link>}
+        <button className="round-close" onClick={onClose}>Close</button>
+      </div>}>
+      <div ref={start} tabIndex={-1} className="course-overview">
+        {current && <ol aria-label="Current hole">
+          <li value={current.hole.hole} aria-current="step" className="current-stop">
+            <div className="eyebrow">Playing now · Par {current.hole.par}</div>
+            <h3 className="font-display">
+              Hole {current.hole.hole}{current.pub && ' · ' + current.pub}
+            </h3>
+            <DrinkChoices hole={current.hole} />
+          </li>
+        </ol>}
+        {group(active ? 'Up next' : 'Unplayed', remaining)}
+        {group('Played', played)}
       </div>
-      <ol className="course-stops">
-        {game.holes.map(hole => {
-          const pub = pubs.find(p => p.hole === hole.hole);
-          const played = player?.scores[hole.hole - 1] != null;
-          const current = active && !played && player?.currentHole === hole.hole;
-          return <li key={hole.hole} aria-current={current ? 'step' : undefined}>
-            <span className="stop-number">{hole.hole}</span>
-            <div className="min-w-0">
-              <div className="text-sm text-[var(--color-text-secondary)]">
-                Par {hole.par}{current ? ' · Now' : played ? ' · Played' : ''}
-              </div>
-              {pub && <strong>{pub.name}</strong>}
-              <Choices hole={hole} />
-            </div>
-          </li>;
-        })}
-      </ol>
-    </div>
-  </BottomSheet>;
+    </BottomSheet>
+  );
 }
 
-export function RoundNavigation({ game, player, pubs, onScore, children }: Props) {
+export function RoundNavigation({ game, player, pubs, onScore, penalties, onChange, children }: Props) {
   const [sheet, show] = useState<'invite' | 'menu' | 'course' | 'wildcard' | null>(null);
   const [savedSpin, setSavedSpin] = useState<Randomise>();
   const wildcard = player?.randomise ?? savedSpin;
@@ -85,7 +109,7 @@ export function RoundNavigation({ game, player, pubs, onScore, children }: Props
     {active && hole && <div className="hole-banner">
       <p className="eyebrow text-[var(--color-accent)]">Hole {current} of {game.holes.length} · Par {hole.par}</p>
       <h2 className="font-display">{pub?.name.split(',')[0] || 'Hole ' + current}</h2>
-      <Choices hole={hole} />
+      <DrinkChoices hole={hole} />
       <div className="hole-progress" aria-hidden="true">
         {game.holes.map(h => <span key={h.hole} data-played={player?.scores[h.hole - 1] != null} data-current={current === h.hole} />)}
       </div>
@@ -95,33 +119,15 @@ export function RoundNavigation({ game, player, pubs, onScore, children }: Props
       <span className="text-sm text-[var(--color-text-secondary)]">{game.players.length} {game.players.length === 1 ? 'player' : 'players'}</span>
     </div>
     {children}
-    {active && <nav aria-label="Round actions" className="score-dock">
+    <nav aria-label="Round actions" className="score-dock">
       <button onClick={() => show('course')}><FoldMap />{courseLabel}</button>
-      {player && <button onClick={() => show('wildcard')}><Spinner />{wildcard ? labels.result : labels.wildcard}</button>}
+      {active && player && <button onClick={() => show('wildcard')}><Spinner />{wildcard ? labels.result : labels.wildcard}</button>}
       {onScore && <button className="btn-gradient" onClick={onScore}>{labels.score}</button>}
-    </nav>}
+    </nav>
     <AnimatePresence mode="wait">
       {sheet === 'invite' && active && <ShareModal key="invite" gameCode={game.gameCode} onClose={close} />}
-      {sheet === 'menu' && <BottomSheet key="menu" title={labels.menu} onClose={close}
-        footer={<button className="round-close" onClick={close}>Close</button>}>
-        <div className="flex flex-wrap justify-between gap-2 mb-4 text-sm wrap-anywhere">
-          <strong>{player?.name}{host && ' · Host'}</strong>
-          <span>{labels.gameCode} · {game.gameCode.toUpperCase()}</span>
-        </div>
-        <div className="round-list">
-          <Link href={GAME_RULES_HREF}>Round rules<small>Scoring, penalties and wildcards</small></Link>
-          <button onClick={() => show('course')}>{courseLabel}<small>All holes, drink tracks and pars</small></button>
-          {pubs.length > 0 && <Link href="/game/map">Open map<small>See the pub route and your location</small></Link>}
-          {active && <button onClick={() => show('invite')}>{labels.invite}<small>Show the QR code or share the link</small></button>}
-        </div>
-        {host && active && <>
-          <p className="eyebrow mt-5 mb-2 text-[var(--color-accent)]">Host controls</p>
-          <div className="round-list">
-            <Link href={'/game/' + game.gameCode.toLowerCase() + '/host'}>Host panel<small>Edit the course, manage gameplay events or end the round</small></Link>
-            <Link href="/game/route">{pubs.length ? 'Edit pub route' : 'Add pub route'}<small>Choose a pub for each hole</small></Link>
-          </div>
-        </>}
-      </BottomSheet>}
+      {sheet === 'menu' && <RoundMenu key="menu" game={game} pubs={pubs} host={!!host}
+        penalties={penalties} onChange={onChange} onClose={close} />}
       {sheet === 'course' && <CourseSheet key="course" game={game} pubs={pubs} player={player} onClose={close} />}
       {sheet === 'wildcard' && active && player && <WildcardSheet key="wildcard" gameCode={game.gameCode} player={player} previous={wildcard} onSpin={setSavedSpin} onClose={close} />}
     </AnimatePresence>

@@ -5,6 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import type { Player, RouteHole, PenaltyType, PubLocation } from '@/lib/types';
 import type { PenaltyOption } from '@/lib/api';
 import { BottomSheet } from './ui/BottomSheet';
+import { DrinkChoices } from './DrinkChoices';
 import { Counter } from './ui/Counter';
 
 type Props = {
@@ -14,10 +15,6 @@ type Props = {
   penalties: PenaltyOption[];
   onSave: (hole: number, score: number, penalty: PenaltyType | null) => Promise<void>;
 };
-
-function drinks(hole: RouteHole) {
-  return [...new Set(Object.values(hole.drinks).filter(Boolean))].join(' / ');
-}
 
 export function Scoring({ selected, onClose, ...props }: Props & { selected: number | null; onClose: () => void }) {
   return <AnimatePresence>
@@ -49,8 +46,11 @@ function ScoreSheet({ hole, holes, pubs, player, penalties, onSave, onClose }: P
   }
 
   return <BottomSheet title={['Hole ' + hole, pub].filter(Boolean).join(' · ')}
-    description={[drinks(course), 'Par ' + course.par].filter(Boolean).join(' · ')}
     locked={saving} onClose={onClose}>
+    <div className="score-drinks">
+      <DrinkChoices hole={course} />
+      <span className="stop-par">Par {course.par}</span>
+    </div>
     <div className="score-entry">
       <div className="eyebrow text-[var(--color-text-secondary)] mb-3">{penalty ? 'Penalty score' : 'Sips taken'}</div>
       <Counter value={selected?.points ?? score} onChange={setScore} min={-10} max={10}

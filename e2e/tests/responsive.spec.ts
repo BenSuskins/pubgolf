@@ -3,6 +3,8 @@ import { test, expect, storeSession } from '../fixtures/test-fixtures';
 
 for (const width of [375, 768, 1024, 1440]) {
   test(`public and game layouts fit a ${width}px viewport`, async ({ page, createGameViaApi }) => {
+    // Each viewport covers eleven pages, full-page screenshots and a WebGL map.
+    test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const session = await createGameViaApi('Responsive Host');

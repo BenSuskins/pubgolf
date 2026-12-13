@@ -16,8 +16,10 @@ test('players can inspect every drink track, follow a mapped route and return to
   await expect(dialog.getByRole('link', { name: 'Add pub route' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Round menu' }).click();
-  await expect(dialog.getByText('Host controls')).toHaveCount(0);
-  await expect(dialog.getByRole('link', { name: /Round rules/ })).toHaveAttribute('href', '/game/rules');
+  await expect(dialog.getByRole('button', { name: 'Host mode' })).toHaveCount(0);
+  await expect(dialog.getByRole('heading', { name: 'Round rules' })).toBeVisible();
+  await expect(dialog.getByText('Penalties')).toBeVisible();
+  await expect(page).toHaveURL('/game');
 
   await page.route('**/api/v1/games/*/route', route => route.fulfill({ json: {
     pubs: Array.from({ length: 9 }, (_, index) => ({
@@ -31,9 +33,14 @@ test('players can inspect every drink track, follow a mapped route and return to
   await expect(dialog.getByRole('link', { name: 'Edit pub route' })).toHaveCount(0);
   await dialog.getByRole('link', { name: 'Open map' }).click();
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  await expect(page.locator('.pub-pin')).toHaveCount(9);
+  await page.locator('.pub-pin').nth(4).click();
+  await expect(page.getByRole('link', { name: /Walking directions/ })).toHaveAttribute('href', /directionsmode=walking/);
   await page.goBack();
   await page.getByRole('button', { name: 'Log your sips' }).click();
   await expect(dialog.getByText(/Pub 1/)).toBeVisible();
+  await expect(dialog.locator('.track-badge')).toHaveText(['Track A', 'Track B']);
+  await expect(dialog.locator('.score-drinks')).toContainText('Par 1');
 });
 
 test('a wildcard is assigned once and the player can reopen the result', async ({ authenticatedPage: page }) => {
@@ -46,4 +53,65 @@ test('a wildcard is assigned once and the player can reopen the result', async (
   await page.getByRole('button', { name: 'My wildcard' }).click();
   await expect(page.locator('.wildcard-result')).toHaveText(first, { useInnerText: true });
   await expect(page.getByRole('button', { name: /Spin for hole/ })).toHaveCount(0);
+});
+
+test('the menu stays in place between rules, host mode and confirmations', async ({ authenticatedPage: page }) => {
+  await page.goto('/game');
+  await page.getByRole('button', { name: 'Round menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Round menu' });
+  await expect(menu.getByText('Scoring', { exact: true })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /Invite players|Pub route/ })).toHaveCount(0);
+  await menu.getByRole('button', { name: 'Host mode' }).click();
+  await menu.getByRole('button', { name: 'End Round' }).click();
+  const confirm = page.getByRole('dialog', { name: 'End Round?' });
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(menu).toBeVisible();
+  await menu.getByRole('button', { name: 'Round rules' }).click();
+  await expect(menu.getByText('Scoring', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL('/game');
+});
+
+test('opening a sheet never scrolls its backdrop to the focused control', async ({ authenticatedPage: page }) => {
+  await page.goto('/game');
+  await page.evaluate(() => {
+    document.addEventListener('scroll', event => {
+      if (event.target instanceof Element && event.target.matches('.sheet-backdrop')) {
+        document.body.dataset.backdropScrolled = 'true';
+      }
+    }, true);
+  });
+  for (const name of ['Course', 'Invite players', 'Log your sips']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await sheet.locator('.sheet-handle').hover();
+    await expect(page.locator('body')).not.toHaveAttribute('data-backdrop-scrolled', 'true');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  }
+});
+
+test('the course leads with the current hole and keeps played scores and both tracks', async ({
+  page, createGameViaApi, submitScoreViaApi,
+}) => {
+  const session = await createGameViaApi('Course host');
+  for (const hole of [1, 2, 3, 4, 5, 8]) {
+    await submitScoreViaApi(session.gameCode, session.playerId, hole, hole === 1 ? 0 : 2);
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/play');
+  await storeSession(page, session);
+  await page.goto('/game');
+  await page.getByRole('button', { name: 'Course', exact: true }).click();
+  const course = page.getByRole('dialog', { name: 'Course' });
+  const current = course.getByRole('list', { name: 'Current hole' });
+  await expect(current.getByRole('heading', { name: 'Hole 6' })).toBeInViewport();
+  await expect(current.getByText('Spirit w/ Mixer')).toHaveCount(1);
+  await expect(current.locator('.track-badge')).toHaveText(['Track A', 'Track B']);
+  await expect(course.getByRole('list', { name: 'Up next' }).getByRole('listitem')).toHaveCount(2);
+  await expect(course.getByRole('list', { name: 'Played' }).getByText('Score 0')).toBeVisible();
+  await expect(course.getByRole('listitem')).toHaveCount(9);
+  await expect(course.getByRole('link', { name: 'Add pub route' })).toBeInViewport();
 });

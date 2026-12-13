@@ -117,16 +117,19 @@ export default function RouteBuilderPage() {
         <div>
           <Link
             href="/game"
-            className="text-[13px] text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
+            className="round-back"
           >
             ← Skip for now
           </Link>
-          <h1 className="font-display text-2xl text-[var(--color-text)] mt-3">
-            {editingExisting ? 'Edit pub route' : 'Add pub route'}
-          </h1>
-          <p className="text-[13px] text-[var(--color-text-muted)] mt-1">
-            Search for each pub, in order
-          </p>
+          <div className="current-stop mt-3">
+            <p className="eyebrow">{selectedPubs.length} of {REQUIRED_PUB_COUNT} pubs</p>
+            <h1 className="font-display">{editingExisting ? 'Edit pub route' : 'Add pub route'}</h1>
+            <p className="text-sm text-[var(--color-text-outline)]">
+              {selectedPubs.length === REQUIRED_PUB_COUNT
+                ? 'Check the order before saving.'
+                : 'Choose a pub for hole ' + (selectedPubs.length + 1) + '.'}
+            </p>
+          </div>
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -154,7 +157,7 @@ export default function RouteBuilderPage() {
               className="w-full py-[18px] px-4 btn-gradient rounded-2xl text-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
             >
               {saving
-                ? 'SAVING...'
+                ? 'Saving…'
                 : selectedPubs.length === REQUIRED_PUB_COUNT
                   ? 'Save pub route'
                   : `Save pub route (${selectedPubs.length}/${REQUIRED_PUB_COUNT})`}

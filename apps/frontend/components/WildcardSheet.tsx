@@ -58,7 +58,9 @@ export function WildcardSheet({ gameCode, player, previous, onSpin, onClose }: P
     ) : !unplayed && !busy ? <p>You’ve played every hole.</p> : (
       <div className="space-y-4">
         <p>One spin per round. Your wildcard applies to your first unplayed hole.</p>
-        {!options ? <p>Loading wheel…</p> : options.length ? <>
+        {!options ? <div className="pb-[72px]">
+          <div className="mx-auto aspect-square max-w-72 grid place-items-center">Loading wheel…</div>
+        </div> : options.length ? <>
           <div className="max-w-72 mx-auto">
             <SpinWheel options={options} winningOption={spin?.result ?? null}
               spinning={busy && !!spin} spinDuration={3} onSpinEnd={finish} />

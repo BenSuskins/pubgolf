@@ -36,7 +36,7 @@ export function HostEventsTab({
         {events.length === 0 ? (
           <EmptyState icon="📝" description="No events are available for this round yet" />
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="host-grid grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
               <EventCard
                 key={event.id}
