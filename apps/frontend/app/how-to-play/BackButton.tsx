@@ -18,7 +18,7 @@ export function BackButton({ fromGame }: { fromGame: boolean }) {
   }
 
   return (
-    <Link href="/game" className={LINK_CLASSES}>
+    <Link href="/game" className="round-back">
       ← Back to Leaderboard
     </Link>
   );

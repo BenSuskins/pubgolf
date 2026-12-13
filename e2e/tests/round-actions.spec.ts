@@ -33,9 +33,14 @@ test('players can inspect every drink track, follow a mapped route and return to
   await expect(dialog.getByRole('link', { name: 'Edit pub route' })).toHaveCount(0);
   await dialog.getByRole('link', { name: 'Open map' }).click();
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  await expect(page.locator('.pub-pin')).toHaveCount(9);
+  await page.locator('.pub-pin').nth(4).click();
+  await expect(page.getByRole('link', { name: /Walking directions/ })).toHaveAttribute('href', /directionsmode=walking/);
   await page.goBack();
   await page.getByRole('button', { name: 'Log your sips' }).click();
   await expect(dialog.getByText(/Pub 1/)).toBeVisible();
+  await expect(dialog.locator('.track-badge')).toHaveText(['Track A', 'Track B']);
+  await expect(dialog.locator('.score-drinks')).toContainText('Par 1');
 });
 
 test('a wildcard is assigned once and the player can reopen the result', async ({ authenticatedPage: page }) => {

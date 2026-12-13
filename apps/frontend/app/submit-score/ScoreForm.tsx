@@ -8,6 +8,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { GameState, Player, PenaltyType, PubLocation } from '@/lib/types';
 import { Card } from '@/components/ui/Card';
 import { Counter } from '@/components/ui/Counter';
+import { DrinkChoices } from '@/components/DrinkChoices';
 import { HoleChips } from '@/components/HoleChips';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
@@ -110,17 +111,18 @@ export default function ScoreForm({ initialPenalties, initialGame, initialPlayer
         <div>
           <Link
             href="/game"
-            className="text-[13px] text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
+            className="round-back"
           >
             ← Back to Leaderboard
           </Link>
-          <h1 className="font-display text-2xl text-[var(--color-text)] mt-3">
-            HOLE {hole}
-            {currentPubName ? ` — ${currentPubName}` : ''}
-          </h1>
-          <p className="text-[13px] text-[var(--color-text-muted)] mt-1">
-            {currentPar !== undefined ? `Par ${currentPar} · ` : ''}how many did it take?
-          </p>
+          <div className="current-stop mt-3">
+            <p className="eyebrow">{currentPar !== undefined ? `Par ${currentPar} · ` : ''}how many did it take?</p>
+            <h1 className="font-display">
+              HOLE {hole}
+              {currentPubName ? ` · ${currentPubName}` : ''}
+            </h1>
+            {initialGame.holes[hole - 1] && <DrinkChoices hole={initialGame.holes[hole - 1]} />}
+          </div>
         </div>
 
         <HoleChips
@@ -134,7 +136,7 @@ export default function ScoreForm({ initialPenalties, initialGame, initialPlayer
         <form onSubmit={handleSubmit} className="grid items-start gap-5 md:grid-cols-2">
           <Card padding="lg" className="flex flex-col items-center">
             <Counter
-              label="Sips Taken"
+              label={penaltyType ? 'Penalty score' : 'Sips taken'}
               value={displayedScore}
               onChange={setScore}
               min={-10}
@@ -212,7 +214,7 @@ export default function ScoreForm({ initialPenalties, initialGame, initialPlayer
             disabled={submitting}
             className="w-full md:col-span-2 md:max-w-md md:justify-self-end py-[19px] px-4 btn-gradient rounded-2xl text-[19px] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
           >
-            {submitting ? 'LOGGING...' : 'LOG IT'}
+            {submitting ? 'Saving…' : 'Log it'}
           </button>
         </form>
       </div>

@@ -73,7 +73,7 @@ export default function MapPage() {
       <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] p-4">
         <div className="max-w-md w-full text-center space-y-4">
           <div className="text-4xl">🗺️</div>
-          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Map Not Available</h1>
+          <h1 className="round-title">Map unavailable</h1>
           <p className="text-[var(--color-text-secondary)]">{error || "Couldn't load the map. Try again."}</p>
           <div className="flex flex-col gap-3">
             {isTransient && (
@@ -101,15 +101,14 @@ export default function MapPage() {
 
   return (
     <div className="h-[calc(100dvh-5rem)] min-h-[28rem] flex flex-col bg-[var(--color-bg)]">
-      <header className="flex items-center justify-between p-4 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <Link
           href="/game"
-          className="px-4 py-2 text-sm bg-[var(--color-bg)] border border-[var(--color-border)] rounded-lg hover:bg-[var(--color-bg-secondary)] transition-colors"
+          className="round-back"
         >
           ← Back to Leaderboard
         </Link>
         <h1 className="round-title">{roundLabels.route}</h1>
-        <div className="w-20" />
       </header>
 
       <div className="min-h-0 flex-1">

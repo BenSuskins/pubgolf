@@ -7,7 +7,6 @@ import { SpinWheel } from '@/components/SpinWheel';
 import { spinWheel, ApiError, WheelOption } from '@/lib/api';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Card } from '@/components/ui/Card';
-import { Typography } from '@/components/ui/Typography';
 
 export default function RandomiseScreen({ initialOptions }: { initialOptions: WheelOption[] }) {
   const [options] = useState<WheelOption[]>(initialOptions);
@@ -93,19 +92,17 @@ export default function RandomiseScreen({ initialOptions }: { initialOptions: Wh
         <div>
           <Link
             href="/game"
-            className="text-[13px] text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
+            className="round-back"
           >
             ← Back to Leaderboard
           </Link>
         </div>
 
         <div className="text-center">
-          <Typography as="h1" variant="title" className="text-3xl">
-            Wildcard
-          </Typography>
-          <Typography as="p" color="secondary" className="mt-2 text-[13.5px]">
-            One spin per round. Feeling lucky?
-          </Typography>
+          <h1 className="round-title">Wildcard</h1>
+          <p className="mt-2 text-sm text-[var(--color-text-outline)]">
+            One spin per round. Your wildcard applies to your first unplayed hole.
+          </p>
         </div>
 
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)] md:gap-10">
@@ -129,12 +126,9 @@ export default function RandomiseScreen({ initialOptions }: { initialOptions: Wh
 
           <div className="space-y-5 md:sticky md:top-8">
             {hasSpun && result && !spinning && (
-              <div className="text-center animate-fade-in">
-                <p className="text-sm text-[var(--color-text-faint)]">
-                  Landed on:{' '}
-                  <span className="text-[var(--color-accent)] font-bold">{result}</span>
-                  <span className="text-[var(--color-text-secondary)]"> — Hole {hole}</span>
-                </p>
+              <div className="wildcard-result" role="status">
+                <p className="eyebrow">Your wildcard · Hole {hole}</p>
+                <p className="round-title mt-3">{result}</p>
               </div>
             )}
 
@@ -147,7 +141,7 @@ export default function RandomiseScreen({ initialOptions }: { initialOptions: Wh
                   : 'btn-gradient'
               }`}
             >
-              {spinning ? 'SPINNING...' : hasSpun ? 'WILDCARD USED' : 'SPIN THE WHEEL'}
+              {spinning ? 'Spinning…' : hasSpun ? 'Wildcard used' : 'Spin the wheel'}
             </button>
           </div>
         </div>

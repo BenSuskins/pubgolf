@@ -1,5 +1,6 @@
 'use client';
 
+import { pubMapStyle } from '@/lib/pubMapStyle';
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -25,31 +26,8 @@ export default function GameMap({ routeData, userLocation }: GameMapProps) {
         container: mapContainer.current,
         maxZoom: 18,
         minZoom: 2,
-        style: {
-          version: 8,
-          sources: {
-            'carto-dark': {
-              type: 'raster',
-              tiles: [
-                'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                'https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-              ],
-              tileSize: 256,
-              attribution: '© OpenStreetMap contributors © CARTO',
-            },
-          },
-          layers: [
-            {
-              id: 'carto-dark',
-              type: 'raster',
-              source: 'carto-dark',
-              minzoom: 2,
-              maxzoom: 22,
-            },
-          ],
-        },
+        style: pubMapStyle(),
+        attributionControl: { compact: false },
         center: [routeData.pubs[0].longitude, routeData.pubs[0].latitude],
         zoom: 13,
       });
@@ -60,22 +38,23 @@ export default function GameMap({ routeData, userLocation }: GameMapProps) {
     const markers: maplibregl.Marker[] = [];
     routeData.pubs.forEach((pub) => {
       const el = document.createElement('div');
-      el.className = 'w-10 h-10 flex items-center justify-center bg-blue-600 text-white rounded-full border-3 border-white shadow-xl font-bold cursor-pointer hover:bg-blue-700 transition-colors';
+      el.className = 'pub-pin';
       el.textContent = String(pub.hole);
+      el.setAttribute('aria-label', 'Hole ' + pub.hole + ' · ' + pub.name);
 
-      const popup = new maplibregl.Popup({ offset: 25, className: 'dark-popup' }).setHTML(`
-        <div class="p-3 bg-[var(--color-surface)] rounded-lg">
-          <h3 class="font-bold mb-2 text-[#f0f6fc]">${pub.name}</h3>
-          <a
-            href="https://maps.google.com/maps?daddr=${pub.latitude},${pub.longitude}&directionsmode=walking"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-[var(--color-primary)] hover:text-[var(--color-accent)] hover:underline text-sm font-medium"
-          >
-            Get Directions →
-          </a>
-        </div>
-      `);
+      const detail = document.createElement('div');
+      const label = document.createElement('p');
+      label.className = 'eyebrow';
+      label.textContent = 'Hole ' + pub.hole;
+      const name = document.createElement('h3');
+      name.textContent = pub.name;
+      const directions = document.createElement('a');
+      directions.href = `https://maps.google.com/maps?daddr=${pub.latitude},${pub.longitude}&directionsmode=walking`;
+      directions.target = '_blank';
+      directions.rel = 'noopener noreferrer';
+      directions.textContent = 'Walking directions ↗';
+      detail.append(label, name, directions);
+      const popup = new maplibregl.Popup({ offset: 25, className: 'dark-popup' }).setDOMContent(detail);
 
       const marker = new maplibregl.Marker({ element: el })
         .setLngLat([pub.longitude, pub.latitude])
@@ -111,6 +90,13 @@ export default function GameMap({ routeData, userLocation }: GameMapProps) {
           });
 
           map.current.addLayer({
+            id: 'route-outline',
+            type: 'line',
+            source: 'route',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#15231c', 'line-width': 8 },
+          });
+          map.current.addLayer({
             id: 'route',
             type: 'line',
             source: 'route',
@@ -119,7 +105,7 @@ export default function GameMap({ routeData, userLocation }: GameMapProps) {
               'line-cap': 'round',
             },
             paint: {
-              'line-color': '#3b82f6',
+              'line-color': '#e0b95d',
               'line-width': 4,
               'line-opacity': 0.8,
             },

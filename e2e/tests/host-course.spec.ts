@@ -55,8 +55,9 @@ test.describe('Host Course Editing', () => {
     await expect(page.getByText('Tequila')).toBeVisible();
     await expect(page.getByText('Espresso Martini')).toHaveCount(0);
 
-    // Par drives the log-score screen too.
+    // Scoring uses the host's drinks and par.
     await page.goto('/submit-score');
+    await expect(page.getByText('Espresso Martini', { exact: true })).toBeVisible();
     await expect(page.getByText(/Par 4 · how many did it take\?/)).toBeVisible();
   });
 

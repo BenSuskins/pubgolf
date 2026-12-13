@@ -758,7 +758,7 @@ html:has(.sheet-backdrop) {
   padding: 1rem min(30%, 7rem) 1rem 1rem;
 }
 .current-stop .eyebrow { color: var(--color-accent); }
-.current-stop h3 { font-size: 1.625rem; line-height: 1.22; margin-block: .4rem .5rem; }
+.current-stop :is(h1, h3) { font-size: 1.625rem; line-height: 1.22; margin-block: .4rem .5rem; }
 .course-group h3 { margin: 1.25rem 0 .5rem .25rem; color: #b0c7b7; }
 .course-group:first-child h3 { margin-top: 0; }
 .course-group ol { background: #1b2c21; border-radius: 18px; padding-inline: .875rem; }
@@ -792,3 +792,50 @@ html:has(.sheet-backdrop) {
   .course-group li { gap: .5rem; }
   .course-footer svg { display: none; }
 }
+
+.round-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: .875rem;
+  color: var(--color-text-outline);
+}
+.round-back:hover { color: var(--color-accent); }
+.score-drinks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  margin-bottom: 1rem;
+  background: #1b2c21;
+  border-radius: 16px;
+}
+.score-drinks .drink-choices { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.score-drinks .stop-par { flex: none; color: var(--color-accent); }
+.pub-pin {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #153226;
+  background: var(--color-accent);
+  color: var(--color-ink);
+  box-shadow: 0 3px 10px #0007;
+  font: 400 1.125rem/1 var(--font-anton), sans-serif;
+  cursor: pointer;
+}
+.pub-pin:is(:hover, :focus-visible, [aria-expanded=true]) { background: var(--color-text); }
+.dark-popup .maplibregl-popup-content {
+  border-radius: 18px;
+  padding: 1rem 2.5rem .25rem 1rem;
+  color: var(--color-text);
+  font: 500 .9375rem/1.4 var(--font-space-grotesk), sans-serif;
+  overflow-wrap: anywhere;
+}
+.dark-popup .eyebrow { color: var(--color-accent); margin-bottom: .375rem; }
+.dark-popup h3 { font-weight: 700; }
+.dark-popup a { display: inline-flex; align-items: center; min-height: 44px; color: #bfe3cd; font-size: .875rem; }
+.dark-popup .maplibregl-popup-close-button { width: 40px; height: 40px; }

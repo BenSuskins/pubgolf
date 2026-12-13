@@ -152,11 +152,11 @@ export function HostControls({ gameCode, events, activeEvent, course, pubs, onCh
           </span>
           <div className="flex-1 min-w-0">
             <p className="eyebrow text-[10px] text-[var(--color-text-muted)]">Active Event</p>
-            <h3 className="text-[var(--color-accent)] font-bold text-sm mt-0.5">
+            <h3 className="text-[var(--color-accent)] font-bold text-sm mt-0.5 wrap-anywhere">
               {activeEvent.title}
             </h3>
             {activeEvent.description && (
-              <p className="text-[11.5px] text-[#b0a583] mt-px truncate">
+              <p className="text-sm text-[var(--color-text-outline)] mt-1 wrap-anywhere">
                 {activeEvent.description}
               </p>
             )}

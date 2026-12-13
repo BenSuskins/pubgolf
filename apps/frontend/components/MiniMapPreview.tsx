@@ -1,5 +1,6 @@
 'use client';
 
+import { pubMapStyle } from '@/lib/pubMapStyle';
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -22,31 +23,8 @@ export default function MiniMapPreview({ pubs }: MiniMapPreviewProps) {
       );
       map.current = new maplibregl.Map({
         container: mapContainer.current,
-        style: {
-          version: 8,
-          sources: {
-            'carto-dark': {
-              type: 'raster',
-              tiles: [
-                'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                'https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-              ],
-              tileSize: 256,
-              attribution: '© OpenStreetMap contributors © CARTO',
-            },
-          },
-          layers: [
-            {
-              id: 'carto-dark',
-              type: 'raster',
-              source: 'carto-dark',
-              minzoom: 0,
-              maxzoom: 19,
-            },
-          ],
-        },
+        style: pubMapStyle(),
+        attributionControl: { compact: false },
         center: [pubs[0].longitude, pubs[0].latitude],
         zoom: 12,
       });
@@ -68,7 +46,7 @@ export default function MiniMapPreview({ pubs }: MiniMapPreviewProps) {
 
     const bounds = new maplibregl.LngLatBounds();
     pubs.forEach((pub) => bounds.extend([pub.longitude, pub.latitude]));
-    map.current.fitBounds(bounds, { padding: 50 });
+    map.current.fitBounds(bounds, { padding: { top: 80, bottom: 50, left: 40, right: 40 } });
 
     return () => {
       markers.forEach((marker) => marker.remove());
@@ -91,7 +69,7 @@ export default function MiniMapPreview({ pubs }: MiniMapPreviewProps) {
   return (
     <div className="relative w-full h-64 lg:h-[32rem] rounded-2xl overflow-hidden border border-[var(--color-border)]">
       <div ref={mapContainer} className="w-full h-full" />
-      <div className="absolute bottom-3 left-3 right-3 z-10 flex justify-between items-center bg-[rgba(13,20,16,0.85)] backdrop-blur border border-[var(--color-border)] rounded-xl px-3 py-2.5 pointer-events-none">
+      <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-center bg-[rgba(13,20,16,0.85)] backdrop-blur border border-[var(--color-border)] rounded-xl px-3 py-2.5 pointer-events-none">
         <span className="text-xs text-[var(--color-text)]">
           {pubs.length} {pubs.length === 1 ? 'hole' : 'holes'} added
         </span>

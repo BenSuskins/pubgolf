@@ -27,9 +27,9 @@ export function EventCard({
           : 'glass'
       }`}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 wrap-anywhere">
         <h3 className="text-[var(--color-text)] font-semibold text-[14.5px]">{event.title}</h3>
-        <p className="text-[var(--color-text-muted)] text-[11.5px] mt-0.5">{event.description}</p>
+        <p className="text-[var(--color-text-outline)] text-sm mt-0.5">{event.description}</p>
       </div>
 
       {isActive ? (

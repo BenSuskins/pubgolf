@@ -3,8 +3,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import type { PenaltyOption } from '@/lib/api';
 import { RoundMenu } from './RoundMenu';
-import { compactDrinkChoices, roundLabels as labels } from '@/lib/roundLanguage';
-import type { GameState, Player, PubLocation, RouteHole, Randomise } from '@/lib/types';
+import { DrinkChoices } from './DrinkChoices';
+import { roundLabels as labels } from '@/lib/roundLanguage';
+import type { GameState, Player, PubLocation, Randomise } from '@/lib/types';
 import { GolfBallLogo } from './GolfBallLogo';
 import { BottomSheet } from './ui/BottomSheet';
 import { ShareModal } from './ShareModal';
@@ -19,21 +20,6 @@ type Props = {
   onScore?: () => void;
   children: ReactNode;
 };
-
-function Choices({ hole }: { hole: RouteHole }) {
-  return <dl className="drink-choices">
-    {compactDrinkChoices(hole).map(({ track, drink, badges }) => (
-      <div key={track}>
-        <dt>{badges.length ? badges.map(letter => (
-          <span className="track-badge" key={letter}>
-            <span className="sr-only">Track </span>{letter}
-          </span>
-        )) : track}</dt>
-        <dd>{drink}</dd>
-      </div>
-    ))}
-  </dl>;
-}
 
 function CourseSheet({ game, pubs, player, onClose }: Pick<Props, 'game' | 'pubs' | 'player'> & { onClose: () => void }) {
   const start = useRef<HTMLDivElement>(null);
@@ -60,7 +46,7 @@ function CourseSheet({ game, pubs, player, onClose }: Pick<Props, 'game' | 'pubs
               <span className="stop-number"><span className="sr-only">Hole </span>{hole.hole}</span>
               <div className="min-w-0">
                 {pub && <strong>{pub}</strong>}
-                <Choices hole={hole} />
+                <DrinkChoices hole={hole} />
               </div>
               <div className="stop-par">
                 Par {hole.par}
@@ -89,7 +75,7 @@ function CourseSheet({ game, pubs, player, onClose }: Pick<Props, 'game' | 'pubs
             <h3 className="font-display">
               Hole {current.hole.hole}{current.pub && ' · ' + current.pub}
             </h3>
-            <Choices hole={current.hole} />
+            <DrinkChoices hole={current.hole} />
           </li>
         </ol>}
         {group(active ? 'Up next' : 'Unplayed', remaining)}
@@ -123,7 +109,7 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, onChan
     {active && hole && <div className="hole-banner">
       <p className="eyebrow text-[var(--color-accent)]">Hole {current} of {game.holes.length} · Par {hole.par}</p>
       <h2 className="font-display">{pub?.name.split(',')[0] || 'Hole ' + current}</h2>
-      <Choices hole={hole} />
+      <DrinkChoices hole={hole} />
       <div className="hole-progress" aria-hidden="true">
         {game.holes.map(h => <span key={h.hole} data-played={player?.scores[h.hole - 1] != null} data-current={current === h.hole} />)}
       </div>

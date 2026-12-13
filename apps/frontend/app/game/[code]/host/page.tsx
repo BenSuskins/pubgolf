@@ -111,7 +111,7 @@ export default function HostPanelPage() {
       <div>
         <Link
           href="/game"
-          className="text-[13px] text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
+          className="round-back"
         >
           ← Back to Leaderboard
         </Link>
