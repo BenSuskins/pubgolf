@@ -53,7 +53,7 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
             setShowEventNotification(true);
           }
         } else if (prevEventId && !newEventId) {
-          toast('Event ended');
+          toast('Event ended', { position: 'top-center' });
         }
       }
 
@@ -147,7 +147,7 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
       throw new Error('Round changed. Refresh before saving.');
     }
     await submitScore(gameCode, playerId, hole, score, penalty);
-    toast('Hole ' + hole + ' saved');
+    toast('Hole ' + hole + ' saved', { position: 'top-center' });
 
     // A stream update during the POST may belong to a different player.
     const saved = (state: GameState) => {
