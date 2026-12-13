@@ -43,16 +43,20 @@ export function useDialogDismiss<Container extends HTMLElement = HTMLDivElement>
   // Mount only: re-running this on every render would yank focus back out of whatever
   // the user is typing in, since callers pass inline `onDismiss` closures.
   useEffect(() => {
+    const previous = document.activeElement;
     const firstFocusable = containerRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
 
     if (initialFocusRef?.current) {
-      initialFocusRef.current.focus();
+      initialFocusRef.current.focus({ preventScroll: true });
     } else if (firstFocusable && !firstFocusable.matches(TEXT_ENTRY_SELECTOR)) {
-      firstFocusable.focus();
+      firstFocusable.focus({ preventScroll: true });
     } else {
       // Needs tabindex="-1" on the surface, which every dialog here sets.
-      containerRef.current?.focus();
+      containerRef.current?.focus({ preventScroll: true });
     }
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -61,6 +65,9 @@ export function useDialogDismiss<Container extends HTMLElement = HTMLDivElement>
       Array.from(containerRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Only the foremost sheet handles keyboard input during a nested confirmation.
+      const panels = document.querySelectorAll('.sheet-panel');
+      if (panels.length && panels[panels.length - 1] !== containerRef.current) return;
       if (event.key === 'Escape') {
         if (!locked) onDismiss();
         return;

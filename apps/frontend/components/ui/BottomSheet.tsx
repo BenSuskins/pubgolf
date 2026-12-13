@@ -1,9 +1,12 @@
 'use client';
 
-import { useId, useRef, type PointerEvent, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { createContext, useContext, useId, useRef, type PointerEvent, type RefObject } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { overlayVariants, slideFromBottomVariants } from '@/lib/animations';
 import { useDialogDismiss } from '@/hooks/useDialogDismiss';
+
+const InsideSheet = createContext(false);
 
 export interface BottomSheetProps {
   title: string;
@@ -22,6 +25,7 @@ type Pull = { id: number; start: number; y: number; time: number; speed: number 
 export function BottomSheet({
   title, description, onClose, locked = false, initialFocusRef, children, footer,
 }: BottomSheetProps) {
+  const nested = useContext(InsideSheet);
   const titleId = useId();
   const reduced = useReducedMotion();
   const { containerRef, onBackdropClick } = useDialogDismiss({ onDismiss: onClose, locked, initialFocusRef });
@@ -66,7 +70,7 @@ export function BottomSheet({
     }
   }
 
-  return (
+  const dialog = (
     <motion.div
       className="sheet-backdrop"
       onClick={onBackdropClick}
@@ -100,9 +104,13 @@ export function BottomSheet({
             {description}
           </p>
         )}
-        <div className="sheet-content">{children}</div>
+        <InsideSheet.Provider value={true}>
+          <div className="sheet-content">{children}</div>
+        </InsideSheet.Provider>
         {footer && <div className="mt-[18px] flex gap-2.5">{footer}</div>}
       </motion.div>
     </motion.div>
   );
+  // A transformed parent would clip a child's fixed backdrop to the scrolling panel.
+  return nested && typeof document !== 'undefined' ? createPortal(dialog, document.body) : dialog;
 }

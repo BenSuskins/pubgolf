@@ -562,21 +562,22 @@ html:has(.sheet-backdrop) {
   align-items: flex-end;
   background: rgb(4 10 6 / 54%);
   backdrop-filter: blur(4px);
-  overflow: hidden;
+  /* A scrollable backdrop can follow a focused control through the entrance. */
+  overflow: clip;
 }
 .sheet-panel {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 32rem;
-  max-height: 90dvh;
+  max-height: 90svh;
   padding: 0 20px calc(22px + env(safe-area-inset-bottom));
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 26px 26px 0 0;
   background: var(--color-surface);
   box-shadow: 0 -8px 48px rgb(0 0 0 / 22%);
   translate: 0 0;
-  transition: translate 340ms cubic-bezier(.2, .9, .25, 1.08);
+  transition: translate 260ms cubic-bezier(.22, 1, .36, 1);
 }
 .sheet-panel[data-pulling] { transition: none; }
 .sheet-handle {
@@ -654,8 +655,8 @@ html:has(.sheet-backdrop) {
 }
 .hole-banner h2 { font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2; margin-top: .35rem; max-width: 75%; }
 .drink-choices { font-size: .875rem; color: var(--color-text-outline); margin-top: .3rem; }
-.drink-choices div { display: flex; align-items: baseline; column-gap: .45rem; }
-.drink-choices dt { min-width: 3.5rem; max-width: 45%; font-weight: 650; color: #acd3b6; }
+.drink-choices div { display: flex; align-items: flex-start; column-gap: .5rem; }
+.drink-choices dt { flex: none; max-width: 45%; font-weight: 650; color: #acd3b6; }
 .hole-banner .drink-choices { max-width: 70%; text-shadow: 0 1px 3px #07130d; }
 .hole-progress { display: flex; gap: 4px; margin-top: 1rem; width: 55%; }
 .hole-progress span { flex: 1; height: 4px; border-radius: 4px; background: #ffffff34; }
@@ -704,22 +705,6 @@ html:has(.sheet-backdrop) {
   font-size: .9375rem;
 }
 .round-close { width: 100%; color: var(--color-text-outline); }
-.round-list { border-radius: 18px; background: #1e3025; overflow: hidden; }
-.round-list > * {
-  display: block;
-  width: 100%;
-  text-align: left;
-  position: relative;
-  font-weight: 650;
-  padding: .875rem 2rem .875rem 1rem;
-}
-.round-list > * + * { border-top: 1px solid #ffffff16; }
-.round-list > *::after { content: '›'; position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: #adc5b2; }
-.round-list small { display: block; font-weight: 450; font-size: .875rem; color: #b2c8b7; }
-.course-stops li { display: flex; gap: .75rem; padding-top: 1rem; position: relative; overflow-wrap: anywhere; }
-.course-stops li:not(:last-child)::before { content: ''; position: absolute; left: 1rem; top: 3rem; bottom: -1rem; border-left: 1px solid var(--color-border-outline); }
-.stop-number { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border: 1px solid var(--color-border-outline); border-radius: 50%; }
-[aria-current=step] .stop-number { background: var(--color-accent); color: var(--color-ink); }
 .invite-ticket {
   display: grid;
   justify-items: center;
@@ -732,3 +717,78 @@ html:has(.sheet-backdrop) {
 }
 .invite-ticket p { width: 100%; text-align: center; }
 .wildcard-result { padding: 3rem 1rem; background: linear-gradient(145deg,#393621,#182a20); border: 1px solid var(--color-border-gold); text-align: center; border-radius: 20px; }
+
+.track-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  font: 700 .6875rem/1 var(--font-space-grotesk), sans-serif;
+  color: #bfe3cd;
+  background: #234735;
+  border: 1px solid #48735a;
+  border-radius: 50%;
+  text-shadow: none;
+}
+.track-badge + .track-badge { margin-inline-start: .2rem; }
+.drink-choices > div + div { margin-top: .25rem; }
+.round-menu {
+  display: flex;
+  flex-direction: column;
+  gap: .875rem;
+  height: min(38rem, 90svh - 13rem - env(safe-area-inset-bottom));
+}
+.menu-section {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: 2px 3px 1rem;
+}
+.host-section:not([hidden]) { display: flex; flex-direction: column; gap: 1rem; }
+.host-section .host-grid { grid-template-columns: minmax(0, 1fr); }
+.sheet-panel:has(.round-menu) .sheet-content { overflow: hidden; }
+
+.menu-section th:last-child { white-space: nowrap; }
+.course-overview { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.current-stop {
+  background: url('/putting-green.svg') right bottom / 7.5rem auto no-repeat,
+    linear-gradient(110deg, #1d402f, #284e36);
+  border: 1px solid #40634a;
+  border-radius: 18px;
+  padding: 1rem min(30%, 7rem) 1rem 1rem;
+}
+.current-stop .eyebrow { color: var(--color-accent); }
+.current-stop h3 { font-size: 1.625rem; line-height: 1.22; margin-block: .4rem .5rem; }
+.course-group h3 { margin: 1.25rem 0 .5rem .25rem; color: #b0c7b7; }
+.course-group:first-child h3 { margin-top: 0; }
+.course-group ol { background: #1b2c21; border-radius: 18px; padding-inline: .875rem; }
+.course-group li {
+  display: grid;
+  grid-template-columns: 1.875rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding-block: .875rem;
+}
+.course-group li + li { border-top: 1px solid #ffffff14; }
+.course-group .drink-choices { margin: 0; }
+.course-group strong + .drink-choices { margin-top: .35rem; }
+.stop-number {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #2c4636;
+  color: #f5e7c6;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.stop-par { font-size: .8125rem; font-weight: 600; color: #b2c6b7; text-align: right; }
+.stop-par span { display: block; color: var(--color-text); margin-top: .2rem; }
+.course-footer { width: 100%; display: flex; flex-wrap: wrap; gap: .5rem; }
+.course-footer > * { flex: 1 0 auto; width: auto; font-size: .875rem; padding-inline: .6rem; }
+.course-footer .round-link { display: flex; justify-content: center; gap: .375rem; }
+.course-footer svg { width: 1.25rem; }
+@media (max-width: 360px) {
+  .current-stop { background-size: 5.75rem auto, cover; }
+  .course-group li { gap: .5rem; }
+  .course-footer svg { display: none; }
+}

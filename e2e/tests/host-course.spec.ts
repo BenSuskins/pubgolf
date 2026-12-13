@@ -141,8 +141,8 @@ test.describe('Host Course Editing', () => {
     const course = page.getByRole('dialog');
     await expect(course.getByText('Wine Walk', { exact: true })).toHaveCount(9);
     await expect(course.getByText('Wine 9', { exact: true })).toBeVisible();
-    await expect(course.getByText('Track A')).toHaveCount(9);
-    await expect(course.getByText('Track B')).toHaveCount(9);
+    await expect(course.locator('.track-badge').filter({ hasText: 'Track A' })).toHaveCount(9);
+    await expect(course.locator('.track-badge').filter({ hasText: 'Track B' })).toHaveCount(9);
   });
 
   test('blank drink is rejected before saving', async ({ page, createGameViaApi }) => {
@@ -176,7 +176,7 @@ test.describe('Host Course Editing', () => {
     await expect(page).toHaveURL(/\/game$/);
     await page.getByRole('button', { name: 'Round menu' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Host panel/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Host mode' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Add pub route/i })).toHaveCount(0);
   });
 });
