@@ -36,7 +36,7 @@ interface HoleStripProps {
 
 function HoleStrip({ player, pars, onScore }: HoleStripProps) {
   return (
-    <div className="flex gap-1 mt-3 pt-3 border-t border-[var(--color-border-gold)]/40">
+    <div className="flex gap-1 mt-0.5 pt-2 pb-2 border-t border-[var(--color-border-gold)]/40">
       {player.scores.map((score, holeIndex) => {
         const holeNumber = holeIndex + 1;
         const wildcard = player.randomise?.hole === holeNumber ? player.randomise : null;
@@ -49,7 +49,7 @@ function HoleStrip({ player, pars, onScore }: HoleStripProps) {
             aria-current={onScore && player.currentHole === holeNumber ? true : undefined}
             aria-label={onScore ? 'Hole ' + holeNumber + (isPlayed ? ', score ' + score + ', edit' : ', not played') : undefined}
             onClick={onScore ? () => onScore(holeNumber) : undefined}>
-            <div className="text-[9px] text-[var(--color-text-faint)]">{holeNumber}</div>
+            <div className="text-[0.6875rem] text-[var(--color-text-secondary)]">{holeNumber}</div>
             <div
               className={`font-display text-sm ${
                 isPlayed ? scoreColor(score as number, pars[holeIndex]) : 'text-[var(--color-text-faint)]'
@@ -132,7 +132,7 @@ export function Leaderboard({
       variants={staggerContainerVariants}
       initial="initial"
       animate="animate"
-      className="space-y-2 list-none p-0 m-0"
+      className="space-y-1.5 list-none p-0 m-0"
       aria-label="Leaderboard"
     >
       {players.map((player) => {
@@ -148,7 +148,7 @@ export function Leaderboard({
           <motion.li key={player.id} layout={reduced ? false : 'position'}
             transition={{ layout: { duration: 0.42, delay: 0.18, ease: 'easeInOut' } }} variants={staggerItemVariants} className="list-none">
             <div
-              className={`rounded-[14px] px-3.5 py-3 ${
+              className={`rounded-[14px] px-3 py-0.5 ${
                 isLeader ? 'surface-gold' : 'glass'
               } ${isCurrentPlayer ? 'ring-1 ring-[var(--color-primary)]/40' : ''}`}
             >
@@ -156,7 +156,7 @@ export function Leaderboard({
                 type="button"
                 onClick={() => toggleExpanded(player.id)}
                 aria-expanded={isExpanded}
-                className="w-full flex items-center gap-3 text-left"
+                className="w-full min-h-11 flex items-center gap-2.5 text-left"
               >
                 <span
                   className={`w-5 font-display text-base ${
@@ -166,7 +166,7 @@ export function Leaderboard({
                   {rank}
                 </span>
                 <span
-                  className={`w-[34px] h-[34px] rounded-full flex items-center justify-center font-bold text-[13px] shrink-0 ${
+                  className={`w-[30px] h-[30px] rounded-full flex items-center justify-center font-bold text-[13px] shrink-0 ${
                     isLeader
                       ? 'bg-[var(--color-primary)] text-[var(--color-ink)]'
                       : 'bg-[var(--color-border-subtle)] text-[var(--color-text)]'
@@ -176,17 +176,18 @@ export function Leaderboard({
                   {player.name.charAt(0).toUpperCase()}
                 </span>
                 <span className="flex-1 min-w-0 flex items-center gap-2">
-                  <span className="font-semibold text-[14.5px] truncate" title={player.name}>
+                  <span className="font-semibold text-[0.9375rem] truncate" title={player.name}>
                     {player.name}
                   </span>
+                  {isCurrentPlayer && <span className="eyebrow text-[var(--color-accent)]">You</span>}
                   {isHost && (
-                    <span className="text-sm shrink-0" role="img" aria-label="Game host" title="Host">
+                    <span className="text-sm shrink-0" role="img" aria-label="Round host" title="Host">
                       👑
                     </span>
                   )}
                 </span>
                 <span
-                  className={`font-display text-[17px] ${parRelativeColor(parRelative, hasPlayed)}`}
+                  className={`font-display text-lg ${parRelativeColor(parRelative, hasPlayed)}`}
                   aria-label={`Total score ${player.totalScore}, ${
                     hasPlayed ? formatParRelative(parRelative) : 'no holes played'
                   }`}

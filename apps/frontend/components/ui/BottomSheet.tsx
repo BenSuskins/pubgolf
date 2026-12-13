@@ -94,9 +94,9 @@ export function BottomSheet({
           onPointerCancel={release}
           onLostPointerCapture={release}
         />
-        <h2 id={titleId} className="text-base font-bold text-[var(--color-text)]">{title}</h2>
+        <h2 id={titleId} className="round-title">{title}</h2>
         {description && (
-          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--color-text-muted)]">
+          <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-outline)]">
             {description}
           </p>
         )}

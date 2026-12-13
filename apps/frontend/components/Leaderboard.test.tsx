@@ -137,7 +137,7 @@ describe('Leaderboard', () => {
       buildPlayer({ id: 'p1', name: 'Ben', scores: [2, ...Array(8).fill(null)], totalScore: 2 }),
     ];
     render(<Leaderboard players={players} pars={pars} hostPlayerId="p1" />);
-    expect(screen.getByRole('img', { name: /game host/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /round host/i })).toBeInTheDocument();
   });
 
   test('should have no accessibility violations', async () => {

@@ -12,7 +12,7 @@ interface HostCourseTabProps {
 }
 
 /**
- * Course setup: the route map, the drinks assigned per route, and the shared par -
+ * Course setup: the pub route, the drinks assigned per track, and the shared par -
  * previously three separate destinations a host had to hunt for.
  */
 export function HostCourseTab({ pubs, course, onSaveCourse }: HostCourseTabProps) {

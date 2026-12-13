@@ -28,7 +28,7 @@ test.describe('Host Course Editing', () => {
     await openCourseTab(page);
 
     // Seeded from the default course until the host edits it.
-    const firstDrink = page.getByLabel('Hole 1 drink on Route A');
+    const firstDrink = page.getByLabel('Hole 1 drink on Track A');
     await expect(firstDrink).toHaveValue('Tequila');
 
     await firstDrink.fill('Espresso Martini');
@@ -60,7 +60,7 @@ test.describe('Host Course Editing', () => {
     await expect(page.getByText(/Par 4 · how many did it take\?/)).toBeVisible();
   });
 
-  test('tapping a route chip swaps the drinks but not the shared par', async ({
+  test('tapping a drink track chip swaps the drinks but not the shared par', async ({
     page,
     createGameViaApi,
   }) => {
@@ -72,18 +72,18 @@ test.describe('Host Course Editing', () => {
     await page.goto(`/game/${hostSession.gameCode}/host`);
     await openCourseTab(page);
 
-    await expect(page.getByLabel('Hole 1 drink on Route A')).toHaveValue('Tequila');
+    await expect(page.getByLabel('Hole 1 drink on Track A')).toHaveValue('Tequila');
     await expect(parValue(page, 1, 1)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Route B', exact: true }).click();
+    await page.getByRole('button', { name: 'Track B', exact: true }).click();
 
-    await expect(page.getByLabel('Hole 1 drink on Route B')).toHaveValue('Sambuca');
-    await expect(page.getByLabel('Hole 1 drink on Route A')).toHaveCount(0);
-    // Par is game-level state, so it is the same whichever route is shown.
+    await expect(page.getByLabel('Hole 1 drink on Track B')).toHaveValue('Sambuca');
+    await expect(page.getByLabel('Hole 1 drink on Track A')).toHaveCount(0);
+    // Par is game-level state, so it is the same whichever track is shown.
     await expect(parValue(page, 1, 1)).toBeVisible();
   });
 
-  test('host can rename a route by tapping the selected chip again', async ({
+  test('host can rename a drink track by tapping the selected chip again', async ({
     page,
     createGameViaApi,
   }) => {
@@ -95,9 +95,9 @@ test.describe('Host Course Editing', () => {
     await page.goto(`/game/${hostSession.gameCode}/host`);
     await openCourseTab(page);
 
-    // Route A is selected on arrival, so one more tap opens rename.
-    await page.getByRole('button', { name: 'Route A', exact: true }).click();
-    await page.getByLabel('Route 1 name').fill('Ale Trail');
+    // Track A is selected on arrival, so one more tap opens rename.
+    await page.getByRole('button', { name: 'Track A', exact: true }).click();
+    await page.getByLabel('Track 1 name').fill('Ale Trail');
     await page.getByRole('button', { name: 'SAVE COURSE' }).click();
 
     await expect(page.getByText('Saved — all players updated')).toBeVisible();
@@ -106,7 +106,7 @@ test.describe('Host Course Editing', () => {
     await expect(page.getByRole('columnheader', { name: 'Ale Trail' })).toBeVisible();
   });
 
-  test('host adds a route from the sheet with par carried over', async ({
+  test('host adds a drink track from the sheet with par carried over', async ({
     page,
     createGameViaApi,
   }) => {
@@ -118,22 +118,31 @@ test.describe('Host Course Editing', () => {
     await page.goto(`/game/${hostSession.gameCode}/host`);
     await openCourseTab(page);
 
-    await page.getByRole('button', { name: '+ Route' }).click();
-    await expect(page.getByRole('heading', { name: 'New Route' })).toBeVisible();
+    await page.getByRole('button', { name: '+ Drink track' }).click();
+    await expect(page.getByRole('heading', { name: 'New drink track' })).toBeVisible();
 
-    await page.getByLabel('Route name').fill('Wine Walk');
+    await page.getByLabel('Track name').fill('Wine Walk');
     for (let hole = 1; hole <= 9; hole++) {
-      await page.getByLabel(`New route drink for hole ${hole}`).fill(`Wine ${hole}`);
+      await page.getByLabel(`New track drink for hole ${hole}`).fill(`Wine ${hole}`);
     }
-    await page.getByRole('button', { name: 'CREATE ROUTE' }).click();
+    await page.getByRole('button', { name: 'Create drink track' }).click();
 
-    // The new route is selected straight away, then persisted with the course.
+    // The new track is selected straight away, then persisted with the course.
     await expect(page.getByLabel('Hole 1 drink on Wine Walk')).toHaveValue('Wine 1');
     await page.getByRole('button', { name: 'SAVE COURSE' }).click();
     await expect(page.getByText('Saved — all players updated')).toBeVisible();
 
     await page.goto('/how-to-play?from=game');
     await expect(page.getByRole('columnheader', { name: 'Wine Walk' })).toBeVisible();
+
+    await page.goto('/game');
+    await expect(page.getByText('Wine 1', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Course', exact: true }).click();
+    const course = page.getByRole('dialog');
+    await expect(course.getByText('Wine Walk', { exact: true })).toHaveCount(9);
+    await expect(course.getByText('Wine 9', { exact: true })).toBeVisible();
+    await expect(course.getByText('Track A')).toHaveCount(9);
+    await expect(course.getByText('Track B')).toHaveCount(9);
   });
 
   test('blank drink is rejected before saving', async ({ page, createGameViaApi }) => {
@@ -145,10 +154,10 @@ test.describe('Host Course Editing', () => {
     await page.goto(`/game/${hostSession.gameCode}/host`);
     await openCourseTab(page);
 
-    await page.getByLabel('Hole 2 drink on Route A').fill('');
+    await page.getByLabel('Hole 2 drink on Track A').fill('');
     await page.getByRole('button', { name: 'SAVE COURSE' }).click();
 
-    await expect(page.getByText('Every route needs a drink for hole 2')).toBeVisible();
+    await expect(page.getByText('Every track needs a drink for hole 2')).toBeVisible();
   });
 
   test('non-host is redirected away from the host panel', async ({
@@ -165,6 +174,9 @@ test.describe('Host Course Editing', () => {
     await page.goto(`/game/${hostSession.gameCode}/host`);
 
     await expect(page).toHaveURL(/\/game$/);
-    await expect(page.getByRole('button', { name: 'Course', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Round menu' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Host panel/i })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Add pub route/i })).toHaveCount(0);
   });
 });

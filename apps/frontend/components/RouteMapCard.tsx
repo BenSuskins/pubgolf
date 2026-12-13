@@ -1,5 +1,6 @@
 'use client';
 
+import { roundLabels } from '@/lib/roundLanguage';
 import Link from 'next/link';
 import type { PubLocation } from '@/lib/types';
 
@@ -19,7 +20,7 @@ export function RouteMapCard({ pubs }: RouteMapCardProps) {
   return (
     <div className="glass rounded-2xl p-3.5">
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <h2 className="eyebrow text-[var(--color-text-muted)]">Route Map</h2>
+        <h2 className="eyebrow text-[var(--color-text-muted)]">{roundLabels.route}</h2>
         <Link
           href="/game/route"
           className="text-xs font-bold text-[var(--color-accent)] hover:underline"
@@ -52,7 +53,7 @@ export function RouteMapCard({ pubs }: RouteMapCardProps) {
           <p className="text-[13px] font-semibold text-[var(--color-text-secondary)]">
             {mapped
               ? `${pubs.length} ${pubs.length === 1 ? 'pub' : 'pubs'} mapped`
-              : 'No route mapped yet'}
+              : 'No pub route yet'}
           </p>
           <p className="mt-0.5 truncate text-[11.5px] text-[var(--color-text-muted)]">
             {mapped

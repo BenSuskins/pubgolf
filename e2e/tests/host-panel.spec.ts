@@ -83,8 +83,8 @@ test.describe('Host Panel', () => {
 
     await page.getByRole('button', { name: 'Course' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Route Map' })).toBeVisible();
-    await expect(page.getByText('No route mapped yet')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pub route' })).toBeVisible();
+    await expect(page.getByText('No pub route yet')).toBeVisible();
     await page.getByRole('link', { name: 'Set up →' }).click();
 
     await expect(page).toHaveURL(/\/game\/route/);

@@ -1,3 +1,5 @@
+import { drinkTrackLabel } from './roundLanguage';
+
 /** Joins names into a natural "A, B, or C" phrase. */
 function orList(names: string[]): string {
   if (names.length === 1) return names[0];
@@ -6,27 +8,26 @@ function orList(names: string[]): string {
 }
 
 /**
- * The route rule for a course. Hosts name their own routes and can run
- * anywhere from one to four of them, so the wording follows the course
- * rather than assuming the old "Route A or B" default.
+ * Use the drink tracks defined by the host for this course.
  */
-export function routeRule(routeNames: string[]): string {
-  const names = routeNames.map((name) => name.trim()).filter((name) => name.length > 0);
+export function drinkTrackRule(trackNames: string[]): string {
+  const keys = trackNames.map((name) => name.trim()).filter((name) => name.length > 0);
 
+  const names = keys.map(key => drinkTrackLabel(key, keys));
   if (names.length === 0) {
-    return 'Pick your route at the start. No switching mid-game.';
+    return 'Pick your drink track at the start. No switching mid-round.';
   }
   if (names.length === 1) {
-    return `Everyone plays ${names[0]}. One route, no switching mid-game.`;
+    return `Everyone plays ${names[0]}. One drink track, no switching mid-round.`;
   }
-  return `Pick ${orList(names)} at the start. No switching mid-game.`;
+  return `Pick ${orList(names)} at the start. No switching mid-round.`;
 }
 
-/** The rules for a course, with the route rule named after that course's routes. */
-export function buildRules(routeNames: string[] = []): string[] {
+/** The rules for a course, with the track rule named after that course's tracks. */
+export function buildRules(trackNames: string[] = []): string[] {
   return [
     'Finish your drink in as few sips as possible. Your score = your sips.',
-    routeRule(routeNames),
+    drinkTrackRule(trackNames),
     'Use Wildcard once per round for a surprise on your next unplayed hole.',
     'The lowest total score wins the round.',
   ];

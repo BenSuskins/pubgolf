@@ -23,26 +23,26 @@ describe('AddRouteSheet', () => {
   test('should state that par is inherited and list the values', () => {
     renderSheet();
 
-    expect(screen.getByText(/it'll use the same 3-hole par \(4, 3, 2\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/share the same pars \(4, 3, 2\)/i)).toBeInTheDocument();
   });
 
   test('should show par per hole as read-only text, not an input', () => {
     renderSheet();
 
     expect(
-      screen.getByLabelText('Hole 1 par is 4, shared across routes').tagName.toLowerCase()
+      screen.getByLabelText('Hole 1 par is 4, shared across tracks').tagName.toLowerCase()
     ).toBe('span');
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
   });
 
-  test('should create the route with a drink per hole', async () => {
+  test('should create the track with a drink per hole', async () => {
     const user = userEvent.setup();
     const { onCreate } = renderSheet();
 
-    await user.type(screen.getByLabelText('Route name'), 'Wine Walk');
-    await user.type(screen.getByLabelText('New route drink for hole 1'), 'Merlot');
-    await user.type(screen.getByLabelText('New route drink for hole 2'), 'Rioja');
-    await user.click(screen.getByRole('button', { name: 'CREATE ROUTE' }));
+    await user.type(screen.getByLabelText('Track name'), 'Wine Walk');
+    await user.type(screen.getByLabelText('New track drink for hole 1'), 'Merlot');
+    await user.type(screen.getByLabelText('New track drink for hole 2'), 'Rioja');
+    await user.click(screen.getByRole('button', { name: 'Create drink track' }));
 
     expect(onCreate).toHaveBeenCalledWith('Wine Walk', ['Merlot', 'Rioja', '']);
   });
@@ -51,20 +51,20 @@ describe('AddRouteSheet', () => {
     const user = userEvent.setup();
     const { onCreate } = renderSheet();
 
-    await user.click(screen.getByRole('button', { name: 'CREATE ROUTE' }));
+    await user.click(screen.getByRole('button', { name: 'Create drink track' }));
 
-    expect(screen.getByText('Give the route a name')).toBeInTheDocument();
+    expect(screen.getByText('Give the track a name')).toBeInTheDocument();
     expect(onCreate).not.toHaveBeenCalled();
   });
 
-  test('should reject a name an existing route already uses', async () => {
+  test('should reject a name an existing track already uses', async () => {
     const user = userEvent.setup();
     const { onCreate } = renderSheet();
 
-    await user.type(screen.getByLabelText('Route name'), 'ale trail');
-    await user.click(screen.getByRole('button', { name: 'CREATE ROUTE' }));
+    await user.type(screen.getByLabelText('Track name'), 'ale trail');
+    await user.click(screen.getByRole('button', { name: 'Create drink track' }));
 
-    expect(screen.getByText('Route names must be unique')).toBeInTheDocument();
+    expect(screen.getByText('Track names must be unique')).toBeInTheDocument();
     expect(onCreate).not.toHaveBeenCalled();
   });
 

@@ -7,17 +7,17 @@ import { ErrorMessage } from './ui/ErrorMessage';
 interface AddRouteSheetProps {
   /** The game's shared par, one per hole - shown but never editable here. */
   pars: number[];
-  /** Existing route names, for the uniqueness check. */
+  /** Existing track names, for the uniqueness check. */
   existingNames: string[];
   maxNameLength: number;
   maxDrinkLength: number;
-  /** Adds the route to the in-progress course; it is persisted by Save Course. */
+  /** Adds the track to the in-progress course; it is persisted by Save Course. */
   onCreate: (name: string, drinks: string[]) => void;
   onClose: () => void;
 }
 
 /**
- * "+ Route" opens this rather than navigating away, so adding a route never feels like
+ * "+ Drink track" opens this rather than navigating away, so adding a track never feels like
  * leaving course setup. Par is inherited from the game and rendered read-only - that is
  * what makes "par is shared, only the drinks differ" concrete rather than implied.
  */
@@ -36,11 +36,11 @@ export function AddRouteSheet({
   const handleCreate = () => {
     const trimmed = name.trim();
     if (trimmed.length === 0) {
-      setError('Give the route a name');
+      setError('Give the track a name');
       return;
     }
     if (existingNames.some((existing) => existing.trim().toLowerCase() === trimmed.toLowerCase())) {
-      setError('Route names must be unique');
+      setError('Track names must be unique');
       return;
     }
     onCreate(trimmed, drinks);
@@ -53,8 +53,8 @@ export function AddRouteSheet({
 
   return (
     <BottomSheet
-      title="New Route"
-      description={`Give it a name — it'll use the same ${pars.length}-hole par (${pars.join(', ')}) as your other routes. Just fill in what each hole is on this route.`}
+      title="New drink track"
+      description={`Choose a drink for each hole. All drink tracks share the same pars (${pars.join(', ')}).`}
       onClose={onClose}
       footer={
         <>
@@ -70,19 +70,19 @@ export function AddRouteSheet({
             onClick={handleCreate}
             className="btn-gradient flex-[1.4] rounded-xl py-3.5 text-sm"
           >
-            CREATE ROUTE
+            Create drink track
           </button>
         </>
       }
     >
       <label
-        htmlFor="new-route-name"
-        className="mb-1.5 block text-[10.5px] uppercase tracking-[0.05em] text-[var(--color-text-faint)]"
+        htmlFor="new-track-name"
+        className="mb-1.5 block text-xs uppercase tracking-[0.05em] text-[var(--color-text-secondary)]"
       >
-        Route name
+        Track name
       </label>
       <input
-        id="new-route-name"
+        id="new-track-name"
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -90,10 +90,10 @@ export function AddRouteSheet({
         }}
         maxLength={maxNameLength}
         placeholder="e.g. Wine Walk"
-        className="mb-3.5 w-full rounded-[10px] border border-[var(--color-border-gold)] bg-[var(--color-bg)] px-3.5 py-3 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+        className="mb-3.5 w-full rounded-[10px] border border-[var(--color-border-gold)] bg-[var(--color-bg)] px-3.5 py-3 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
       />
 
-      <p className="mb-1.5 text-[10.5px] uppercase tracking-[0.05em] text-[var(--color-text-faint)]">
+      <p className="mb-1.5 text-xs uppercase tracking-[0.05em] text-[var(--color-text-secondary)]">
         Drinks (par carries over)
       </p>
       <div className="flex flex-col gap-1.5">
@@ -110,12 +110,12 @@ export function AddRouteSheet({
               onChange={(e) => setDrink(index, e.target.value)}
               maxLength={maxDrinkLength}
               placeholder={`Drink for hole ${index + 1}`}
-              aria-label={`New route drink for hole ${index + 1}`}
-              className="min-w-0 border-none bg-transparent text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-faint)] focus:outline-none"
+              aria-label={`New track drink for hole ${index + 1}`}
+              className="min-w-0 border-none bg-transparent text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none"
             />
             <span
-              className="text-right text-xs font-bold text-[var(--color-text-faint)]"
-              aria-label={`Hole ${index + 1} par is ${par}, shared across routes`}
+              className="text-right text-xs font-bold text-[var(--color-text-secondary)]"
+              aria-label={`Hole ${index + 1} par is ${par}, shared across tracks`}
             >
               {par}
             </span>

@@ -31,7 +31,7 @@ describe('ShareModal', () => {
     test('should render modal with title', () => {
       render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
 
-      expect(screen.getByText('Rally Your Crew')).toBeInTheDocument();
+      expect(screen.getByText('Invite players')).toBeInTheDocument();
     });
 
     test('should display game code in uppercase', () => {
@@ -49,14 +49,14 @@ describe('ShareModal', () => {
     test('should render "Copy Invite Link" and "Done" buttons', () => {
       render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
 
-      expect(screen.getByText('COPY INVITE LINK')).toBeInTheDocument();
+      expect(screen.getByText('Copy invite link')).toBeInTheDocument();
       expect(screen.getByText('Done')).toBeInTheDocument();
     });
 
-    test('should display "Game Code" label', () => {
+    test('should display "Game code" label', () => {
       render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
 
-      expect(screen.getByText('Game Code')).toBeInTheDocument();
+      expect(screen.getByText('Game code')).toBeInTheDocument();
     });
   });
 
@@ -66,7 +66,7 @@ describe('ShareModal', () => {
 
       const dialog = screen.getByRole('dialog');
       expect(dialog).toHaveAttribute('aria-modal', 'true');
-      expect(dialog).toHaveAccessibleName('Rally Your Crew');
+      expect(dialog).toHaveAccessibleName('Invite players');
     });
 
     test('should have accessible labels on buttons', () => {
@@ -96,10 +96,10 @@ describe('ShareModal', () => {
       const user = userEvent.setup();
       render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
 
-      await user.click(screen.getByText('COPY INVITE LINK'));
+      await user.click(screen.getByText('Copy invite link'));
 
       await waitFor(() => {
-        expect(screen.getByText('COPIED!')).toBeInTheDocument();
+        expect(screen.getByText('Link copied')).toBeInTheDocument();
       });
     });
   });
@@ -128,7 +128,7 @@ describe('ShareModal', () => {
       render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
 
       // Click on the modal title (inside the modal)
-      fireEvent.click(screen.getByText('Rally Your Crew'));
+      fireEvent.click(screen.getByText('Invite players'));
 
       expect(mockOnClose).not.toHaveBeenCalled();
     });

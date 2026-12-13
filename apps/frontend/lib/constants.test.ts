@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { RULES, buildRules, routeRule } from './constants';
+import { RULES, buildRules, drinkTrackRule } from './constants';
 
 describe('RULES', () => {
   test('should export an array of 4 rules', () => {
@@ -13,47 +13,47 @@ describe('RULES', () => {
     });
   });
 
-  test('should use generic route wording when no routes are known', () => {
-    expect(RULES[1]).toBe('Pick your route at the start. No switching mid-game.');
+  test('should use generic track wording when no tracks are known', () => {
+    expect(RULES[1]).toBe('Pick your drink track at the start. No switching mid-round.');
   });
 });
 
-describe('routeRule', () => {
-  test('should fall back to generic wording for no routes', () => {
-    expect(routeRule([])).toBe('Pick your route at the start. No switching mid-game.');
+describe('drinkTrackRule', () => {
+  test('should fall back to generic wording for no tracks', () => {
+    expect(drinkTrackRule([])).toBe('Pick your drink track at the start. No switching mid-round.');
   });
 
-  test('should ignore blank route names', () => {
-    expect(routeRule(['  ', ''])).toBe('Pick your route at the start. No switching mid-game.');
+  test('should ignore blank track names', () => {
+    expect(drinkTrackRule(['  ', ''])).toBe('Pick your drink track at the start. No switching mid-round.');
   });
 
-  test('should drop the choice for a single route', () => {
-    expect(routeRule(['Ale Trail'])).toBe(
-      'Everyone plays Ale Trail. One route, no switching mid-game.'
+  test('should drop the choice for a single track', () => {
+    expect(drinkTrackRule(['Ale Trail'])).toBe(
+      'Everyone plays Ale Trail. One drink track, no switching mid-round.'
     );
   });
 
-  test('should join two routes with "or"', () => {
-    expect(routeRule(['Route A', 'Route B'])).toBe(
-      'Pick Route A or Route B at the start. No switching mid-game.'
+  test('should join two tracks with "or"', () => {
+    expect(drinkTrackRule(['Route A', 'Route B'])).toBe(
+      'Pick Track A or Track B at the start. No switching mid-round.'
     );
   });
 
-  test('should comma-join three routes', () => {
-    expect(routeRule(['Route A', 'Route B', 'Route C'])).toBe(
-      'Pick Route A, Route B, or Route C at the start. No switching mid-game.'
+  test('should comma-join three tracks', () => {
+    expect(drinkTrackRule(['Route A', 'Route B', 'Route C'])).toBe(
+      'Pick Track A, Track B, or Route C at the start. No switching mid-round.'
     );
   });
 
-  test('should comma-join four custom-named routes', () => {
-    expect(routeRule(['Ale Trail', 'Spirit Run', 'Wine Walk', 'Soft Stroll'])).toBe(
-      'Pick Ale Trail, Spirit Run, Wine Walk, or Soft Stroll at the start. No switching mid-game.'
+  test('should comma-join four custom-named tracks', () => {
+    expect(drinkTrackRule(['Ale Trail', 'Spirit Run', 'Wine Walk', 'Soft Stroll'])).toBe(
+      'Pick Ale Trail, Spirit Run, Wine Walk, or Soft Stroll at the start. No switching mid-round.'
     );
   });
 
   test('should trim surrounding whitespace from names', () => {
-    expect(routeRule([' Route A ', 'Route B'])).toBe(
-      'Pick Route A or Route B at the start. No switching mid-game.'
+    expect(drinkTrackRule([' Route A ', 'Route B'])).toBe(
+      'Pick Track A or Track B at the start. No switching mid-round.'
     );
   });
 });
@@ -64,9 +64,9 @@ describe('buildRules', () => {
     expect(buildRules(['Only Route'])).toHaveLength(4);
   });
 
-  test('should place the route rule second', () => {
+  test('should place the track rule second', () => {
     expect(buildRules(['Ale Trail', 'Spirit Run'])[1]).toBe(
-      routeRule(['Ale Trail', 'Spirit Run'])
+      drinkTrackRule(['Ale Trail', 'Spirit Run'])
     );
   });
 

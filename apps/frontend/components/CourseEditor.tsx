@@ -2,14 +2,15 @@
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
+import { drinkTrackLabel } from '@/lib/roundLanguage';
 import type { RouteHole } from '@/lib/types';
 import { AddRouteSheet } from './AddRouteSheet';
 import { ErrorMessage } from './ui/ErrorMessage';
 
 const MIN_PAR = 1;
 const MAX_PAR = 10;
-const MAX_ROUTES = 4;
-const MAX_ROUTE_NAME_LENGTH = 40;
+const MAX_TRACKS = 4;
+const MAX_TRACK_NAME_LENGTH = 40;
 const MAX_DRINK_LENGTH = 100;
 
 interface CourseEditorProps {
@@ -20,7 +21,7 @@ interface CourseEditorProps {
   disabled?: boolean;
 }
 
-// Editing keeps route names in a list and drinks in a parallel matrix so a route
+// Editing keeps track names in a list and drinks in a parallel matrix so a track
 // can be renamed without losing its column, which a Record<name, drink> would.
 interface DraftHole {
   hole: number;
@@ -29,18 +30,18 @@ interface DraftHole {
 }
 
 interface Draft {
-  routeNames: string[];
+  trackNames: string[];
   holes: DraftHole[];
 }
 
 function toDraft(holes: RouteHole[]): Draft {
-  const routeNames = Object.keys(holes[0]?.drinks ?? {});
+  const trackNames = Object.keys(holes[0]?.drinks ?? {});
   return {
-    routeNames,
+    trackNames,
     holes: holes.map((hole) => ({
       hole: hole.hole,
       par: hole.par,
-      drinks: routeNames.map((name) => hole.drinks[name] ?? ''),
+      drinks: trackNames.map((name) => hole.drinks[name] ?? ''),
     })),
   };
 }
@@ -50,7 +51,7 @@ function toRouteHoles(draft: Draft): RouteHole[] {
     hole: hole.hole,
     par: hole.par,
     drinks: Object.fromEntries(
-      draft.routeNames.map((name, index) => [name.trim(), hole.drinks[index].trim()])
+      draft.trackNames.map((name, index) => [name.trim(), hole.drinks[index].trim()])
     ),
   }));
 }
@@ -58,22 +59,22 @@ function toRouteHoles(draft: Draft): RouteHole[] {
 // Mirrors the backend's InvalidCourseFailure rules so the host sees the problem
 // before a round trip.
 function validate(draft: Draft): string | null {
-  const names = draft.routeNames.map((name) => name.trim());
+  const names = draft.trackNames.map((name) => name.trim());
   if (names.length === 0) {
-    return 'Add at least one route';
+    return 'Add at least one track';
   }
   if (names.some((name) => name.length === 0)) {
-    return 'Every route needs a name';
+    return 'Every track needs a name';
   }
   if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) {
-    return 'Route names must be unique';
+    return 'Track names must be unique';
   }
   for (const hole of draft.holes) {
     if (hole.par < MIN_PAR || hole.par > MAX_PAR) {
       return `Par for hole ${hole.hole} must be between ${MIN_PAR} and ${MAX_PAR}`;
     }
     if (hole.drinks.some((drink) => drink.trim().length === 0)) {
-      return `Every route needs a drink for hole ${hole.hole}`;
+      return `Every track needs a drink for hole ${hole.hole}`;
     }
   }
   return null;
@@ -147,14 +148,14 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  // Which route's drink column the table is showing. Par never changes with it.
-  const [selectedRoute, setSelectedRoute] = useState(0);
-  const [renamingRoute, setRenamingRoute] = useState<number | null>(null);
-  const [addRouteOpen, setAddRouteOpen] = useState(false);
+  // Which track's drink column the table is showing. Par never changes with it.
+  const [selectedTrack, setSelectedTrack] = useState(0);
+  const [renamingTrack, setRenamingTrack] = useState<number | null>(null);
+  const [addTrackOpen, setAddTrackOpen] = useState(false);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const busy = saving || disabled;
-  const selectedRouteName = draft.routeNames[selectedRoute] ?? '';
+  const selectedTrackName = drinkTrackLabel(draft.trackNames[selectedTrack] ?? '', draft.trackNames);
 
   const update = (next: Draft) => {
     setDraft(next);
@@ -162,37 +163,37 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
     setError('');
   };
 
-  const renameRoute = (index: number, name: string) => {
+  const renameTrack = (index: number, name: string) => {
     update({
       ...draft,
-      routeNames: draft.routeNames.map((existing, i) => (i === index ? name : existing)),
+      trackNames: draft.trackNames.map((existing, i) => (i === index ? name : existing)),
     });
   };
 
-  const addRoute = (name: string, drinks: string[]) => {
+  const addTrack = (name: string, drinks: string[]) => {
     update({
-      routeNames: [...draft.routeNames, name],
+      trackNames: [...draft.trackNames, name],
       holes: draft.holes.map((hole, index) => ({
         ...hole,
         drinks: [...hole.drinks, drinks[index] ?? ''],
       })),
     });
-    setSelectedRoute(draft.routeNames.length);
-    setAddRouteOpen(false);
+    setSelectedTrack(draft.trackNames.length);
+    setAddTrackOpen(false);
   };
 
-  const removeRoute = (index: number) => {
+  const removeTrack = (index: number) => {
     update({
-      routeNames: draft.routeNames.filter((_, i) => i !== index),
+      trackNames: draft.trackNames.filter((_, i) => i !== index),
       holes: draft.holes.map((hole) => ({
         ...hole,
         drinks: hole.drinks.filter((_, i) => i !== index),
       })),
     });
-    setRenamingRoute(null);
-    // Keep pointing at the same route where possible, and never past the new end.
-    const lastIndex = draft.routeNames.length - 2;
-    setSelectedRoute((current) => Math.min(current > index ? current - 1 : current, lastIndex));
+    setRenamingTrack(null);
+    // Keep pointing at the same track where possible, and never past the new end.
+    const lastIndex = draft.trackNames.length - 2;
+    setSelectedTrack((current) => Math.min(current > index ? current - 1 : current, lastIndex));
   };
 
   const setPar = (holeIndex: number, par: number) => {
@@ -203,24 +204,24 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
     });
   };
 
-  const setDrink = (holeIndex: number, routeIndex: number, drink: string) => {
+  const setDrink = (holeIndex: number, trackIndex: number, drink: string) => {
     update({
       ...draft,
       holes: draft.holes.map((hole, i) =>
         i === holeIndex
-          ? { ...hole, drinks: hole.drinks.map((existing, j) => (j === routeIndex ? drink : existing)) }
+          ? { ...hole, drinks: hole.drinks.map((existing, j) => (j === trackIndex ? drink : existing)) }
           : hole
       ),
     });
   };
 
-  // Tap a route to view it, tap the selected one again to rename it.
+  // Tap a track to view it, tap the selected one again to rename it.
   const handleChipClick = (index: number) => {
-    if (index === selectedRoute) {
-      setRenamingRoute(index);
+    if (index === selectedTrack) {
+      setRenamingTrack(index);
     } else {
-      setSelectedRoute(index);
-      setRenamingRoute(null);
+      setSelectedTrack(index);
+      setRenamingTrack(null);
     }
   };
 
@@ -248,33 +249,34 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
       <div className="glass flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl p-3.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="eyebrow text-[var(--color-text-muted)]">Drinks &amp; Pars</h2>
-          <span className="text-[10.5px] text-[var(--color-text-muted)]">
-            Par is shared across routes
+          <span className="text-xs text-[var(--color-text-muted)]">
+            Par is shared across tracks
           </span>
         </div>
-        <p className="mt-0.5 mb-2.5 text-[11px] text-[var(--color-text-faint)]">
-          Tap a route to view it · tap again to rename · + to add one
+        <p className="mt-0.5 mb-2.5 text-xs text-[var(--color-text-secondary)]">
+          Tap a drink track to view it. Tap again to rename it.
         </p>
 
         <div className="mb-2.5 flex gap-1.5 overflow-x-auto border-b border-[var(--color-border)] pb-2.5">
-          {draft.routeNames.map((name, index) => {
-            const isSelected = index === selectedRoute;
+          {draft.trackNames.map((name, index) => {
+            const label = drinkTrackLabel(name, draft.trackNames);
+            const isSelected = index === selectedTrack;
 
-            if (isSelected && renamingRoute === index) {
+            if (isSelected && renamingTrack === index) {
               return (
                 <input
                   key={index}
                   autoFocus
-                  value={name}
-                  onChange={(e) => renameRoute(index, e.target.value)}
-                  onBlur={() => setRenamingRoute(null)}
+                  value={label}
+                  onChange={(e) => renameTrack(index, e.target.value)}
+                  onBlur={() => setRenamingTrack(null)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === 'Escape') setRenamingRoute(null);
+                    if (e.key === 'Enter' || e.key === 'Escape') setRenamingTrack(null);
                   }}
-                  maxLength={MAX_ROUTE_NAME_LENGTH}
+                  maxLength={MAX_TRACK_NAME_LENGTH}
                   disabled={busy}
-                  aria-label={`Route ${index + 1} name`}
-                  className="w-[9.5rem] flex-shrink-0 rounded-lg border border-[var(--color-border-gold)] bg-[var(--color-bg)] px-2.5 py-[5px] text-[11px] font-bold text-[var(--color-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  aria-label={`Track ${index + 1} name`}
+                  className="w-[9.5rem] flex-shrink-0 rounded-lg border border-[var(--color-border-gold)] bg-[var(--color-bg)] px-2.5 py-[5px] text-xs font-bold text-[var(--color-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                 />
               );
             }
@@ -282,7 +284,7 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
             return (
               <span
                 key={index}
-                className={`flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border text-[11px] font-bold ${
+                className={`flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-bold ${
                   isSelected
                     ? 'border-[var(--color-border-gold)] bg-[var(--color-chip-active)] pl-2.5 pr-2 text-[var(--color-accent)]'
                     : 'border-[var(--color-border-subtle)] bg-[var(--color-bg)] px-2.5 text-[var(--color-text-secondary)]'
@@ -293,18 +295,18 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
                   onClick={() => handleChipClick(index)}
                   disabled={busy}
                   aria-pressed={isSelected}
-                  title={isSelected ? `Rename ${name}` : `View ${name}`}
+                  title={isSelected ? `Rename ${label}` : `View ${label}`}
                   className="flex items-center gap-1.5 py-[5px] disabled:opacity-60"
                 >
-                  {name || `Route ${index + 1}`}
+                  {label || `Track ${index + 1}`}
                   {isSelected && <PencilIcon />}
                 </button>
-                {isSelected && draft.routeNames.length > 1 && (
+                {isSelected && draft.trackNames.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => removeRoute(index)}
+                    onClick={() => removeTrack(index)}
                     disabled={busy}
-                    aria-label={`Remove ${name || `route ${index + 1}`}`}
+                    aria-label={`Remove ${label || `track ${index + 1}`}`}
                     className="py-[5px] text-[var(--color-text-muted)] hover:text-[var(--color-error)] disabled:opacity-60"
                   >
                     ✕
@@ -314,21 +316,21 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
             );
           })}
 
-          {draft.routeNames.length < MAX_ROUTES && (
+          {draft.trackNames.length < MAX_TRACKS && (
             <button
               type="button"
-              onClick={() => setAddRouteOpen(true)}
+              onClick={() => setAddTrackOpen(true)}
               disabled={busy}
-              className="flex-shrink-0 whitespace-nowrap rounded-lg border border-dashed border-[var(--color-border-outline)] bg-[var(--color-bg)] px-2.5 py-[5px] text-[11px] font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] disabled:opacity-60"
+              className="flex-shrink-0 whitespace-nowrap rounded-lg border border-dashed border-[var(--color-border-outline)] bg-[var(--color-bg)] px-2.5 py-[5px] text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] disabled:opacity-60"
             >
-              + Route
+              + Drink track
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-[16px_1fr_88px] gap-x-2.5 border-b border-[var(--color-border)] pb-1.5 text-[9.5px] uppercase tracking-[0.05em] text-[var(--color-text-faint)]">
+        <div className="grid grid-cols-[16px_1fr_88px] gap-x-2.5 border-b border-[var(--color-border)] pb-1.5 text-xs uppercase tracking-[0.05em] text-[var(--color-text-secondary)]">
           <span />
-          <span className="text-[var(--color-accent)]">{selectedRouteName} — drink names</span>
+          <span className="text-[var(--color-accent)]">{selectedTrackName} — drink names</span>
           <span className="text-center text-[var(--color-accent)]">Par</span>
         </div>
 
@@ -342,13 +344,13 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
                 {hole.hole}
               </span>
               <input
-                value={hole.drinks[selectedRoute] ?? ''}
-                onChange={(e) => setDrink(holeIndex, selectedRoute, e.target.value)}
+                value={hole.drinks[selectedTrack] ?? ''}
+                onChange={(e) => setDrink(holeIndex, selectedTrack, e.target.value)}
                 maxLength={MAX_DRINK_LENGTH}
                 placeholder="Drink"
                 disabled={busy}
-                aria-label={`Hole ${hole.hole} drink on ${selectedRouteName || `route ${selectedRoute + 1}`}`}
-                className="min-w-0 border-none bg-transparent py-1 text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-faint)] focus:outline-none focus:text-[var(--color-text)] disabled:opacity-60"
+                aria-label={`Hole ${hole.hole} drink on ${selectedTrackName || `track ${selectedTrack + 1}`}`}
+                className="min-w-0 border-none bg-transparent py-1 text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none focus:text-[var(--color-text)] disabled:opacity-60"
               />
               <ParStepper
                 hole={hole.hole}
@@ -377,8 +379,8 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
             type="button"
             onClick={() => {
               update(initial);
-              setSelectedRoute(0);
-              setRenamingRoute(null);
+              setSelectedTrack(0);
+              setRenamingTrack(null);
             }}
             disabled={busy}
             className="self-center text-[12.5px] text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
@@ -394,14 +396,14 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
       </div>
 
       <AnimatePresence>
-        {addRouteOpen && (
+        {addTrackOpen && (
           <AddRouteSheet
             pars={draft.holes.map((hole) => hole.par)}
-            existingNames={draft.routeNames}
-            maxNameLength={MAX_ROUTE_NAME_LENGTH}
+            existingNames={draft.trackNames}
+            maxNameLength={MAX_TRACK_NAME_LENGTH}
             maxDrinkLength={MAX_DRINK_LENGTH}
-            onCreate={addRoute}
-            onClose={() => setAddRouteOpen(false)}
+            onCreate={addTrack}
+            onClose={() => setAddTrackOpen(false)}
           />
         )}
       </AnimatePresence>
