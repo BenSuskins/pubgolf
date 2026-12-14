@@ -8,7 +8,7 @@ export default function NotFound() {
         Out of Bounds
       </Typography>
       <p className="text-[13.5px] leading-relaxed text-[var(--color-text-secondary)] mb-6 max-w-md">
-        That page doesn&apos;t exist. Head back to the clubhouse to host or join a round.
+        That page doesn&apos;t exist. Head back to Pub Golf to host or join a round.
       </p>
       <Link
         href="/play"

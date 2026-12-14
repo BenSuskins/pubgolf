@@ -35,13 +35,15 @@ type activeEventResponse struct {
 	ActivatedAt time.Time `json:"activatedAt" required:"true"`
 }
 type gameResponse struct {
-	GameID       string               `json:"gameId"       required:"true"`
-	GameCode     string               `json:"gameCode"     required:"true"`
-	Status       string               `json:"status"       required:"true" enum:"ACTIVE,COMPLETED"`
-	HostPlayerID string               `json:"hostPlayerId"`
-	Players      []playerResponse     `json:"players"      required:"true"`
-	ActiveEvent  *activeEventResponse `json:"activeEvent"`
-	Holes        []courseHole         `json:"holes"        required:"true"`
+	GameID            string               `json:"gameId"                      required:"true"`
+	GameCode          string               `json:"gameCode"                    required:"true"`
+	Status            string               `json:"status"                      required:"true" enum:"ACTIVE,COMPLETED"`
+	PenaltiesDisabled bool                 `json:"penaltiesDisabled,omitempty"`
+	WildcardsDisabled bool                 `json:"wildcardsDisabled,omitempty"`
+	HostPlayerID      string               `json:"hostPlayerId"`
+	Players           []playerResponse     `json:"players"                     required:"true"`
+	ActiveEvent       *activeEventResponse `json:"activeEvent"`
+	Holes             []courseHole         `json:"holes"                       required:"true"`
 }
 
 type pubResponse struct {

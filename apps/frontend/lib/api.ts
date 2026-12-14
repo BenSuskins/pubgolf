@@ -32,8 +32,12 @@ export async function getServerRoutes(): Promise<RoutesResponse> {
   return getRoutes(serverConfigOptions());
 }
 
-export async function createGame(host: string): Promise<CreateGameResponse> {
-  return request('/api/v1/games', { method: 'POST', body: { host } });
+export async function createGame(host: string, options?: {
+  singleTrack: boolean;
+  penaltiesDisabled: boolean;
+  wildcardsDisabled: boolean;
+}): Promise<CreateGameResponse> {
+  return request('/api/v1/games', { method: 'POST', body: { host, ...options } });
 }
 
 export async function joinGame(gameCode: string, name: string, rejoin: boolean = false): Promise<JoinGameResponse> {

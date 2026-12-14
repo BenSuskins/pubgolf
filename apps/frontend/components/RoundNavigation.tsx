@@ -121,7 +121,7 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, onChan
     {children}
     <nav aria-label="Round actions" className="score-dock">
       <button onClick={() => show('course')}><FoldMap />{courseLabel}</button>
-      {active && player && <button onClick={() => show('wildcard')}><Spinner />{wildcard ? labels.result : labels.wildcard}</button>}
+      {active && player && !game.wildcardsDisabled && <button onClick={() => show('wildcard')}><Spinner />{wildcard ? labels.result : labels.wildcard}</button>}
       {onScore && <button className="btn-gradient" onClick={onScore}>{labels.score}</button>}
     </nav>
     <AnimatePresence mode="wait">

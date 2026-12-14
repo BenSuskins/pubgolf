@@ -14,18 +14,20 @@ func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (domain.Ro
 	err := transaction.GetContext(
 		ctx,
 		&record,
-		"SELECT id,code,status,host_player_id,version,active_event,route FROM games WHERE code=? COLLATE NOCASE",
+		"SELECT id,code,status,host_player_id,version,active_event,route,penalties_disabled,wildcards_disabled FROM games WHERE code=? COLLATE NOCASE",
 		code,
 	)
 	if err != nil {
 		return domain.Round{}, gameNotFound(code, err)
 	}
 	game := domain.RoundSnapshot{
-		ID:           record.ID,
-		Code:         record.Code,
-		Status:       record.Status,
-		HostPlayerID: record.HostPlayerID,
-		Version:      record.Version,
+		ID:                record.ID,
+		Code:              record.Code,
+		Status:            record.Status,
+		HostPlayerID:      record.HostPlayerID,
+		Version:           record.Version,
+		PenaltiesDisabled: record.PenaltiesDisabled,
+		WildcardsDisabled: record.WildcardsDisabled,
 	}
 	if err = loadStoredEvent(record.ActiveEvent, &game.ActiveGameplayEvent); err != nil {
 		return domain.Round{}, err

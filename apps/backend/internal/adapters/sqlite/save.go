@@ -21,13 +21,15 @@ func saveGame(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapsh
 	if expected == 0 {
 		_, err = transaction.ExecContext(
 			ctx,
-			"INSERT INTO games(id,code,status,host_player_id,version,active_event,route) VALUES(?,?,?,?,1,?,?)",
+			"INSERT INTO games(id,code,status,host_player_id,version,active_event,route,penalties_disabled,wildcards_disabled) VALUES(?,?,?,?,1,?,?,?,?)",
 			game.ID,
 			game.Code,
 			game.Status,
 			game.HostPlayerID,
 			active,
 			route,
+			game.PenaltiesDisabled,
+			game.WildcardsDisabled,
 		)
 		return classifyInsertError(err)
 	}

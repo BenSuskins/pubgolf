@@ -1,7 +1,10 @@
 package httpapi
 
 type createGameRequest struct {
-	Host *string `json:"host" required:"true" nullable:"false" minLength:"1"`
+	PenaltiesDisabled bool    `json:"penaltiesDisabled,omitempty"`
+	WildcardsDisabled bool    `json:"wildcardsDisabled,omitempty"`
+	SingleTrack       bool    `json:"singleTrack,omitempty"`
+	Host              *string `json:"host"                        required:"true" nullable:"false" minLength:"1"`
 }
 
 type joinGameRequest struct {

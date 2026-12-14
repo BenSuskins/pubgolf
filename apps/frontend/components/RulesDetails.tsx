@@ -2,8 +2,8 @@ import { buildRules } from '@/lib/constants';
 import { PenaltyOption } from '@/lib/api';
 import { PENALTY_EMOJI_MAP, PenaltyType, RouteHole } from '@/lib/types';
 
-export function RulesList({ holes }: { holes: RouteHole[] }) {
-  const rules = buildRules(holes.length > 0 ? Object.keys(holes[0].drinks) : []);
+export function RulesList({ holes, wildcardsDisabled }: { holes: RouteHole[]; wildcardsDisabled?: boolean }) {
+  const rules = buildRules(holes.length > 0 ? Object.keys(holes[0].drinks) : [], wildcardsDisabled);
   return (
     <ol className="space-y-3 mb-6">
       {rules.map((rule, index) => (

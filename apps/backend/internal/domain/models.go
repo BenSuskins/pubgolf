@@ -10,6 +10,8 @@ type RoundSnapshot struct {
 	Status              string
 	HostPlayerID        string
 	Version             int64
+	PenaltiesDisabled   bool
+	WildcardsDisabled   bool
 	Players             []PlayerSnapshot
 	ActiveGameplayEvent *ActiveGameplayEvent
 	Holes               []CourseHoleSnapshot

@@ -7,6 +7,8 @@ test.describe('Full Game Flow', () => {
     await page.locator('#create-name').fill('GameHost');
     await page.getByRole('button', { name: 'Tee Off' }).click();
 
+    await expect(page).toHaveURL('/game/invite');
+    await page.getByRole('link', { name: /Go to leaderboard/ }).click();
     await expect(page).toHaveURL('/game');
 
     await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();

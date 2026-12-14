@@ -110,7 +110,7 @@ describe('CreateGameForm', () => {
       await user.click(screen.getByRole('button', { name: /tee off/i }));
 
       await waitFor(() => {
-        expect(mockCreateGame).toHaveBeenCalledWith('Test User');
+        expect(mockCreateGame).toHaveBeenCalledWith('Test User', { singleTrack: false, penaltiesDisabled: false, wildcardsDisabled: false });
       });
     });
 
@@ -134,7 +134,7 @@ describe('CreateGameForm', () => {
       await user.click(screen.getByRole('button', { name: /tee off/i }));
 
       await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/game');
+        expect(mockPush).toHaveBeenCalledWith('/game/invite');
       });
     });
   });

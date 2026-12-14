@@ -238,3 +238,33 @@ func TestStandingsKeepTiedPlayersTogetherAndOrderByHolesPlayed(t *testing.T) {
 		t.Fatalf("unexpected tied standings: %+v", standings)
 	}
 }
+
+func TestConfiguredRoundRules(t *testing.T) {
+	name, _ := domain.NewPlayerName("Sam")
+	game, _, err := domain.NewConfiguredRound("game", "PAR001", "host", name, domain.RoundOptions{
+		SingleTrack: true, PenaltiesDisabled: true, WildcardsDisabled: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	holes := game.Snapshot().Holes
+	if len(holes) != 9 {
+		t.Fatal("missing course")
+	}
+	for _, h := range holes {
+		if len(h.Drinks) != 1 || h.Drinks[0].TrackName != "Route A" {
+			t.Fatalf("unexpected tracks on hole %d", h.Hole)
+		}
+	}
+	hole, _ := domain.NewHoleNumber(1)
+	score, _ := domain.NewScore(2)
+	if _, _, err = game.SubmitScore("host", hole, score, "SKIP", time.Now()); err == nil {
+		t.Fatal("disabled penalty accepted")
+	}
+	if _, _, err = game.UseWildcard("host", "Double Score"); err == nil {
+		t.Fatal("disabled wildcard accepted")
+	}
+	if _, _, err = game.SubmitScore("host", hole, score, "", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+}

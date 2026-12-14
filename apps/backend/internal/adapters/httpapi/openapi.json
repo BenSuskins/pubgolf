@@ -48,6 +48,15 @@
           "host": {
             "minLength": 1,
             "type": "string"
+          },
+          "penaltiesDisabled": {
+            "type": "boolean"
+          },
+          "singleTrack": {
+            "type": "boolean"
+          },
+          "wildcardsDisabled": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -200,6 +209,9 @@
           "hostPlayerId": {
             "type": "string"
           },
+          "penaltiesDisabled": {
+            "type": "boolean"
+          },
           "players": {
             "items": {
               "properties": {
@@ -296,6 +308,9 @@
               "COMPLETED"
             ],
             "type": "string"
+          },
+          "wildcardsDisabled": {
+            "type": "boolean"
           }
         },
         "required": [

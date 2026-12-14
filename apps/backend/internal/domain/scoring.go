@@ -23,6 +23,9 @@ func (round Round) SubmitScore(
 		return round, nil, err
 	}
 	if found {
+		if round.state.PenaltiesDisabled {
+			return round, nil, Fail(Conflict, "Penalties are off for this round")
+		}
 		score = Score{definition.Points}
 	}
 	round = round.copy()
@@ -49,6 +52,9 @@ func (round Round) UseWildcard(actor, outcome string) (Round, []DomainEvent, err
 	}
 	if err := round.requireActive("Cannot randomise on completed game"); err != nil {
 		return round, nil, err
+	}
+	if round.state.WildcardsDisabled {
+		return round, nil, Fail(Conflict, "Wildcards are off for this round")
 	}
 	round = round.copy()
 	for index, player := range round.state.Players {

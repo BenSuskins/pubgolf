@@ -3,13 +3,15 @@ package sqlite
 import "database/sql"
 
 type gameRecord struct {
-	ID           string         `db:"id"`
-	Code         string         `db:"code"`
-	Status       string         `db:"status"`
-	HostPlayerID string         `db:"host_player_id"`
-	Version      int64          `db:"version"`
-	ActiveEvent  sql.NullString `db:"active_event"`
-	Route        sql.NullString `db:"route"`
+	ID                string         `db:"id"`
+	Code              string         `db:"code"`
+	Status            string         `db:"status"`
+	PenaltiesDisabled bool           `db:"penalties_disabled"`
+	WildcardsDisabled bool           `db:"wildcards_disabled"`
+	HostPlayerID      string         `db:"host_player_id"`
+	Version           int64          `db:"version"`
+	ActiveEvent       sql.NullString `db:"active_event"`
+	Route             sql.NullString `db:"route"`
 }
 
 type playerRecord struct {
