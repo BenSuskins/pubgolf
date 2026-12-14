@@ -266,3 +266,22 @@ func TestRoundStateReportsPlayerProgress(t *testing.T) {
 		t.Fatalf("want current hole 2 after a zero score, got %+v", state.Players)
 	}
 }
+
+func TestRoundConfigAgreesWithIndividualCatalogues(t *testing.T) {
+	api := server(t)
+	status, config := callAPI(t, api, "GET", "/api/v1/config/round", "", "")
+	if status != http.StatusOK || config["minScore"] != -10.0 || config["maxScore"] != 10.0 {
+		t.Fatal(status, config)
+	}
+	for _, item := range []struct{ key, path, field string }{
+		{"holes", "/config/routes", "holes"},
+		{"penalties", "/config/penalty-options", "penalties"},
+		{"wildcards", "/config/randomise-options", "options"},
+		{"events", "/games/PAR001/events", "events"},
+	} {
+		code, legacy := callAPI(t, api, "GET", "/api/v1"+item.path, "", "")
+		if code != http.StatusOK || !reflect.DeepEqual(config[item.key], legacy[item.field]) {
+			t.Errorf("round config mismatch for %s", item.key)
+		}
+	}
+}

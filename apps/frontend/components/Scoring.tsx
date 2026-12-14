@@ -1,5 +1,6 @@
 'use client';
 
+import { defaultLimits, type ScoreLimits } from '@/lib/roundRules';
 import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import type { Player, RouteHole, PenaltyType, PubLocation } from '@/lib/types';
@@ -10,6 +11,7 @@ import { Counter } from './ui/Counter';
 
 type Props = {
   player: Player;
+  limits?: ScoreLimits;
   holes: RouteHole[];
   pubs: PubLocation[];
   penalties: PenaltyOption[];
@@ -22,7 +24,7 @@ export function Scoring({ selected, onClose, ...props }: Props & { selected: num
   </AnimatePresence>;
 }
 
-function ScoreSheet({ hole, holes, pubs, player, penalties, onSave, onClose }: Props & { hole: number; onClose: () => void }) {
+function ScoreSheet({ limits = defaultLimits, hole, holes, pubs, player, penalties, onSave, onClose }: Props & { hole: number; onClose: () => void }) {
   const course = holes[hole - 1];
   const previous = player.scores[hole - 1];
   const savedPenalty = player.penalties.find(p => p.hole === hole);
@@ -53,7 +55,7 @@ function ScoreSheet({ hole, holes, pubs, player, penalties, onSave, onClose }: P
     </div>
     <div className="score-entry">
       <div className="eyebrow text-[var(--color-text-secondary)] mb-3">{penalty ? 'Penalty score' : 'Sips taken'}</div>
-      <Counter value={selected?.points ?? score} onChange={setScore} min={-10} max={10}
+      <Counter value={selected?.points ?? score} onChange={setScore} min={limits.minScore} max={limits.maxScore}
         disabled={saving || !!penalty} ariaLabel="Sips counter" centerControls />
       <p className="mt-3 text-sm text-[var(--color-accent)]" aria-live="polite">
         {penalty ? 'Replaces your sip count' : diff === 0 ? 'On par' : Math.abs(diff) + (diff < 0 ? ' under par' : ' over par')}

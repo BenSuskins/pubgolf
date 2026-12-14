@@ -9,6 +9,7 @@ import type { Player, Randomise } from '@/lib/types';
 type Props = {
   gameCode: string;
   player: Player;
+  options?: WheelOption[];
   previous?: Randomise;
   completed?: boolean;
   onDraw?: (result: Randomise) => void;
@@ -35,15 +36,16 @@ export function WildcardDeck({ result }: { result?: Randomise }) {
   </span>;
 }
 
-function DrawOdds() {
-  const [options, setOptions] = useState<WheelOption[]>();
+function DrawOdds({ initial }: { initial?: WheelOption[] }) {
+  const [options, setOptions] = useState(initial);
   useEffect(() => {
+    if (initial) return;
     let active = true;
     getRandomiseOptions().then(data => {
       if (active) setOptions(data.options);
     }).catch(() => { if (active) setOptions([]); });
     return () => { active = false; };
-  }, []);
+  }, [initial]);
   const total = options?.reduce((sum, item) => sum + item.optionSize, 0);
   if (!total) return <div className="draw-odds" aria-hidden="true" />;
   return <details className="draw-odds">
@@ -54,7 +56,7 @@ function DrawOdds() {
   </details>;
 }
 
-export function WildcardDraw({ gameCode, player, previous, completed, onDraw, onBusy }: Props) {
+export function WildcardDraw({ gameCode, player, options, previous, completed, onDraw, onBusy }: Props) {
   const [drawn, setDrawn] = useState<Randomise>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -106,6 +108,6 @@ export function WildcardDraw({ gameCode, player, previous, completed, onDraw, on
     </button>
     <p role="status" className="sr-only">{result && 'Hole ' + result.hole + ' · ' + result.result}</p>
     {error && !result && <p role="alert">{error}</p>}
-    {!blocked && <DrawOdds />}
+    {!blocked && <DrawOdds initial={options} />}
   </div>;
 }

@@ -1,3 +1,4 @@
+import type { RoundConfig } from './roundRules';
 import { gamePath } from './apiLocation';
 import { ApiError, ApiRequestOptions, transportRequest } from './apiTransport';
 import { expireSession } from './sessionExpiry';
@@ -21,6 +22,15 @@ async function request<T>(path: string, options: ApiRequestOptions = {}): Promis
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) expireSession();
     throw error;
+  }
+}
+
+export async function getServerRoundConfig(): Promise<RoundConfig | undefined> {
+  try {
+    return await request<RoundConfig>('/api/v1/config/round', serverConfigOptions());
+  } catch {
+    // Retain the individual catalogues as fallbacks while the API rolls out.
+    return undefined;
   }
 }
 

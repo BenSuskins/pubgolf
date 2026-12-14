@@ -2,11 +2,11 @@ import { capabilities } from '@/lib/capabilities';
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
-import type { PenaltyOption } from '@/lib/api';
+import type { PenaltyOption, WheelOption } from '@/lib/api';
 import { RoundMenu } from './RoundMenu';
 import { DrinkChoices } from './DrinkChoices';
 import { roundLabels as labels } from '@/lib/roundLanguage';
-import type { GameState, Player, PubLocation, Randomise } from '@/lib/types';
+import type { GameEvent, GameState, Player, PubLocation, Randomise } from '@/lib/types';
 import { GolfBallLogo } from './GolfBallLogo';
 import { BottomSheet } from './ui/BottomSheet';
 import { ShareModal } from './ShareModal';
@@ -14,6 +14,8 @@ import { WildcardSheet } from './WildcardSheet';
 
 type Props = {
   game: GameState;
+  events?: GameEvent[];
+  wildcards?: WheelOption[];
   player?: Player;
   pubs: PubLocation[];
   penalties: PenaltyOption[];
@@ -86,7 +88,7 @@ function CourseSheet({ game, pubs, player, onClose }: Pick<Props, 'game' | 'pubs
   );
 }
 
-export function RoundNavigation({ game, player, pubs, onScore, penalties, onChange, children }: Props) {
+export function RoundNavigation({ game, player, pubs, onScore, penalties, events, wildcards, onChange, children }: Props) {
   const [sheet, show] = useState<'invite' | 'menu' | 'course' | 'wildcard' | null>(null);
   const [savedDraw, setSavedDraw] = useState<Randomise>();
   const wildcard = player?.randomise ?? savedDraw;
@@ -127,10 +129,10 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, onChan
     </nav>
     <AnimatePresence mode="wait">
       {sheet === 'invite' && actions.canInvitePlayers && <ShareModal key="invite" gameCode={game.gameCode} onClose={close} />}
-      {sheet === 'menu' && <RoundMenu key="menu" game={game} pubs={pubs} actions={actions}
+      {sheet === 'menu' && <RoundMenu initialEvents={events} key="menu" game={game} pubs={pubs} actions={actions}
         penalties={penalties} onChange={onChange} onClose={close} />}
       {sheet === 'course' && <CourseSheet key="course" game={game} pubs={pubs} player={player} onClose={close} />}
-      {sheet === 'wildcard' && active && player && <WildcardSheet key="wildcard" gameCode={game.gameCode} player={player} previous={wildcard} onDraw={setSavedDraw} onClose={close} />}
+      {sheet === 'wildcard' && active && player && <WildcardSheet options={wildcards} key="wildcard" gameCode={game.gameCode} player={player} previous={wildcard} onDraw={setSavedDraw} onClose={close} />}
     </AnimatePresence>
   </>;
 }

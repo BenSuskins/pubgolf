@@ -441,6 +441,116 @@
         ],
         "type": "object"
       },
+      "roundConfigResponse": {
+        "properties": {
+          "events": {
+            "items": {
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "description"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "holes": {
+            "items": {
+              "properties": {
+                "drinks": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "hole": {
+                  "maximum": 9,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "par": {
+                  "maximum": 10,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "hole",
+                "par",
+                "drinks"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "maxScore": {
+            "type": "integer"
+          },
+          "minScore": {
+            "type": "integer"
+          },
+          "penalties": {
+            "items": {
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "name",
+                "points"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "wildcards": {
+            "items": {
+              "properties": {
+                "option": {
+                  "type": "string"
+                },
+                "optionSize": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "option",
+                "optionSize"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "holes",
+          "minScore",
+          "maxScore",
+          "penalties",
+          "wildcards",
+          "events"
+        ],
+        "type": "object"
+      },
       "routeResponse": {
         "properties": {
           "pubs": {
@@ -736,6 +846,88 @@
         },
         "security": [],
         "summary": "List randomise outcomes",
+        "tags": [
+          "configuration"
+        ]
+      }
+    },
+    "/api/v1/config/round": {
+      "get": {
+        "operationId": "roundConfiguration",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/roundConfigResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/errorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/errorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/errorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/errorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/errorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/errorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [],
+        "summary": "Read default course, scoring limits and round options",
         "tags": [
           "configuration"
         ]

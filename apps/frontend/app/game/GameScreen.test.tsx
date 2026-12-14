@@ -41,7 +41,7 @@ async function openLeaderboard(serverFailed = false) {
       totalScore: 0, parRelative: -3, randomise: null, penalties: [],
     }],
   };
-  await act(async () => { render(<GameScreen initialGame={game} playerId="a" penalties={serverFailed ? undefined : []} />); });
+  await act(async () => { render(<GameScreen initialGame={game} playerId="a" config={serverFailed ? undefined : { holes: game.holes, penalties: [], events: [], wildcards: [], minScore: -10, maxScore: 10 }} />); });
   return game;
 }
 

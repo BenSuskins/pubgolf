@@ -58,7 +58,9 @@ function ResumeBanner() {
   );
 }
 
-export function HomeGameEntry() {
+type EntryProps = { holeCount?: number; trackCount?: number; penaltyNames?: string[] };
+
+export function HomeGameEntry({ holeCount = 9, trackCount, penaltyNames }: EntryProps = {}) {
   const searchParams = useSearchParams();
   const invite = searchParams.get('gameCode');
   const requested = invite ? 'join' : searchParams.get('mode');
@@ -83,13 +85,13 @@ export function HomeGameEntry() {
       </div>
       <ResumeBanner />
       <div className="club-heading">
-        <p className="eyebrow flex items-center gap-2"><GolfBallLogo size={20} /> Pub Golf · 9 holes</p>
+        <p className="eyebrow flex items-center gap-2"><GolfBallLogo size={20} /> Pub Golf · {holeCount} holes</p>
         <h1 className="font-display">{joining ? 'Join a round' : 'Host a round'}</h1>
       </div>
       {joining ? <>
         <p>{invite ? 'Your code is ready. Add your name to join.' : 'Enter the game code from your host.'}</p>
         <JoinGameForm key={invite} />
-      </> : <CreateGameForm />}
+      </> : <CreateGameForm trackCount={trackCount} penaltyNames={penaltyNames} />}
       <Link className="club-help" href={joining ? '/play?mode=host' : '/play?mode=join'}>
         {joining ? 'Host a round instead' : 'Join a round instead'}
       </Link>

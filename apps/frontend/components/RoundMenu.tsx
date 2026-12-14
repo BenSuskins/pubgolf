@@ -9,6 +9,7 @@ import { BottomSheet } from './ui/BottomSheet';
 
 type Props = {
   game: GameState;
+  initialEvents?: GameEvent[];
   pubs: PubLocation[];
   actions: PlayerCapabilities;
   penalties: PenaltyOption[];
@@ -59,23 +60,23 @@ function QuickRules({ game, penalties }: Pick<Props, 'game' | 'penalties'>) {
   </div>;
 }
 
-export function RoundMenu({ game, pubs, actions, penalties, onChange, onClose }: Props) {
+export function RoundMenu({ game, pubs, actions, initialEvents, penalties, onChange, onClose }: Props) {
   const [section, setSection] = useState<Section>('Rules');
   const [courseOpened, setCourseOpened] = useState(false);
-  const [events, setEvents] = useState<GameEvent[]>();
+  const [events, setEvents] = useState(initialEvents);
   const [failed, setFailed] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const canManage = actions.canEditCourse;
   const current = canManage ? section : 'Rules';
 
   useEffect(() => {
-    if (!canManage) return;
+    if (!canManage || initialEvents) return;
     let cancelled = false;
     getAvailableEvents(game.gameCode).then(data => {
       if (!cancelled) setEvents(data.events);
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [canManage, game.gameCode]);
+  }, [canManage, game.gameCode, initialEvents]);
 
   function select(next: Section) {
     if (current === next) return;

@@ -1,12 +1,14 @@
-import { getServerPenaltyOptions } from '@/lib/api';
+import { roundRules } from '@/lib/roundRules';
+import { getServerRoundConfig } from '@/lib/api';
 import { getServerGameSession } from '@/lib/serverGameSession';
 import { RulesContent } from '@/components/RulesContent';
 
 export default async function GameRulesPage() {
-  const [{ game }, options] = await Promise.all([
-    getServerGameSession(), getServerPenaltyOptions().catch(() => null),
+  const [{ game }, config] = await Promise.all([
+    getServerGameSession(), getServerRoundConfig(),
   ]);
-  return <RulesContent key={game.gameId} fromGame initialCourse={game.holes}
+  const rules = roundRules(config, game);
+  return <RulesContent key={game.gameId} fromGame initialCourse={rules.holes}
     initialRules={{ penaltiesDisabled: game.penaltiesDisabled, wildcardsDisabled: game.wildcardsDisabled }}
-    initialPenalties={options?.penalties} />;
+    initialPenalties={rules.penalties} />;
 }

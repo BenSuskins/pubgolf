@@ -26,6 +26,7 @@ const mockGetGameState = mock(() => Promise.resolve({
 
 mock.module('@/lib/api', () => ({
   getPenaltyOptions: mockGetPenaltyOptions,
+  getServerRoundConfig: async () => undefined,
   getServerPenaltyOptions: mockGetPenaltyOptions,
   getRoutes: mockGetRoutes,
   getServerRoutes: mockGetRoutes,

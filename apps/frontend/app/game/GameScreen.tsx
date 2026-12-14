@@ -1,5 +1,6 @@
 'use client';
 
+import { roundRules, type RoundConfig } from '@/lib/roundRules';
 import { capabilities } from '@/lib/capabilities';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
@@ -16,8 +17,16 @@ import { EventNotificationOverlay } from '@/components/EventNotificationOverlay'
 import { EventBanner } from '@/components/EventBanner';
 import { Player, GameState, PenaltyType, PubLocation } from '@/lib/types';
 
-export default function GameScreen({ initialGame, playerId, initialPubs, penalties: serverPenalties }: { initialPubs?: PubLocation[]; penalties?: PenaltyOption[]; initialGame: GameState; playerId: string }) {
+type Props = {
+  initialGame: GameState;
+  initialPubs?: PubLocation[];
+  playerId: string;
+  config?: RoundConfig;
+};
+
+export default function GameScreen({ initialGame, playerId, initialPubs, config }: Props) {
   const [game, setGame] = useState(initialGame);
+  const rules = roundRules(config, game);
   const [recoveredPenalties, setRecoveredPenalties] = useState<PenaltyOption[]>([]);
   const [retryingScore, setRetryingScore] = useState(false);
   const [refreshError, setRefreshError] = useState<'wake' | 'save' | null>(null);
@@ -38,9 +47,9 @@ export default function GameScreen({ initialGame, playerId, initialPubs, penalti
   const isCompleted = status === 'COMPLETED';
 
   useEffect(() => {
-    if (serverPenalties !== undefined) return;
+    if (config || game.penaltiesDisabled) return;
     getPenaltyOptions().then(({ penalties }) => setRecoveredPenalties(penalties)).catch(() => {});
-  }, [serverPenalties]);
+  }, [config, game.penaltiesDisabled]);
 
   const handleGameStateUpdate = useCallback(
     (state: GameState) => {
@@ -207,8 +216,8 @@ export default function GameScreen({ initialGame, playerId, initialPubs, penalti
 
   return (
     <main className="page-container round-page" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}>
-      <RoundNavigation game={game} player={currentPlayer} pubs={pubs}
-        penalties={serverPenalties ?? recoveredPenalties} onChange={handleGameStateUpdate}
+      <RoundNavigation events={rules.events} wildcards={rules.wildcards} game={game} player={currentPlayer} pubs={pubs}
+        penalties={rules.penalties ?? recoveredPenalties} onChange={handleGameStateUpdate}
         onScore={currentCourseHole ? () => setSelected(currentHole) : undefined}>
         {warning && !isCompleted && (
           <div className="bg-[rgba(224,185,93,0.08)] border border-[var(--color-border-gold)] rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-x-3">
@@ -243,8 +252,8 @@ export default function GameScreen({ initialGame, playerId, initialPubs, penalti
         />
       </RoundNavigation>
       {currentPlayer && currentCourseHole && (
-        <Scoring selected={selected} onClose={() => setSelected(null)} player={currentPlayer}
-          holes={holes} pubs={pubs} penalties={serverPenalties ?? recoveredPenalties}
+        <Scoring limits={rules.limits} selected={selected} onClose={() => setSelected(null)} player={currentPlayer}
+          holes={holes} pubs={pubs} penalties={rules.penalties ?? recoveredPenalties}
           onSave={saveScore} />
       )}
 

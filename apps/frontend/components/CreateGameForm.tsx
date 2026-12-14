@@ -8,15 +8,18 @@ import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { ErrorMessage } from './ui/ErrorMessage';
 
-const settings = [
-  ['singleTrack', 'Drink track B', 'Offer a second drink choice at each hole.'],
-  ['penaltiesDisabled', 'Penalties', 'Allow Skip and Chunder instead of a sip count.'],
-  ['wildcardsDisabled', 'Wildcards', 'Give each player one card per round.'],
-] as const;
+type Props = { trackCount?: number; penaltyNames?: string[] };
 
-export function CreateGameForm() {
+export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
+  const settings = [
+    ['singleTrack', 'Drink track B', 'Offer a second drink choice at each hole.'],
+    ['penaltiesDisabled', 'Penalties', penaltyNames?.length
+      ? `Allow ${penaltyNames.join(' or ')} instead of a sip count.`
+      : 'Allow Skip and Chunder instead of a sip count.'],
+    ['wildcardsDisabled', 'Wildcards', 'Give each player one card per round.'],
+  ] as const;
   const [options, setOptions] = useState({
-    singleTrack: false, penaltiesDisabled: false, wildcardsDisabled: false,
+    singleTrack: trackCount === 1, penaltiesDisabled: penaltyNames?.length === 0, wildcardsDisabled: false,
   });
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -61,7 +64,11 @@ export function CreateGameForm() {
 
       <fieldset className="club-options" disabled={loading}>
         <legend className="eyebrow">Round settings</legend>
-        {settings.map(([key, title, detail]) => (
+        {settings.filter(([key]) => {
+          if (key === 'singleTrack') return trackCount > 1;
+          if (key === 'penaltiesDisabled') return penaltyNames?.length !== 0;
+          return true;
+        }).map(([key, title, detail]) => (
           <label key={key}>
             <span>{title}<small>{detail}</small></span>
             <input type="checkbox" role="switch" aria-label={title} checked={!options[key]}
