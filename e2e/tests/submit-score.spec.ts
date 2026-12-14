@@ -124,3 +124,39 @@ test('the grab handle springs back on a small pull and dismisses without saving 
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: 'Hole 1, not played' })).toBeVisible();
 });
+
+test('recovers the leaderboard without reloading or resubmitting a saved score', async ({ authenticatedPage: page }) => {
+  let scoreWrites = 0;
+  let snapshotReads = 0;
+  let documentNavigations = 0;
+  await page.route('**/api/v1/games/*/stream', route => route.abort());
+  await page.route('**/api/v1/games/*/scores', async route => {
+    scoreWrites++;
+    await route.continue();
+  });
+  await page.route(/\/api\/v1\/games\/[^/?]+$/, async route => {
+    if (route.request().method() === 'GET' && scoreWrites > 0 && ++snapshotReads === 1) {
+      await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.goto('/game');
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documentNavigations++;
+  });
+
+  await page.getByRole('button', { name: 'Log your sips' }).click();
+  await page.getByRole('button', { name: 'Log it' }).click();
+  await expect(page.getByText('Score saved. Refresh the leaderboard before scoring again.')).toBeVisible();
+  await expect(page.getByText('TestPlayer').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log your sips' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Retry leaderboard' }).click();
+  await expect(page.getByRole('button', { name: 'Retry leaderboard' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Log your sips' }).click();
+  await expect(page.getByRole('dialog', { name: /Hole 2/i })).toBeVisible();
+  expect(scoreWrites).toBe(1);
+  expect(snapshotReads).toBe(2);
+  expect(documentNavigations).toBe(0);
+});

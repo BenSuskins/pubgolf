@@ -18,6 +18,7 @@ import { Player, GameState, PenaltyType, PubLocation } from '@/lib/types';
 export default function GameScreen({ initialGame, playerId, penalties: serverPenalties }: { penalties?: PenaltyOption[]; initialGame: GameState; playerId: string }) {
   const [game, setGame] = useState(initialGame);
   const [recoveredPenalties, setRecoveredPenalties] = useState<PenaltyOption[]>([]);
+  const [retryingScore, setRetryingScore] = useState(false);
   const [refreshError, setRefreshError] = useState<'wake' | 'save' | null>(null);
   const [showCelebration, setShowCelebration] = useState(initialGame.status === 'COMPLETED');
   const [showEventNotification, setShowEventNotification] = useState(false);
@@ -25,6 +26,8 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
   const [selected, setSelected] = useState<number | null>(null);
   const previousEventIdRef = useRef<string | null>(null);
   const latestGame = useRef(initialGame);
+  const pendingScore = useRef<((state: GameState) => boolean) | null>(null);
+  const retrying = useRef(false);
   const { getGameCode, getPlayerId } = useLocalStorage();
   const { getLastSeenEventId, setLastSeenEventId, getQueuedEventId, setQueuedEventId } =
     useSessionStorage();
@@ -68,7 +71,10 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
       if (state.status === 'COMPLETED') {
         setShowCelebration(true);
       }
-      setRefreshError(null);
+      if (!pendingScore.current || pendingScore.current(state)) {
+        pendingScore.current = null;
+        setRefreshError(null);
+      }
     },
     [getLastSeenEventId, getQueuedEventId, setQueuedEventId]
   );
@@ -79,7 +85,7 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
     enabled: !isCompleted,
   });
   const warning = refreshError === 'save'
-    ? 'Score saved. Refresh the leaderboard before scoring again.'
+    ? (retryingScore ? 'Score saved. Refreshing the leaderboard…' : 'Score saved. Refresh the leaderboard before scoring again.')
     : connectionError ?? (refreshError ? 'Couldn’t refresh scores. Showing the last update.' : null);
 
   // Each stream starts with a snapshot. A sleeping phone can silently miss updates.
@@ -143,7 +149,7 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
   const currentCourseHole = !isCompleted && refreshError !== 'save' && currentPlayer ? holes[currentHole - 1] : null;
 
   async function saveScore(hole: number, score: number, penalty: PenaltyType | null) {
-    if (getPlayerId() !== playerId || getGameCode()?.toLowerCase() !== gameCode.toLowerCase()) {
+    if (!isCurrentSession()) {
       throw new Error('Round changed. Refresh before saving.');
     }
     await submitScore(gameCode, playerId, hole, score, penalty);
@@ -156,15 +162,43 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
         (player.penalties.find(p => p.hole === hole)?.type ?? null) === penalty;
     };
     if (saved(latestGame.current)) return;
+    pendingScore.current = saved;
+    await readSavedScore(saved);
+  }
 
+  async function readSavedScore(saved: (state: GameState) => boolean) {
+    const before = latestGame.current;
     try {
       const state = await getGameState(gameCode);
-      if (saved(latestGame.current)) return;
-      if (saved(state)) handleGameStateUpdate(state);
-      else setRefreshError('save');
+      if (pendingScore.current !== saved || !isCurrentSession()) return;
+      if (before === latestGame.current && saved(state)) {
+        handleGameStateUpdate(state);
+        return;
+      }
     } catch {
-      // The POST succeeded. Never ask the player to submit it twice.
-      if (!saved(latestGame.current)) setRefreshError('save');
+      // The score write succeeded. Only the leaderboard read can be retried.
+    }
+    if (pendingScore.current === saved && isCurrentSession()) setRefreshError('save');
+  }
+
+  function isCurrentSession() {
+    return getPlayerId() === playerId && getGameCode()?.toLowerCase() === gameCode.toLowerCase();
+  }
+
+  async function retryLeaderboard() {
+    const saved = pendingScore.current;
+    if (retrying.current || !saved) return;
+    if (!isCurrentSession()) {
+      window.location.reload();
+      return;
+    }
+    retrying.current = true;
+    setRetryingScore(true);
+    try {
+      await readSavedScore(saved);
+    } finally {
+      retrying.current = false;
+      setRetryingScore(false);
     }
   }
 
@@ -176,13 +210,15 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
         penalties={serverPenalties ?? recoveredPenalties} onChange={handleGameStateUpdate}
         onScore={currentCourseHole ? () => setSelected(currentHole) : undefined}>
         {warning && !isCompleted && (
-          <div className="bg-[rgba(224,185,93,0.08)] border border-[var(--color-border-gold)] rounded-xl px-4 py-2 flex items-center justify-between gap-3">
-            <p className="text-sm text-[var(--color-accent)]">{warning}</p>
+          <div className="bg-[rgba(224,185,93,0.08)] border border-[var(--color-border-gold)] rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-x-3">
+            <p role="status" className="text-sm text-[var(--color-accent)] flex-1 min-w-40">{warning}</p>
             <button
-              onClick={() => window.location.reload()}
-              className="text-xs text-[var(--color-accent)] underline shrink-0"
+              type="button"
+              onClick={refreshError === 'save' ? retryLeaderboard : () => window.location.reload()}
+              aria-disabled={refreshError === 'save' && retryingScore}
+              className="min-h-11 px-2 text-sm text-[var(--color-accent)] underline aria-disabled:opacity-70"
             >
-              Refresh
+              {refreshError === 'save' ? 'Retry leaderboard' : 'Refresh'}
             </button>
           </div>
         )}
