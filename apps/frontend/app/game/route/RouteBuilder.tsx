@@ -8,7 +8,12 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { PlaceSearchResult, Pub } from '@/lib/types';
 import PubSearchAutocomplete from '@/components/PubSearchAutocomplete';
 import PubSlotList from '@/components/PubSlotList';
-import MiniMapPreview from '@/components/MiniMapPreview';
+import dynamic from 'next/dynamic';
+
+const MiniMapPreview = dynamic(() => import('@/components/MiniMapPreview'), {
+  ssr: false,
+  loading: () => <div className="h-64 lg:h-[32rem] rounded-2xl grid place-items-center" role="status">Loading map…</div>,
+});
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 const REQUIRED_PUB_COUNT = 9;

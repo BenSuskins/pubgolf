@@ -7,7 +7,12 @@ import { roundLabels } from '@/lib/roundLanguage';
 import { getRoute } from '@/lib/api';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { RouteData } from '@/lib/types';
-import GameMap from '@/components/GameMap';
+import dynamic from 'next/dynamic';
+
+const GameMap = dynamic(() => import('@/components/GameMap'), {
+  ssr: false,
+  loading: () => <div className="h-full grid place-items-center" role="status">Loading map…</div>,
+});
 
 export default function RouteMap({ initialRoute }: { initialRoute: RouteData | null }) {
   const [routeData, setRouteData] = useState(initialRoute);

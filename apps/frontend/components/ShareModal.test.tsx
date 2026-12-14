@@ -40,10 +40,10 @@ describe('ShareModal', () => {
       expect(screen.getByText('ABCD')).toBeInTheDocument();
     });
 
-    test('should render QR code component', () => {
+    test('should render QR code component', async () => {
       render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
 
-      expect(screen.getByTestId('qr-code')).toBeInTheDocument();
+      expect(await screen.findByTestId('qr-code')).toBeInTheDocument();
     });
 
     test('should render "Copy Invite Link" and "Done" buttons', () => {
@@ -135,10 +135,10 @@ describe('ShareModal', () => {
   });
 
   describe('share link generation', () => {
-    test('should generate share link with game code', () => {
+    test('should generate share link with game code', async () => {
       render(<ShareModal gameCode="WXYZ" onClose={mockOnClose} />);
 
-      const qrCode = screen.getByTestId('qr-code');
+      const qrCode = await screen.findByTestId('qr-code');
       expect(qrCode.getAttribute('data-value')).toBe(`${window.location.origin}/play?gameCode=WXYZ`);
     });
   });
