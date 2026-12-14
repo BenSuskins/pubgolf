@@ -1,10 +1,17 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getServerRandomiseOptions } from '@/lib/api';
 import { getServerGameSession } from '@/lib/serverGameSession';
-import RandomiseScreen from './RandomiseScreen';
+import { WildcardDraw } from '@/components/WildcardDraw';
 
 export default async function RandomisePage() {
-  const [session, options] = await Promise.all([getServerGameSession(), getServerRandomiseOptions()]);
-  if (session.game.wildcardsDisabled) redirect('/game');
-  return <RandomiseScreen initialOptions={options.options} />;
+  const { game, playerId } = await getServerGameSession();
+  const player = game.players.find(candidate => candidate.id === playerId);
+  if (!player || game.wildcardsDisabled) redirect('/game');
+  return <main className="club-page">
+    <div className="club-entry">
+      <Link href="/game" className="round-back">← Back to Leaderboard</Link>
+      <h1 className="round-title text-center">Wildcard</h1>
+      <WildcardDraw player={player} gameCode={game.gameCode} completed={game.status === 'COMPLETED'} />
+    </div>
+  </main>;
 }

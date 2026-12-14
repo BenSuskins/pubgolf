@@ -45,14 +45,14 @@ test('players can inspect every drink track, follow a mapped route and return to
 
 test('a wildcard is assigned once and the player can reopen the result', async ({ authenticatedPage: page }) => {
   await page.goto('/game');
-  await page.getByRole('button', { name: 'Spin wildcard' }).click();
-  await page.getByRole('button', { name: 'Spin for hole 1' }).click();
+  await page.getByRole('button', { name: 'Draw wildcard' }).click();
+  await page.getByRole('button', { name: 'Draw for hole 1' }).click();
   await expect(page.getByText('Your wildcard · Hole 1')).toBeVisible({ timeout: 10000 });
-  const first = await page.locator('.wildcard-result').innerText();
+  const first = await page.locator('.deal-face').innerText();
   await page.reload();
   await page.getByRole('button', { name: 'My wildcard' }).click();
-  await expect(page.locator('.wildcard-result')).toHaveText(first, { useInnerText: true });
-  await expect(page.getByRole('button', { name: /Spin for hole/ })).toHaveCount(0);
+  await expect(page.locator('.deal-face')).toHaveText(first, { useInnerText: true });
+  await expect(page.getByRole('button', { name: /Draw for hole/ })).toHaveCount(0);
 });
 
 test('the menu stays in place between rules, host mode and confirmations', async ({ authenticatedPage: page }) => {
@@ -114,4 +114,16 @@ test('the course leads with the current hole and keeps played scores and both tr
   await expect(course.getByRole('list', { name: 'Played' }).getByText('Score 0')).toBeVisible();
   await expect(course.getByRole('listitem')).toHaveCount(9);
   await expect(course.getByRole('link', { name: 'Add pub route' })).toBeInViewport();
+});
+
+test('reduced motion reveals the same saved wildcard without a second draw', async ({ authenticatedPage: page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/randomise');
+  await expect(page.locator('.deal-card')).toHaveCSS('transition-duration', '0s');
+  await page.getByRole('button', { name: 'Draw for hole 1' }).click();
+  await expect(page.getByText('Your wildcard · Hole 1')).toBeVisible();
+  const outcome = await page.locator('.deal-face strong').innerText();
+  await page.reload();
+  await expect(page.locator('.deal-face strong')).toHaveText(outcome);
+  await expect(page.getByRole('button', { name: 'Wildcard used' })).toBeDisabled();
 });

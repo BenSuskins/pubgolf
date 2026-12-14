@@ -1,3 +1,5 @@
+import { PlayLinks } from '@/components/PlayLinks';
+import { PracticeHole } from '@/components/PracticeHole';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ClubHero } from '@/components/ClubHero';
@@ -37,100 +39,36 @@ export default function HomePage() {
           <Link href="/play?mode=host" className="club-action glass">Host a round →</Link>
           <p className="club-help">Free to play. No sign-up or download.</p>
         </ClubHero>
-        <div className="page-container pb-12 md:pb-20">
-        <section className="grid items-center gap-10 py-10 md:grid-cols-2 md:py-16">
-          <p className="font-display text-4xl">Set up your round, get your mates together and see who comes out on top.</p>
-          <figure
-            className="glass min-w-0 rounded-3xl p-5 md:p-8"
-            aria-label="Example pub golf leaderboard"
-          >
-            <figcaption className="mb-6 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--color-text-secondary)]">
-              <span>Example round · Hole 3 of 9</span>
-              <span className="eyebrow text-[var(--color-accent)]">Preview</span>
-            </figcaption>
-            <h2 className="mb-5 font-display text-3xl">Who’s winning?</h2>
-            <ol className="space-y-3">
-              {[
-                ['Alex', '−2'],
-                ['Sam', 'E'],
-                ['Charlie', '+1'],
-              ].map(([name, score], index) => (
-                <li key={name} className="surface-inset flex items-center gap-4 rounded-xl p-4">
-                  <span className="font-display text-xl text-[var(--color-accent)]">
-                    {index + 1}
-                  </span>
-                  <span className="min-w-0 flex-1 break-words font-bold">{name}</span>
-                  <span className="font-display text-2xl">{score}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-5 text-sm text-[var(--color-text-secondary)]">
-              Lowest score wins.
-            </p>
-          </figure>
-        </section>
-        <section
-          className="border-t border-[var(--color-border)] py-10 md:py-14"
-          aria-labelledby="how-to-play"
-        >
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+        <div className="field-guide">
+          <section className="guide-split">
             <div>
-              <h2 id="how-to-play" className="font-display text-4xl">How to play</h2>
-              <p className="mt-3 max-w-sm leading-relaxed text-[var(--color-text-secondary)]">
-                Your round, your mates, one shared scorecard.
-              </p>
-              <Link
-                href="/how-to-play"
-                className="mt-4 inline-flex min-h-11 items-center font-bold text-[var(--color-accent)] underline underline-offset-4"
-              >
-                Read the full rules →
-              </Link>
+              <p className="eyebrow">The first tee</p>
+              <h2>How to play</h2>
+              <p>Set up your round, get your mates together and see who comes out on top.</p>
+              <ol className="guide-steps">
+                <li><h3>Make it your round</h3><p>Choose your drinks and pars. Add a pub route if you have one.</p></li>
+                <li><h3>Bring your mates</h3><p>Share the invite link or let everyone scan your QR code.</p></li>
+                <li><h3>Play and keep score</h3><p>One sip counts as one stroke. Try changing the sip count on the practice hole.</p></li>
+              </ol>
+              <Link className="guide-link" href="/how-to-play">Read the full rules →</Link>
             </div>
-            <ol className="grid gap-6 sm:grid-cols-3">
-              {[
-                ['Make it your round', 'Choose your drinks and pars, then plan your route.'],
-                ['Bring your mates', 'Share a code or link so everyone can join on their phone.'],
-                ['Play and keep score', 'Record each hole and follow the live leaderboard. Lowest score wins.'],
-              ].map(([title, description], index) => (
-                <li key={title} className="border-t border-[var(--color-border-gold)] pt-4">
-                  <span className="font-display text-2xl text-[var(--color-accent)]">
-                    {index + 1}
-                  </span>
-                  <h3 className="mt-2 font-bold">{title}</h3>
-                  <p className="mt-2 leading-relaxed text-[var(--color-text-secondary)]">
-                    {description}
-                  </p>
-                </li>
+            <PracticeHole />
+          </section>
+          <section className="guide-split guide-faq" aria-labelledby="faq">
+            <div>
+              <p className="eyebrow">Before you start</p>
+              <h2 id="faq">The basics</h2>
+            </div>
+            <div>
+              {questions.map(([question, answer]) => (
+                <details key={question}>
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
+                </details>
               ))}
-            </ol>
-          </div>
-        </section>
-        <section
-          className="border-t border-[var(--color-border)] py-10 md:py-14"
-          aria-labelledby="faq"
-        >
-          <h2 id="faq" className="font-display text-4xl">The basics</h2>
-          <div className="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2">
-            {questions.map(([question, answer]) => (
-              <div key={question}>
-                <h3 className="font-bold text-[var(--color-text)]">{question}</h3>
-                <p className="mt-2 max-w-xl leading-relaxed text-[var(--color-text-secondary)]">
-                  {answer}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="glass flex flex-wrap items-center justify-between gap-6 rounded-3xl p-6 md:p-8" aria-labelledby="ready-to-play">
-          <div>
-            <h2 id="ready-to-play" className="font-display text-3xl">Ready for your round?</h2>
-            <p className="mt-2 text-[var(--color-text-secondary)]">Get your group together and let the games begin.</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/play?mode=host" className="btn-gradient inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-3">Host a round →</Link>
-            <Link href="/play?mode=join" className="glass inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-3 font-bold">Join a round</Link>
-          </div>
-        </section>
+            </div>
+          </section>
+          <PlayLinks />
         </div>
       </main>
     </div>

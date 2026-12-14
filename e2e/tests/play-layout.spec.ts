@@ -31,3 +31,16 @@ test('homepage guidance is visible and play stays out of the search index', asyn
   await page.goto('/play');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
+
+test('practice hole updates scores and rankings on both public pages', async ({ page }) => {
+  for (const path of ['/', '/how-to-play']) {
+    await page.goto(path);
+    const example = page.getByRole('figure', { name: 'Example pub golf leaderboard' });
+    await expect(example.getByRole('listitem').first()).toContainText('You');
+    await example.getByRole('button', { name: 'One more sip' }).click();
+    await expect(example.getByRole('status')).toContainText('Even par');
+    await example.getByRole('button', { name: 'One more sip' }).click();
+    await expect(example.getByRole('listitem').first()).toContainText('Sam');
+    await expect(example.getByRole('status')).toContainText('1 over par');
+  }
+});
