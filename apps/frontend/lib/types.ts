@@ -16,7 +16,17 @@ export const PENALTY_EMOJI_MAP: Record<PenaltyType, string> = {
   CHUNDER: '🤢',
 };
 
+export interface PlayerCapabilities {
+  canSubmitScore: boolean;
+  canDrawWildcard: boolean;
+  canInvitePlayers: boolean;
+  canEditCourse: boolean;
+  canTriggerEvent: boolean;
+  canEndRound: boolean;
+}
+
 export interface Player {
+  capabilities?: PlayerCapabilities;
   id: string;
   name: string;
   currentHole: number;

@@ -215,6 +215,37 @@
           "players": {
             "items": {
               "properties": {
+                "capabilities": {
+                  "properties": {
+                    "canDrawWildcard": {
+                      "type": "boolean"
+                    },
+                    "canEditCourse": {
+                      "type": "boolean"
+                    },
+                    "canEndRound": {
+                      "type": "boolean"
+                    },
+                    "canInvitePlayers": {
+                      "type": "boolean"
+                    },
+                    "canSubmitScore": {
+                      "type": "boolean"
+                    },
+                    "canTriggerEvent": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "canSubmitScore",
+                    "canDrawWildcard",
+                    "canInvitePlayers",
+                    "canEditCourse",
+                    "canTriggerEvent",
+                    "canEndRound"
+                  ],
+                  "type": "object"
+                },
                 "currentHole": {
                   "maximum": 9,
                   "minimum": 1,
@@ -288,6 +319,7 @@
                 }
               },
               "required": [
+                "capabilities",
                 "id",
                 "name",
                 "rank",

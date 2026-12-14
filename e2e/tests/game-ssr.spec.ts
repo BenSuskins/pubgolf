@@ -1,4 +1,4 @@
-import { test, expect, saveTestRoute } from '../fixtures/test-fixtures';
+import { test, expect, saveTestRoute, storeSession } from '../fixtures/test-fixtures';
 
 test('renders the leaderboard and wildcard without browser JavaScript', async ({ browser, baseURL, createGameViaApi }) => {
   const session = await createGameViaApi('Server Player');
@@ -82,5 +82,17 @@ test('entry forms, host tools, rules and mapped pubs render before hydration', a
     await expect(page.getByText('Photo Op!', { exact: true })).toBeVisible();
   } finally {
     await context.close();
+  }
+});
+
+test('a guest cannot open host tools or edit the pub route directly', async ({ page, createGameViaApi, joinGameViaApi }) => {
+  const host = await createGameViaApi('Host');
+  const guest = await joinGameViaApi(host.gameCode, 'Guest');
+  await page.goto('/play');
+  await storeSession(page, guest);
+  for (const path of [`/game/${host.gameCode}/host`, '/game/route']) {
+    await page.goto(path);
+    await expect(page).toHaveURL('/game');
+    await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();
   }
 });

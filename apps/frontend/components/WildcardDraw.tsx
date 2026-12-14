@@ -62,10 +62,11 @@ export function WildcardDraw({ gameCode, player, previous, completed, onDraw, on
   const { getGameCode, getPlayerId } = useLocalStorage();
   const result = drawn ?? previous ?? player.randomise;
   const hole = player.scores.findIndex(score => score == null) + 1;
+  const unavailable = player.capabilities?.canDrawWildcard === false;
   const ended = 'This round has ended, so Wildcard is no longer available.';
 
   async function draw() {
-    if (busy || result || blocked || !hole || completed) return;
+    if (unavailable || busy || result || blocked || !hole || completed) return;
     if (getGameCode()?.toLowerCase() !== gameCode.toLowerCase() || getPlayerId() !== player.id) {
       setError('Round changed. Refresh before drawing.');
       return;
@@ -96,7 +97,7 @@ export function WildcardDraw({ gameCode, player, previous, completed, onDraw, on
   if (!result && (completed || !hole)) return <p>{completed ? ended : 'You’ve played every hole.'}</p>;
   return <div className="wild-draw">
     <p>{result ? 'Your card is saved. Open My wildcard to see it again.' : 'One draw per round. Your card applies to your first unplayed hole.'}</p>
-    <button className="deal-button" onClick={draw} disabled={!!result || busy || blocked}
+    <button className="deal-button" onClick={draw} disabled={unavailable || !!result || busy || blocked}
       aria-label={result ? 'Wildcard used' : 'Draw for hole ' + hole} aria-busy={busy}>
       <WildcardDeck result={result ?? undefined} />
       <span className={result ? 'deal-saved' : 'btn-gradient'}>

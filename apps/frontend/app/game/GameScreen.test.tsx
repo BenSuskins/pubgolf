@@ -161,3 +161,18 @@ test('a live score confirmation wins over a stale retry; unrelated updates do no
   expect(screen.getByRole('dialog', { name: /Hole 3/ })).toBeVisible();
   expect(submitScore).toHaveBeenCalledTimes(1);
 });
+
+test('live capabilities override the legacy host and status checks', async () => {
+  const game = await openLeaderboard();
+  expect(screen.getByRole('button', { name: 'Log your sips' })).toBeVisible();
+  const capabilities = {
+    canInvitePlayers: false, canEditCourse: false, canEndRound: false,
+    canDrawWildcard: false, canSubmitScore: false, canTriggerEvent: false,
+  };
+  await act(async () => {
+    publish({ ...game, players: [{ ...game.players[0], capabilities }] });
+  });
+  expect(screen.queryByRole('button', { name: /Invite players|Draw wildcard|Log your sips/ })).toBeNull();
+  await clickButton(/Round menu/);
+  expect(screen.queryByRole('button', { name: 'Events' })).toBeNull();
+});

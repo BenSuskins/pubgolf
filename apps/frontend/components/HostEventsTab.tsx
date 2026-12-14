@@ -5,6 +5,7 @@ import { EventCard } from './EventCard';
 import { EmptyState } from './ui/EmptyState';
 
 interface HostEventsTabProps {
+  canTrigger?: boolean;
   compact?: boolean;
   loading?: boolean;
   events: GameEvent[];
@@ -19,6 +20,7 @@ interface HostEventsTabProps {
  * event without navigating past course setup.
  */
 export function HostEventsTab({
+  canTrigger,
   compact,
   loading,
   events,
@@ -29,7 +31,7 @@ export function HostEventsTab({
 }: HostEventsTabProps) {
   // The backend rejects a second activation rather than replacing the live event, so
   // the host has to end the current one first.
-  const eventLive = activeEvent !== null;
+  const eventLive = canTrigger === false || activeEvent !== null;
 
   if (compact) return (
     <section className="event-picker">
@@ -65,7 +67,7 @@ export function HostEventsTab({
                 key={event.id}
                 event={event}
                 isActive={activeEvent?.id === event.id}
-                isOtherEventActive={eventLive && activeEvent.id !== event.id}
+                isOtherEventActive={eventLive && activeEvent?.id !== event.id}
                 onActivate={() => onActivate(event)}
                 isLoading={activatingEventId === event.id}
               />

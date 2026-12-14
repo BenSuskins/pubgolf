@@ -10,13 +10,14 @@ import { CustomEventSheet } from '@/components/CustomEventSheet';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { GameEvent, GameState, ActiveEvent, RouteHole, PubLocation } from '@/lib/types';
+import { GameEvent, GameState, ActiveEvent, RouteHole, PubLocation, PlayerCapabilities } from '@/lib/types';
 
 type HostTab = 'events' | 'course';
 
 const TAB_PANEL_ID = 'host-panel-tabpanel';
 
 type Props = {
+  actions: PlayerCapabilities;
   gameCode: string;
   events: GameEvent[];
   activeEvent: ActiveEvent | null;
@@ -30,7 +31,7 @@ type Props = {
 };
 
 export function HostControls({
-  gameCode, events, activeEvent, course, pubs, onChange, onComplete,
+  actions, gameCode, events, activeEvent, course, pubs, onChange, onComplete,
   embeddedTab, courseOpened, loadingEvents,
 }: Props) {
   const { getPlayerId } = useLocalStorage();
@@ -46,7 +47,7 @@ export function HostControls({
   const tab = embeddedTab ?? standaloneTab;
   const handleActivateEvent = async (event: GameEvent) => {
     const playerId = getPlayerId();
-    if (!playerId || !gameCode) return;
+    if (!playerId || !gameCode || !actions.canTriggerEvent) return;
 
     setError('');
     setActivatingEventId(event.id);
@@ -111,7 +112,7 @@ export function HostControls({
     }
   };
 
-  const endRound = (
+  const endRound = actions.canEndRound && (
     <button
       onClick={() => setShowEndGameModal(true)}
       className="px-3.5 py-2.5 surface-danger rounded-[10px] text-[var(--color-error)] font-bold text-[12.5px] shrink-0 hover:bg-[var(--color-danger-border)]/40 transition-colors"
@@ -188,6 +189,7 @@ export function HostControls({
       <div id={TAB_PANEL_ID} className={embeddedTab ? 'menu-tools' : 'flex min-h-0 flex-1 flex-col'}>
         {tab === 'events' && (
           <HostEventsTab
+            canTrigger={actions.canTriggerEvent}
             compact={!!embeddedTab}
             loading={loadingEvents}
             events={events}

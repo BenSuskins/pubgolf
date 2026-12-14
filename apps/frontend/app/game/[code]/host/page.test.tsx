@@ -18,7 +18,10 @@ const gameState = (): GameState => ({
   gameCode: 'par780',
   status: 'ACTIVE',
   hostPlayerId: HOST_PLAYER_ID,
-  players: [],
+  players: [{
+    id: HOST_PLAYER_ID, name: 'Host', scores: [null, null], totalScore: 0, parRelative: 0,
+    currentHole: 1, rank: 1, holesPlayed: 0, penalties: [], randomise: null,
+  }],
   activeEvent,
   holes: course,
 });
@@ -77,7 +80,7 @@ mock.module('next/navigation', () => ({
 }));
 
 async function renderPanel() {
-  render(<HostPanelPage initialGame={gameState()} events={(await mockGetAvailableEvents()).events} pubs={(await mockGetRoute()).pubs} />);
+  render(<HostPanelPage playerId={HOST_PLAYER_ID} initialGame={gameState()} events={(await mockGetAvailableEvents()).events} pubs={(await mockGetRoute()).pubs} />);
   await waitFor(() => {
     expect(screen.getByRole('heading', { name: 'PAR780' })).toBeInTheDocument();
   });
