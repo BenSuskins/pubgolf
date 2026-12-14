@@ -247,7 +247,7 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
   return (
     <>
       <div className="glass flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl p-3.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h2 className="eyebrow text-[var(--color-text-muted)]">Drinks &amp; Pars</h2>
           <span className="text-xs text-[var(--color-text-muted)]">
             Par is shared across tracks
@@ -257,7 +257,7 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
           Tap a drink track to view it. Tap again to rename it.
         </p>
 
-        <div className="mb-2.5 flex gap-1.5 overflow-x-auto border-b border-[var(--color-border)] pb-2.5">
+        <div className="track-picker mb-2.5 flex gap-1.5 overflow-x-auto border-b border-[var(--color-border)] pb-2.5">
           {draft.trackNames.map((name, index) => {
             const label = drinkTrackLabel(name, draft.trackNames);
             const isSelected = index === selectedTrack;

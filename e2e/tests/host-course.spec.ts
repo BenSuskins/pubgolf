@@ -177,7 +177,7 @@ test.describe('Host Course Editing', () => {
     await expect(page).toHaveURL(/\/game$/);
     await page.getByRole('button', { name: 'Round menu' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Host mode' })).toHaveCount(0);
+    await expect(page.getByRole('dialog').getByRole('button', { name: /Events|Course|End Round/ })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Add pub route/i })).toHaveCount(0);
   });
 });

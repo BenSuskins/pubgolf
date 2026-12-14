@@ -55,7 +55,7 @@ export function RouteMapCard({ pubs }: RouteMapCardProps) {
               ? `${pubs.length} ${pubs.length === 1 ? 'pub' : 'pubs'} mapped`
               : 'No pub route yet'}
           </p>
-          <p className="mt-0.5 truncate text-[11.5px] text-[var(--color-text-muted)]">
+          <p className="mt-0.5 wrap-anywhere text-xs text-[var(--color-text-secondary)]">
             {mapped
               ? `${pubs[0].name} → ${pubs[pubs.length - 1].name}`
               : 'Add pubs so players can find each hole'}

@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getAvailableEvents, type PenaltyOption } from '@/lib/api';
+import { drinkTrackRule } from '@/lib/constants';
 import { roundLabels as labels } from '@/lib/roundLanguage';
 import type { GameEvent, GameState, PubLocation } from '@/lib/types';
 import { HostControls } from './HostControls';
-import { RulesList, PenaltiesList } from './RulesDetails';
-import { RoutesTable } from './RoutesTable';
+import { DrinkChoices } from './DrinkChoices';
 import { BottomSheet } from './ui/BottomSheet';
-import { SegmentedControl } from './ui/SegmentedControl';
 
 type Props = {
   game: GameState;
@@ -17,11 +16,57 @@ type Props = {
   onClose: () => void;
 };
 
+const sections = ['Rules', 'Events', 'Course'] as const;
+type Section = typeof sections[number];
+
+function QuickRules({ game, penalties }: Pick<Props, 'game' | 'penalties'>) {
+  const tracks = Object.keys(game.holes[0]?.drinks ?? {});
+  return <div className="quick-rules">
+    <section className="rules-score">
+      <h3 className="eyebrow">Scoring</h3>
+      <p className="font-display">One sip, one stroke</p>
+      <p>Two sips on a par 3 puts you one under. Lowest total wins.</p>
+    </section>
+    <section className="rules-notes">
+      <div>
+        <h3>Drink tracks</h3>
+        <p>{tracks.length === 1 ? 'Everyone plays the same drink track.' : drinkTrackRule(tracks)}</p>
+      </div>
+      <div>
+        <h3>Wildcard</h3>
+        <p>{game.wildcardsDisabled ? 'Off for this round.' : 'Draw once per round. Your card applies to your first unplayed hole.'}</p>
+      </div>
+      <div>
+        <h3>Penalties</h3>
+        {game.penaltiesDisabled ? <p>Off for this round.</p> : <>
+          <p>A penalty replaces your sip count for that hole.</p>
+          {!!penalties.length && <ul className="rules-penalties">
+            {penalties.map(item => <li key={item.type}>{item.name}<b>{item.points} strokes</b></li>)}
+          </ul>}
+        </>}
+      </div>
+    </section>
+    <section>
+      <h3 className="eyebrow">Drinks and pars</h3>
+      <ol className="rules-holes">
+        {game.holes.map(hole => <li key={hole.hole}>
+          <span className="font-display"><span className="sr-only">Hole </span>{hole.hole}</span>
+          <DrinkChoices hole={hole} />
+          <span>Par {hole.par}</span>
+        </li>)}
+      </ol>
+    </section>
+  </div>;
+}
+
 export function RoundMenu({ game, pubs, host, penalties, onChange, onClose }: Props) {
-  const [section, setSection] = useState<'rules' | 'host'>('rules');
+  const [section, setSection] = useState<Section>('Rules');
+  const [courseOpened, setCourseOpened] = useState(false);
   const [events, setEvents] = useState<GameEvent[]>();
   const [failed, setFailed] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
   const canManage = host && game.status === 'ACTIVE';
+  const current = canManage ? section : 'Rules';
 
   useEffect(() => {
     if (!canManage) return;
@@ -32,30 +77,34 @@ export function RoundMenu({ game, pubs, host, penalties, onChange, onClose }: Pr
     return () => { cancelled = true; };
   }, [canManage, game.gameCode]);
 
+  function select(next: Section) {
+    if (current === next) return;
+    if (next === 'Course') setCourseOpened(true);
+    if (content.current) content.current.scrollTop = 0;
+    setSection(next);
+  }
+
   return (
     <BottomSheet title={canManage ? labels.menu : 'Round rules'} onClose={onClose}
-      footer={<button className="round-close" onClick={onClose}>Close</button>}>
+      headerAction={<button className="menu-close" aria-label="Close" onClick={onClose}>×</button>}>
       <div className="round-menu">
-        <div className="text-sm text-[var(--color-text-outline)]">
-          {labels.gameCode} · {game.gameCode.toUpperCase()}
-        </div>
-        {canManage && <SegmentedControl ariaLabel="Round menu" value={section} onChange={setSection}
-          options={[{ value: 'rules', label: 'Round rules' }, { value: 'host', label: 'Host mode' }]} />}
-        <div className="menu-section" hidden={canManage && section === 'host'}>
-          <h3 className="eyebrow mb-3 text-[var(--color-accent)]">Scoring</h3>
-          <RulesList holes={game.holes} wildcardsDisabled={game.wildcardsDisabled} />
-          <h3 className="eyebrow mb-3 text-[var(--color-accent)]">Penalties</h3>
-          {game.penaltiesDisabled ? <p>Penalties are off for this round.</p> : penalties.length ? <PenaltiesList penalties={penalties} /> : <p>A penalty replaces your sip count for the hole.</p>}
-          <h3 className="eyebrow mt-6 mb-3 text-[var(--color-accent)]">Drinks and pars</h3>
-          <RoutesTable holes={game.holes} />
-        </div>
-        {canManage && <div className="menu-section host-section" hidden={section !== 'host'}>
-          {failed && <p>Couldn’t load preset events. Reopen the menu to retry.</p>}
-          {!events && !failed ? <p>Loading events…</p> :
-            <HostControls embedded gameCode={game.gameCode} activeEvent={game.activeEvent}
-              events={events ?? []} course={game.holes} pubs={pubs} onChange={onChange}
-              onComplete={state => { onClose(); onChange(state); }} />}
+        <p className="menu-code">{labels.gameCode} · {game.gameCode.toUpperCase()}</p>
+        {canManage && <div role="group" aria-label="Round sections" className="menu-tabs">
+          {sections.map(name => <button key={name} aria-pressed={current === name}
+            onClick={() => select(name)}>{name}</button>)}
         </div>}
+        <div className="menu-section" ref={content} tabIndex={0}
+          role="region" aria-label={current}>
+          {current === 'Rules' && <QuickRules game={game} penalties={penalties} />}
+          {canManage && <div className="host-section" hidden={current === 'Rules'}>
+            {current === 'Events' && failed && <p>Couldn’t load events. Reopen the menu to retry.</p>}
+            <HostControls embeddedTab={current === 'Events' ? 'events' : 'course'}
+              courseOpened={courseOpened} gameCode={game.gameCode} activeEvent={game.activeEvent}
+              events={events ?? []} loadingEvents={!events && !failed}
+              course={game.holes} pubs={pubs} onChange={onChange}
+              onComplete={state => { onClose(); onChange(state); }} />
+          </div>}
+        </div>
       </div>
     </BottomSheet>
   );

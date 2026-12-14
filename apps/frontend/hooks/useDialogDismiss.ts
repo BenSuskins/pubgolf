@@ -62,7 +62,8 @@ export function useDialogDismiss<Container extends HTMLElement = HTMLDivElement>
 
   useEffect(() => {
     const focusables = () =>
-      Array.from(containerRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
+      Array.from(containerRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [])
+        .filter(element => !element.closest('[hidden]'));
 
     const handleKeyDown = (event: KeyboardEvent) => {
       // Only the foremost sheet handles keyboard input during a nested confirmation.
