@@ -47,6 +47,8 @@ export interface ActiveEvent {
 }
 
 export interface GameState {
+  penaltiesDisabled?: boolean;
+  wildcardsDisabled?: boolean;
   gameId: string;
   gameCode: string;
   status: GameStatus;

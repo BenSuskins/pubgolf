@@ -8,7 +8,16 @@ import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { ErrorMessage } from './ui/ErrorMessage';
 
+const settings = [
+  ['singleTrack', 'Drink track B', 'Offer a second drink choice at each hole.'],
+  ['penaltiesDisabled', 'Penalties', 'Allow Skip and Chunder instead of a sip count.'],
+  ['wildcardsDisabled', 'Wildcards', 'Give each player one spin per round.'],
+] as const;
+
 export function CreateGameForm() {
+  const [options, setOptions] = useState({
+    singleTrack: false, penaltiesDisabled: false, wildcardsDisabled: false,
+  });
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,9 +35,9 @@ export function CreateGameForm() {
 
     setLoading(true);
     try {
-      const response = await createGame(name.trim());
+      const response = await createGame(name.trim(), options);
       setGameSession(response.gameCode, response.playerId);
-      router.push('/game');
+      router.push('/game/invite');
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't start the round. Try again.");
@@ -50,6 +59,17 @@ export function CreateGameForm() {
         fullWidth
       />
 
+      <fieldset className="club-options" disabled={loading}>
+        <legend className="eyebrow">Round settings</legend>
+        {settings.map(([key, title, detail]) => (
+          <label key={key}>
+            <span>{title}<small>{detail}</small></span>
+            <input type="checkbox" role="switch" aria-label={title} checked={!options[key]}
+              onChange={event => setOptions({ ...options, [key]: !event.target.checked })} />
+          </label>
+        ))}
+      </fieldset>
+      <p className="text-sm text-[var(--color-text-secondary)]">Edit drinks, pars and the pub route in Host mode after creating your round.</p>
       {error && <ErrorMessage message={error} variant="inline" />}
       <Button
         type="submit"
@@ -58,7 +78,7 @@ export function CreateGameForm() {
         size="lg"
         className="w-full text-xl"
       >
-        {loading ? 'Creating...' : 'TEE OFF →'}
+        {loading ? 'Creating...' : 'Tee off →'}
       </Button>
     </form>
   );

@@ -26,7 +26,7 @@ export function JoinGameForm() {
   useEffect(() => {
     const codeFromUrl = searchParams.get('gameCode');
     if (codeFromUrl) {
-      // Auto-focus name input after a short delay to allow accordion animation
+      // Let the entry transition finish before opening a mobile keyboard.
       const timer = setTimeout(() => {
         nameInputRef.current?.focus();
       }, 250);
@@ -76,17 +76,6 @@ export function JoinGameForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <Input
-        ref={nameInputRef}
-        id="join-name"
-        label="Your Name"
-        type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="e.g. Big Dave"
-        disabled={loading}
-        fullWidth
-      />
-      <Input
         id="game-code"
         label={roundLabels.gameCode}
         type="text"
@@ -95,6 +84,17 @@ export function JoinGameForm() {
         placeholder="e.g. PAR780"
         disabled={loading}
         className="font-display text-lg tracking-[0.06em] text-[var(--color-accent)]"
+        fullWidth
+      />
+      <Input
+        ref={nameInputRef}
+        id="join-name"
+        label="Your Name"
+        type="text"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="e.g. Big Dave"
+        disabled={loading}
         fullWidth
       />
       {error && <ErrorMessage message={error} variant="inline" />}
@@ -116,7 +116,7 @@ export function JoinGameForm() {
         size="lg"
         className="w-full text-xl"
       >
-        {loading ? 'Joining...' : 'JOIN THE ROUND →'}
+        {loading ? 'Joining...' : 'Join the round →'}
       </Button>
     </form>
   );

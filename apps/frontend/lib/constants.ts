@@ -24,11 +24,11 @@ export function drinkTrackRule(trackNames: string[]): string {
 }
 
 /** The rules for a course, with the track rule named after that course's tracks. */
-export function buildRules(trackNames: string[] = []): string[] {
+export function buildRules(trackNames: string[] = [], wildcardsDisabled = false): string[] {
   return [
     'Finish your drink in as few sips as possible. Your score = your sips.',
     drinkTrackRule(trackNames),
-    'Use Wildcard once per round for a surprise on your next unplayed hole.',
+    ...(wildcardsDisabled ? [] : ['Use Wildcard once per round for a surprise on your next unplayed hole.']),
     'The lowest total score wins the round.',
   ];
 }

@@ -5,8 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CreateGameForm } from '@/components/CreateGameForm';
 import { JoinGameForm } from '@/components/JoinGameForm';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Card } from '@/components/ui/Card';
+import { ClubHero } from './ClubHero';
+import { GolfBallLogo } from './GolfBallLogo';
 import { getGameState, ApiError } from '@/lib/api';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
@@ -60,32 +60,39 @@ function ResumeBanner() {
 
 export function HomeGameEntry() {
   const searchParams = useSearchParams();
-  const requestedMode =
-    searchParams.get('gameCode') || searchParams.get('mode') === 'join' ? 'join' : 'host';
-  const [selection, setSelection] = useState<{ requestedMode: Mode; mode: Mode }>({
-    requestedMode,
-    mode: requestedMode,
-  });
-  const mode = selection.requestedMode === requestedMode ? selection.mode : requestedMode;
-  const setMode = (mode: Mode) => setSelection({ requestedMode, mode });
+  const invite = searchParams.get('gameCode');
+  const requested = invite ? 'join' : searchParams.get('mode');
+  const [selected, select] = useState<Mode | null>(null);
+  const mode = requested === 'host' || requested === 'join' ? requested : selected;
+  const joining = mode === 'join';
+
+  if (!mode) return <ClubHero>
+    <ResumeBanner />
+    <button className="club-action btn-gradient" onClick={() => select('join')}>Join a round</button>
+    <button className="club-action glass" onClick={() => select('host')}>Host a round</button>
+    <Link className="club-help" href="/how-to-play">First time? Learn the rules</Link>
+  </ClubHero>;
 
   return (
-    <div className="space-y-5">
+    <div className="club-entry" key={mode}>
+      <div className="club-top">
+        {selected && !requested
+          ? <button onClick={() => select(null)}>← Back</button>
+          : <Link href="/">← Home</Link>}
+        <Link href="/how-to-play">How to play</Link>
+      </div>
       <ResumeBanner />
-
-      <SegmentedControl<Mode>
-        ariaLabel="Host or join a round"
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'host', label: 'Host a Round' },
-          { value: 'join', label: 'Join a Round' },
-        ]}
-      />
-
-      <Card as="section" padding="lg" rounded="xl">
-        {mode === 'host' ? <CreateGameForm /> : <JoinGameForm />}
-      </Card>
+      <div className="club-heading">
+        <p className="eyebrow flex items-center gap-2"><GolfBallLogo size={20} /> Pub Golf · 9 holes</p>
+        <h1 className="font-display">{joining ? 'Join a round' : 'Host a round'}</h1>
+      </div>
+      {joining ? <>
+        <p>{invite ? 'Your code is ready. Add your name to join.' : 'Enter the game code from your host.'}</p>
+        <JoinGameForm key={invite} />
+      </> : <CreateGameForm />}
+      <Link className="club-help" href={joining ? '/play?mode=host' : '/play?mode=join'}>
+        {joining ? 'Host a round instead' : 'Join a round instead'}
+      </Link>
     </div>
   );
 }

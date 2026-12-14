@@ -16,7 +16,11 @@ func (server *server) create(writer http.ResponseWriter, request *http.Request) 
 		write(writer, 400, errorResponse{Message: "Malformed request body"})
 		return
 	}
-	game, err := server.commands.CreateRound(request.Context(), *input.Host)
+	game, err := server.commands.CreateConfiguredRound(request.Context(), *input.Host, domain.RoundOptions{
+		SingleTrack:       input.SingleTrack,
+		PenaltiesDisabled: input.PenaltiesDisabled,
+		WildcardsDisabled: input.WildcardsDisabled,
+	})
 	if err != nil {
 		failure(writer, err)
 		return

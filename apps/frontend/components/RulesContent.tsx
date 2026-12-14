@@ -65,6 +65,7 @@ function RoutesTableSkeleton() {
 }
 
 export function RulesContent({ fromGame = false }: { fromGame?: boolean }) {
+  const [rules, setRules] = useState<{ penaltiesDisabled?: boolean; wildcardsDisabled?: boolean }>({});
   const [penalties, setPenalties] = useState<PenaltyOption[]>([]);
   const [holes, setHoles] = useState<RouteHole[]>([]);
   const [isPenaltiesLoading, setIsPenaltiesLoading] = useState(true);
@@ -81,7 +82,7 @@ export function RulesContent({ fromGame = false }: { fromGame?: boolean }) {
 
     const gameCode = fromGame ? getGameCode() : null;
     const course = gameCode
-      ? getGameState(gameCode).then((state) => state.holes)
+      ? getGameState(gameCode).then((state) => { setRules(state); return state.holes; })
       : getRoutes().then((response) => response.holes);
 
     course
@@ -111,10 +112,10 @@ export function RulesContent({ fromGame = false }: { fromGame?: boolean }) {
 
         <Card as="section" padding="lg" rounded="lg" className="min-w-0">
           <h2 className="text-[var(--color-text)] font-bold text-[15px] mb-3.5">How It Works</h2>
-          <RulesList holes={holes} />
+          <RulesList holes={holes} wildcardsDisabled={rules.wildcardsDisabled} />
 
           <h3 className="text-[var(--color-error)] font-bold text-sm mb-2.5">Penalties</h3>
-          {isPenaltiesLoading ? (
+          {rules.penaltiesDisabled ? <p>Penalties are off for this round.</p> : isPenaltiesLoading ? (
             <PenaltiesSkeleton />
           ) : penaltiesError ? (
             <p className="text-sm text-[var(--color-text-secondary)]">

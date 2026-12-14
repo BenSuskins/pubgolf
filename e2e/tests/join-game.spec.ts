@@ -46,7 +46,7 @@ test.describe('Join Game', () => {
 
     await page.goto(`/?gameCode=${hostSession.gameCode}`);
 
-    await page.getByRole('button', { name: 'Join a Round' }).click();
+    await expect(page.getByRole('heading', { name: 'Join a round' })).toBeVisible();
     const gameCodeInput = page.locator('#game-code');
     await expect(gameCodeInput).toHaveValue(hostSession.gameCode.toUpperCase());
   });

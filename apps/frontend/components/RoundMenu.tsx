@@ -43,9 +43,9 @@ export function RoundMenu({ game, pubs, host, penalties, onChange, onClose }: Pr
           options={[{ value: 'rules', label: 'Round rules' }, { value: 'host', label: 'Host mode' }]} />}
         <div className="menu-section" hidden={canManage && section === 'host'}>
           <h3 className="eyebrow mb-3 text-[var(--color-accent)]">Scoring</h3>
-          <RulesList holes={game.holes} />
+          <RulesList holes={game.holes} wildcardsDisabled={game.wildcardsDisabled} />
           <h3 className="eyebrow mb-3 text-[var(--color-accent)]">Penalties</h3>
-          {penalties.length ? <PenaltiesList penalties={penalties} /> : <p>A penalty replaces your sip count for the hole.</p>}
+          {game.penaltiesDisabled ? <p>Penalties are off for this round.</p> : penalties.length ? <PenaltiesList penalties={penalties} /> : <p>A penalty replaces your sip count for the hole.</p>}
           <h3 className="eyebrow mt-6 mb-3 text-[var(--color-accent)]">Drinks and pars</h3>
           <RoutesTable holes={game.holes} />
         </div>

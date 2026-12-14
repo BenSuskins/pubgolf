@@ -19,13 +19,15 @@ func holesResponse(course []domain.CourseHoleSnapshot) []courseHole {
 
 func stateResponse(game domain.RoundSnapshot) gameResponse {
 	response := gameResponse{
-		GameID:       game.ID,
-		GameCode:     game.Code,
-		Status:       game.Status,
-		HostPlayerID: game.HostPlayerID,
-		Players:      []playerResponse{},
-		ActiveEvent:  eventResponse(game.ActiveGameplayEvent),
-		Holes:        holesResponse(snapshotCourse(game)),
+		GameID:            game.ID,
+		GameCode:          game.Code,
+		Status:            game.Status,
+		HostPlayerID:      game.HostPlayerID,
+		PenaltiesDisabled: game.PenaltiesDisabled,
+		WildcardsDisabled: game.WildcardsDisabled,
+		Players:           []playerResponse{},
+		ActiveEvent:       eventResponse(game.ActiveGameplayEvent),
+		Holes:             holesResponse(snapshotCourse(game)),
 	}
 	for _, standing := range game.Standings() {
 		response.Players = append(response.Players, playerStateResponse(standing))

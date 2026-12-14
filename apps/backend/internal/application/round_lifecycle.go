@@ -12,6 +12,14 @@ type RoundCommands struct {
 }
 
 func (commands *RoundCommands) CreateRound(ctx context.Context, name string) (domain.Round, error) {
+	return commands.CreateConfiguredRound(ctx, name, domain.RoundOptions{})
+}
+
+func (commands *RoundCommands) CreateConfiguredRound(
+	ctx context.Context,
+	name string,
+	options domain.RoundOptions,
+) (domain.Round, error) {
 	playerName, err := domain.NewPlayerName(name)
 	if err != nil {
 		return domain.Round{}, domain.Fail(domain.Invalid, "Validation failed: host: Host name must not be blank")
@@ -24,7 +32,13 @@ func (commands *RoundCommands) CreateRound(ctx context.Context, name string) (do
 		if err = ctx.Err(); err != nil {
 			return domain.Round{}, err
 		}
-		game, events, failure := domain.NewRound(identifier, commands.dependencies.NewRoundCode(), actor, playerName)
+		game, events, failure := domain.NewConfiguredRound(
+			identifier,
+			commands.dependencies.NewRoundCode(),
+			actor,
+			playerName,
+			options,
+		)
 		if failure != nil {
 			return domain.Round{}, failure
 		}

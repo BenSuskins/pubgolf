@@ -839,3 +839,111 @@ html:has(.sheet-backdrop) {
 .dark-popup h3 { font-weight: 700; }
 .dark-popup a { display: inline-flex; align-items: center; min-height: 44px; color: #bfe3cd; font-size: .875rem; }
 .dark-popup .maplibregl-popup-close-button { width: 40px; height: 40px; }
+
+/* Clubhouse and round entry */
+.club-page { min-height: 100svh; background: radial-gradient(ellipse at top, #1b392a, #0d1712 65%); }
+.club-hero {
+  display: grid;
+  grid-template-rows: minmax(310px, 1fr) auto;
+  min-height: 100svh;
+  background: #102b21;
+}
+.club-art { position: relative; isolation: isolate; overflow: hidden; }
+.club-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#0d251f88, transparent 44%, transparent 78%, #102b21),
+    url('/fairway.svg') 80% center / cover no-repeat;
+}
+.club-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.club-top > * { display: inline-flex; align-items: center; min-height: 44px; }
+.club-art .club-top { padding: 16px 6% 0; }
+.club-art h1 {
+  margin: 4svh 6%;
+  font-size: clamp(5rem, min(27vw, 13svh), 10rem);
+  line-height: 1;
+  letter-spacing: -.035em;
+  text-shadow: 0 4px 25px #10221866;
+}
+.club-art h1 span:first-child { display: block; color: #ffda81; }
+.club-actions {
+  display: grid;
+  align-content: center;
+  gap: .75rem;
+  padding: 1rem 6% 1.5rem;
+  margin: auto;
+  max-width: 490px;
+  width: 100%;
+  text-align: center;
+}
+.club-actions > p:nth-child(2) { text-wrap: balance; color: #d9e5d7; margin-bottom: 8px; }
+.club-actions .eyebrow, .club-entry .eyebrow { color: var(--color-accent); }
+.club-action, .club-entry form button[type=submit] {
+  display: grid;
+  place-items: center;
+  min-height: 58px;
+  font: 400 1.3rem/1.2 var(--font-anton), sans-serif;
+  border-radius: 16px;
+}
+.club-help { display: block; text-align: center; padding: 10px 0; color: var(--color-text-secondary); font-size: .875rem; }
+.club-entry { max-width: 490px; padding: 24px 20px 40px; display: grid; gap: 20px; margin: auto; grid-template-columns: minmax(0, 1fr); }
+.club-heading {
+  padding: 24px 16px;
+  border-radius: 22px;
+  background: linear-gradient(90deg,#102d22 8%,#102d22a8 56%,transparent), url('/fairway.svg') right center / cover;
+}
+.club-heading h1 { font-size: clamp(2rem,9vw,2.75rem); line-height: 1.15; margin-top: .6rem; }
+.club-entry #game-code { font-size: clamp(1.45rem,6.8vw,2rem); background: #f6ebd2; color: #143528; letter-spacing: .08em; }
+.club-entry #game-code::placeholder { color: #687361; }
+.club-entry input[type=text] { min-height: 54px; }
+.club-options { padding: 0 16px; border-radius: 18px; background: #1a2b21; border: 1px solid var(--color-border); }
+.club-options legend { padding: 0 5px; }
+.club-options label { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 15px 0; cursor: pointer; font-weight: 600; }
+.club-options label + label { border-top: 1px solid var(--color-border); }
+.club-options small { display: block; font-weight: 400; margin-top: 3px; color: var(--color-text-secondary); }
+.club-options input { appearance: none; cursor: pointer; background: #526058; border-radius: 30px; padding: 3px; flex: none; width: 50px; height: 30px; }
+.club-options input:checked { background: var(--color-accent); }
+.club-options input::before { content: ""; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff9ec; box-shadow: 0 2px 6px #0004; }
+.club-options input:checked::before { transform: translateX(20px); background: #173527; }
+.club-pass { background: #f6ebd2; color: #113327; border-radius: 18px; padding: 20px; box-shadow: 0 14px 28px #07130b66; }
+.club-pass .border-dashed { position: relative; }
+.club-pass .border-dashed::before, .club-pass .border-dashed::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #13271d;
+}
+.club-pass .border-dashed::before { left: -30px; }
+.club-pass .border-dashed::after { right: -30px; }
+.club-pass .eyebrow { color: inherit; }
+.club-pass strong { font-size: clamp(1.7rem,8vw,2.7rem); letter-spacing: .04em; font-weight: 400; overflow-wrap: anywhere; }
+.club-stamp { font: 1.15rem var(--font-anton); border: 4px double; border-radius: 50%; padding: 4px 13px; transform: rotate(-12deg); color: #ad4529; }
+.club-player { overflow-wrap: anywhere; padding: 8px 15px; border-radius: 24px; font-size: .875rem; }
+.score-presets button:only-child { grid-column: 1/-1; }
+@media (min-width: 850px) {
+  .club-hero { grid-template-columns: 58% 42%; grid-template-rows: auto; min-height: min(85svh, 820px); }
+  .club-art::before { background-image: linear-gradient(90deg, transparent 75%, #102b21), url('/fairway.svg'); }
+  .club-art h1 { margin-top: 12vh; font-size: min(12vw,19vh); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .club-art::before { animation: clubhouse-arrive 1.3s cubic-bezier(.16,.75,.26,1) both; }
+  .club-entry, .club-art h1, .club-player { animation: clubhouse-enter .34s cubic-bezier(.2,.7,.2,1) both; }
+  .club-options input, .club-options input::before { transition: background .2s, transform .2s ease-out; }
+  .club-pass { animation: ticket-slide .52s cubic-bezier(.16,.75,.26,1) both; }
+  .club-stamp { animation: clubhouse-stamp .26s .46s both; }
+}
+@keyframes clubhouse-arrive { from { transform: scale(1.09); } }
+@keyframes clubhouse-enter { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ticket-slide { from { opacity: 0; transform: translateY(-42px) rotate(-3deg); } }
+@keyframes clubhouse-stamp { from { opacity: 0; transform: scale(1.55) rotate(-20deg); } }

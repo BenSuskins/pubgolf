@@ -7,17 +7,39 @@ import (
 )
 
 func NewRound(identifier, code, playerID string, name PlayerName) (Round, []DomainEvent, error) {
+	return NewConfiguredRound(identifier, code, playerID, name, RoundOptions{})
+}
+
+type RoundOptions struct {
+	SingleTrack       bool
+	PenaltiesDisabled bool
+	WildcardsDisabled bool
+}
+
+func NewConfiguredRound(
+	identifier, code, playerID string,
+	name PlayerName,
+	options RoundOptions,
+) (Round, []DomainEvent, error) {
 	if _, err := NewPlayerName(name.Value()); err != nil {
 		return Round{}, nil, err
 	}
 	game := Round{
 		state: RoundSnapshot{
-			ID:           identifier,
-			Code:         code,
-			Status:       "ACTIVE",
-			HostPlayerID: playerID,
-			Players:      []PlayerSnapshot{newPlayer(playerID, name)},
+			ID:                identifier,
+			PenaltiesDisabled: options.PenaltiesDisabled,
+			WildcardsDisabled: options.WildcardsDisabled,
+			Code:              code,
+			Status:            "ACTIVE",
+			HostPlayerID:      playerID,
+			Players:           []PlayerSnapshot{newPlayer(playerID, name)},
 		},
+	}
+	if options.SingleTrack {
+		game.state.Holes = DefaultCourse().holes
+		for i := range game.state.Holes {
+			game.state.Holes[i].Drinks = game.state.Holes[i].Drinks[:1:1]
+		}
 	}
 	return game, []DomainEvent{RoundCreated{game.metadata()}}, nil
 }

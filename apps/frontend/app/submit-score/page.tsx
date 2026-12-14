@@ -8,5 +8,5 @@ export default async function SubmitScorePage() {
     getServerPenaltyOptions().catch(() => null),
   ]);
   const player = session.game.players.find((candidate) => candidate.id === session.playerId)!;
-  return <ScoreForm initialPenalties={penalties?.penalties ?? null} initialGame={session.game} initialPlayer={player} />;
+  return <ScoreForm initialPenalties={session.game.penaltiesDisabled ? [] : penalties?.penalties ?? null} initialGame={session.game} initialPlayer={player} />;
 }

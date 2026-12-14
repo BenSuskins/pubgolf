@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { MarketingHeader } from '@/components/MarketingHeader';
+import { ClubHero } from '@/components/ClubHero';
 import { homeStructuredDataJson } from './homeStructuredData';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
@@ -31,35 +31,15 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: homeStructuredDataJson }}
       />
-      <MarketingHeader />
-      <main className="page-container pb-12 md:pb-20">
-        <section className="grid items-center gap-10 py-10 md:py-16 lg:grid-cols-2 lg:gap-16">
-          <div className="space-y-6">
-            <h1 className="font-display text-6xl leading-[1.02] md:text-7xl lg:text-8xl">
-              PUB GOLF.<br />
-              <span className="text-[var(--color-accent)]">LET’S PLAY.</span>
-            </h1>
-            <p className="max-w-lg text-base leading-relaxed text-[var(--color-text-secondary)] md:text-lg">
-              Set up your round, get your mates together and see who comes out on top.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/play?mode=host"
-                className="btn-gradient inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-3"
-              >
-                Host a round →
-              </Link>
-              <Link
-                href="/play?mode=join"
-                className="glass inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-3 font-bold"
-              >
-                Join a round
-              </Link>
-            </div>
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              Free to play. No sign-up or download.
-            </p>
-          </div>
+      <main>
+        <ClubHero>
+          <Link href="/play?mode=join" className="club-action btn-gradient">Join a round</Link>
+          <Link href="/play?mode=host" className="club-action glass">Host a round →</Link>
+          <p className="club-help">Free to play. No sign-up or download.</p>
+        </ClubHero>
+        <div className="page-container pb-12 md:pb-20">
+        <section className="grid items-center gap-10 py-10 md:grid-cols-2 md:py-16">
+          <p className="font-display text-4xl">Set up your round, get your mates together and see who comes out on top.</p>
           <figure
             className="glass min-w-0 rounded-3xl p-5 md:p-8"
             aria-label="Example pub golf leaderboard"
@@ -151,6 +131,7 @@ export default function HomePage() {
             <Link href="/play?mode=join" className="glass inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-3 font-bold">Join a round</Link>
           </div>
         </section>
+        </div>
       </main>
     </div>
   );
