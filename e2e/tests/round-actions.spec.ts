@@ -16,7 +16,7 @@ test('players can inspect every drink track, follow a mapped route and return to
   await expect(dialog.getByRole('link', { name: 'Add pub route' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Round menu' }).click();
-  await expect(dialog.getByRole('button', { name: 'Host mode' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /Events|Course|End Round/ })).toHaveCount(0);
   await expect(dialog.getByRole('heading', { name: 'Round rules' })).toBeVisible();
   await expect(dialog.getByText('Penalties')).toBeVisible();
   await expect(page).toHaveURL('/game');
@@ -61,14 +61,14 @@ test('the menu stays in place between rules, host mode and confirmations', async
   const menu = page.getByRole('dialog', { name: 'Round menu' });
   await expect(menu.getByText('Scoring', { exact: true })).toBeVisible();
   await expect(menu.getByRole('button', { name: /Invite players|Pub route/ })).toHaveCount(0);
-  await menu.getByRole('button', { name: 'Host mode' }).click();
+  await menu.getByRole('button', { name: 'Events' }).click();
   await menu.getByRole('button', { name: 'End Round' }).click();
   const confirm = page.getByRole('dialog', { name: 'End Round?' });
   await expect(confirm).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(confirm).toHaveCount(0);
   await expect(menu).toBeVisible();
-  await menu.getByRole('button', { name: 'Round rules' }).click();
+  await menu.getByRole('button', { name: 'Rules' }).click();
   await expect(menu.getByText('Scoring', { exact: true })).toBeVisible();
   await expect(page).toHaveURL('/game');
 });
@@ -126,4 +126,52 @@ test('reduced motion reveals the same saved wildcard without a second draw', asy
   await page.reload();
   await expect(page.locator('.deal-face strong')).toHaveText(outcome);
   await expect(page.getByRole('button', { name: 'Wildcard used' })).toBeDisabled();
+});
+
+test('narrow round menu stays vertical and preserves course edits across sections', async ({ authenticatedPage: page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/game');
+  await page.getByRole('button', { name: 'Round menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Round menu' });
+  const panel = menu.locator('.menu-section');
+  const tabs = menu.getByRole('group', { name: 'Round sections' });
+  await expect(tabs.getByRole('button')).toHaveCount(3);
+  const top = await tabs.evaluate(el => el.getBoundingClientRect().top);
+  const drink = menu.getByLabel('Hole 1 drink on Track A');
+
+  for (const section of ['Rules', 'Course', 'Events']) {
+    await tabs.getByRole('button', { name: section }).click();
+    await expect(panel).toHaveAccessibleName(section);
+    await expect.poll(() => panel.evaluate(el => el.scrollTop)).toBe(0);
+    if (section === 'Course') await drink.fill('Ginger ale');
+    if (section === 'Events') await expect(menu.getByText('Photo Op!')).toBeVisible();
+    expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+    await panel.evaluate(el => el.scrollTo(80, el.scrollHeight));
+    expect(await panel.evaluate(el => el.scrollLeft)).toBe(0);
+    expect(await tabs.evaluate(el => el.getBoundingClientRect().top)).toBe(top);
+    if (section === 'Rules') await expect(menu.getByText('Smirnoff Ice')).toBeInViewport();
+  }
+  await tabs.getByRole('button', { name: 'Course' }).click();
+  await expect(drink).toHaveValue('Ginger ale');
+  await menu.getByRole('button', { name: 'Close' }).click();
+  await expect(menu).toHaveCount(0);
+});
+
+test('host previews a round event and can cancel without activating it', async ({ authenticatedPage: page }) => {
+  await page.goto('/game');
+  await page.getByRole('button', { name: 'Round menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Round menu' });
+  await menu.getByRole('button', { name: 'Events' }).click();
+  const photo = menu.getByRole('button', { name: /Photo Op!/ });
+  await photo.click();
+  const confirm = page.getByRole('dialog', { name: /Activate "Photo Op!"/ });
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(photo).toBeEnabled();
+  await menu.getByRole('button', { name: 'Custom event' }).click();
+  await expect(page.getByLabel('Event name')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Event name')).toHaveCount(0);
+  await expect(menu).toBeVisible();
 });

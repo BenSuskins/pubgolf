@@ -42,8 +42,6 @@ test.describe('Create Game', () => {
     await expect(page.getByRole('switch', { name: 'Add route map' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Round menu' }).click();
-    await page.getByRole('button', { name: 'Host mode' }).click();
-    // Route setup lives on the panel's Course tab; Events is the landing tab.
     await page.getByRole('dialog').getByRole('button', { name: 'Course', exact: true }).click();
     await page.getByRole('link', { name: 'Set up →' }).click();
 

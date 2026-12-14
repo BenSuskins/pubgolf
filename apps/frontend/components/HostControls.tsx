@@ -24,10 +24,15 @@ type Props = {
   pubs: PubLocation[];
   onChange: (state: GameState) => void;
   onComplete: (state: GameState) => void;
-  embedded?: boolean;
+  embeddedTab?: HostTab;
+  courseOpened?: boolean;
+  loadingEvents?: boolean;
 };
 
-export function HostControls({ gameCode, events, activeEvent, course, pubs, onChange, onComplete, embedded }: Props) {
+export function HostControls({
+  gameCode, events, activeEvent, course, pubs, onChange, onComplete,
+  embeddedTab, courseOpened, loadingEvents,
+}: Props) {
   const { getPlayerId } = useLocalStorage();
   const [error, setError] = useState('');
   const [activatingEventId, setActivatingEventId] = useState<string | null>(null);
@@ -37,7 +42,8 @@ export function HostControls({ gameCode, events, activeEvent, course, pubs, onCh
   const [showEndGameModal, setShowEndGameModal] = useState(false);
   const [completing, setCompleting] = useState(false);
   // Events is what a host needs mid-round; course setup is a one-time job before it.
-  const [tab, setTab] = useState<HostTab>('events');
+  const [standaloneTab, setTab] = useState<HostTab>('events');
+  const tab = embeddedTab ?? standaloneTab;
   const handleActivateEvent = async (event: GameEvent) => {
     const playerId = getPlayerId();
     if (!playerId || !gameCode) return;
@@ -105,44 +111,50 @@ export function HostControls({ gameCode, events, activeEvent, course, pubs, onCh
     }
   };
 
+  const endRound = (
+    <button
+      onClick={() => setShowEndGameModal(true)}
+      className="px-3.5 py-2.5 surface-danger rounded-[10px] text-[var(--color-error)] font-bold text-[12.5px] shrink-0 hover:bg-[var(--color-danger-border)]/40 transition-colors"
+    >
+      End Round
+    </button>
+  );
+
   return (
     <>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-1.5 mb-1">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-5Z"
-                stroke="var(--color-accent)"
-                strokeWidth="1.8"
-              />
-            </svg>
-            <span className="eyebrow text-[var(--color-accent)]">Host Mode</span>
+      {!embeddedTab && <>
+        <header className="flex items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-1.5 mb-1">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-5Z"
+                  stroke="var(--color-accent)"
+                  strokeWidth="1.8"
+                />
+              </svg>
+              <span className="eyebrow text-[var(--color-accent)]">Host Mode</span>
+            </div>
+            <h1 className="font-display text-2xl text-[var(--color-text)]">
+              {gameCode.toUpperCase()}
+            </h1>
           </div>
-          {!embedded && <h1 className="font-display text-2xl text-[var(--color-text)]">
-            {gameCode.toUpperCase()}
-          </h1>}
-        </div>
-        <button
-          onClick={() => setShowEndGameModal(true)}
-          className="px-3.5 py-2.5 surface-danger rounded-[10px] text-[var(--color-error)] font-bold text-[12.5px] shrink-0 hover:bg-[var(--color-danger-border)]/40 transition-colors"
-        >
-          End Round
-        </button>
-      </header>
+          {endRound}
+        </header>
 
-      <div className="w-full md:max-w-md">
-        <SegmentedControl<HostTab>
-          size="sm"
-          ariaLabel="Host panel section"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'events', label: 'Events', badge: '1', controls: TAB_PANEL_ID },
-            { value: 'course', label: 'Course', badge: '2', controls: TAB_PANEL_ID },
-          ]}
-        />
-      </div>
+        <div className="w-full md:max-w-md">
+          <SegmentedControl<HostTab>
+            size="sm"
+            ariaLabel="Host panel section"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'events', label: 'Events', badge: '1', controls: TAB_PANEL_ID },
+              { value: 'course', label: 'Course', badge: '2', controls: TAB_PANEL_ID },
+            ]}
+          />
+        </div>
+      </>}
 
       {/* The active event is game-wide state, so it renders the same on both tabs. */}
       {activeEvent && (
@@ -173,19 +185,26 @@ export function HostControls({ gameCode, events, activeEvent, course, pubs, onCh
 
       {error && <ErrorMessage message={error} variant="inline" />}
 
-      <div id={TAB_PANEL_ID} className="flex min-h-0 flex-1 flex-col">
-        {tab === 'events' ? (
+      <div id={TAB_PANEL_ID} className={embeddedTab ? 'menu-tools' : 'flex min-h-0 flex-1 flex-col'}>
+        {tab === 'events' && (
           <HostEventsTab
+            compact={!!embeddedTab}
+            loading={loadingEvents}
             events={events}
             activeEvent={activeEvent}
             activatingEventId={activatingEventId}
             onActivate={setConfirmEvent}
             onOpenCustomEvent={() => setCustomEventSheetOpen(true)}
           />
-        ) : (
-          <HostCourseTab pubs={pubs} course={course} onSaveCourse={handleSaveCourse} />
+        )}
+        {/* Keep an opened editor mounted so changing sections preserves unsaved edits. */}
+        {(courseOpened || (!embeddedTab && tab === 'course')) && (
+          <div className="min-w-0" hidden={tab !== 'course'}>
+            <HostCourseTab pubs={pubs} course={course} onSaveCourse={handleSaveCourse} />
+          </div>
         )}
       </div>
+      {embeddedTab && <div className="menu-end">{endRound}</div>}
 
       <AnimatePresence>
         {customEventSheetOpen && (

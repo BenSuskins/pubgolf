@@ -5,6 +5,8 @@ import { EventCard } from './EventCard';
 import { EmptyState } from './ui/EmptyState';
 
 interface HostEventsTabProps {
+  compact?: boolean;
+  loading?: boolean;
   events: GameEvent[];
   activeEvent: ActiveEvent | null;
   activatingEventId: string | null;
@@ -17,6 +19,8 @@ interface HostEventsTabProps {
  * event without navigating past course setup.
  */
 export function HostEventsTab({
+  compact,
+  loading,
   events,
   activeEvent,
   activatingEventId,
@@ -26,6 +30,25 @@ export function HostEventsTab({
   // The backend rejects a second activation rather than replacing the live event, so
   // the host has to end the current one first.
   const eventLive = activeEvent !== null;
+
+  if (compact) return (
+    <section className="event-picker">
+      <div>
+        <h3 className="eyebrow">Round events</h3>
+        <button type="button" disabled={eventLive} onClick={onOpenCustomEvent}>+ Custom event</button>
+      </div>
+      <p>{eventLive ? 'End the current event to start another.' : 'Choose an event to announce to everyone.'}</p>
+      {loading && <p role="status">Loading events…</p>}
+      <ul>
+        {events.map(event => <li key={event.id}>
+          <button type="button" disabled={eventLive || !!activatingEventId} onClick={() => onActivate(event)}>
+            <span><strong>{event.title}</strong>{event.description}</span>
+            {activeEvent?.id === event.id ? <b>Live</b> : <span aria-hidden="true">›</span>}
+          </button>
+        </li>)}
+      </ul>
+    </section>
+  );
 
   return (
     <div className="flex flex-col gap-[18px]">

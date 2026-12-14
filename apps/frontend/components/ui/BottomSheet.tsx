@@ -17,13 +17,14 @@ export interface BottomSheetProps {
   initialFocusRef?: RefObject<HTMLElement | null>;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  headerAction?: React.ReactNode;
 }
 
 type Pull = { id: number; start: number; y: number; time: number; speed: number };
 
 /** Mount inside AnimatePresence so dismissals can finish animating. */
 export function BottomSheet({
-  title, description, onClose, locked = false, initialFocusRef, children, footer,
+  title, description, onClose, locked = false, initialFocusRef, children, footer, headerAction,
 }: BottomSheetProps) {
   const nested = useContext(InsideSheet);
   const titleId = useId();
@@ -70,6 +71,7 @@ export function BottomSheet({
     }
   }
 
+  const heading = <h2 id={titleId} className="round-title">{title}</h2>;
   const dialog = (
     <motion.div
       className="sheet-backdrop"
@@ -98,7 +100,10 @@ export function BottomSheet({
           onPointerCancel={release}
           onLostPointerCapture={release}
         />
-        <h2 id={titleId} className="round-title">{title}</h2>
+        {headerAction ? <div className="flex items-center justify-between gap-2">
+          {heading}
+          {headerAction}
+        </div> : heading}
         {description && (
           <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-outline)]">
             {description}
