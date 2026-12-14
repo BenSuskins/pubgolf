@@ -1,4 +1,4 @@
-import { test, expect, storeSession } from '../fixtures/test-fixtures';
+import { test, expect, saveTestRoute, storeSession } from '../fixtures/test-fixtures';
 
 test('players can inspect every drink track, follow a mapped route and return to scoring', async ({
   page, createGameViaApi, joinGameViaApi,
@@ -21,12 +21,7 @@ test('players can inspect every drink track, follow a mapped route and return to
   await expect(dialog.getByText('Penalties')).toBeVisible();
   await expect(page).toHaveURL('/game');
 
-  await page.route('**/api/v1/games/*/route', route => route.fulfill({ json: {
-    pubs: Array.from({ length: 9 }, (_, index) => ({
-      hole: index + 1, name: 'Pub ' + (index + 1), latitude: 51.51 + index * 0.001, longitude: -0.09,
-    })),
-    route: null,
-  } }));
+  await saveTestRoute(host);
   await page.reload();
   await page.getByRole('button', { name: 'Pub route' }).click();
   await expect(dialog.getByText('Pub 9')).toBeVisible();

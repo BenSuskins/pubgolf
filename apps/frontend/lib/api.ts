@@ -125,8 +125,12 @@ export interface ActiveEventStateResponse {
   activeEvent: ActiveEvent | null;
 }
 
-export async function getAvailableEvents(gameCode: string): Promise<EventsResponse> {
-  return request(gamePath(gameCode, '/events'));
+export async function getAvailableEvents(gameCode: string, options: PublicConfigOptions = {}): Promise<EventsResponse> {
+  return request(gamePath(gameCode, '/events'), options);
+}
+
+export function getServerAvailableEvents(gameCode: string) {
+  return getAvailableEvents(gameCode, serverConfigOptions());
 }
 
 export async function getActiveEvent(gameCode: string): Promise<ActiveEventStateResponse> {
@@ -179,8 +183,12 @@ export async function setPubs(
   return request(gamePath(gameCode, '/pubs'), { method: 'PUT', body: { pubs }, playerId });
 }
 
-export async function getRoute(gameCode: string): Promise<RouteData> {
-  return request(gamePath(gameCode, '/route'));
+export async function getRoute(gameCode: string, options: PublicConfigOptions = {}): Promise<RouteData> {
+  return request(gamePath(gameCode, '/route'), options);
+}
+
+export function getServerRoute(gameCode: string) {
+  return getRoute(gameCode, serverConfigOptions());
 }
 
 // Replaces the game's whole course. Returns the updated state, which is also

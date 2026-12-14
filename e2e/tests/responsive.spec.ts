@@ -1,5 +1,5 @@
 import { mkdir } from 'node:fs/promises';
-import { test, expect, storeSession } from '../fixtures/test-fixtures';
+import { test, expect, saveTestRoute, storeSession } from '../fixtures/test-fixtures';
 
 for (const width of [375, 768, 1024, 1440]) {
   test(`public and game layouts fit a ${width}px viewport`, async ({ page, createGameViaApi }) => {
@@ -60,20 +60,7 @@ for (const width of [375, 768, 1024, 1440]) {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 
-    // A fixed HTTP response keeps the map layout check independent of routing providers.
-    await page.route('**/api/v1/games/*/route', async (route) => {
-      await route.fulfill({
-        json: {
-          pubs: Array.from({ length: 9 }, (_, index) => ({
-            hole: index + 1,
-            name: `Example pub ${index + 1}`,
-            latitude: 51.51 + index * 0.001,
-            longitude: -0.09 + index * 0.001,
-          })),
-          route: null,
-        },
-      });
-    });
+    await saveTestRoute(session);
     const workerResponse = page.waitForResponse(
       (response) =>
         response.url().includes('maplibre-gl-worker') &&

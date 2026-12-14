@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getServerGameState, ApiError } from './api';
+import { getServerGameState, getServerRoute, ApiError } from './api';
 
 export async function getServerGameSession() {
   const store = await cookies();
@@ -16,4 +16,14 @@ export async function getServerGameSession() {
     if (error instanceof ApiError && error.status === 404) redirect('/play');
     throw error;
   }
+}
+
+export async function getSessionWithRoute() {
+  const code = (await cookies()).get('gameCode')?.value;
+  if (!code) redirect('/play');
+  const [session, route] = await Promise.all([
+    getServerGameSession(),
+    getServerRoute(code).catch(() => null),
+  ]);
+  return { ...session, route };
 }
