@@ -5,7 +5,6 @@ import Link from 'next/link';
 import QRCode from 'react-qr-code';
 import { useGameStream } from '@/hooks/useGameStream';
 import type { GameState } from '@/lib/types';
-import { GolfBallLogo } from '@/components/GolfBallLogo';
 
 const subscribe = () => () => {};
 
@@ -37,7 +36,6 @@ export function RoundInvite({ initialGame }: { initialGame: GameState }) {
   return (
     <main className="club-page">
       <div className="club-entry text-center">
-        <p className="eyebrow flex items-center justify-center gap-2"><GolfBallLogo size={22} /> Pub Golf</p>
         <h1 className="font-display text-4xl">Your round is ready</h1>
         {game.status === 'ACTIVE' && <>
           <div className="club-pass">
