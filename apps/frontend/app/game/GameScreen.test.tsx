@@ -115,3 +115,49 @@ test('a failed post-save refresh blocks stale edits until live standings recover
   expect(screen.getByRole('dialog', { name: /Hole 3/ })).toBeVisible();
   expect(submitScore).toHaveBeenCalledTimes(1);
 });
+
+test('retries a delayed leaderboard in place without writing the score again', async () => {
+  const game = await openLeaderboard();
+  getGameState.mockResolvedValueOnce(game);
+  await clickButton(/log your sips/i);
+  await clickButton(/log it/i);
+
+  const retry = Promise.withResolvers<GameState>();
+  getGameState.mockReturnValueOnce(retry.promise);
+  await clickButton(/^retry leaderboard$/i);
+  await clickButton(/^retry leaderboard$/i);
+  expect(screen.getByText(/Refreshing the leaderboard/)).toBeVisible();
+  expect(screen.getByText('Alice')).toBeVisible();
+  expect(getGameState).toHaveBeenCalledTimes(2);
+  await act(async () => { retry.reject(new Error('offline')); });
+  expect(screen.getByText(/Score saved/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /log your sips/i })).toBeNull();
+
+  getGameState.mockResolvedValueOnce({
+    ...game, players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }],
+  });
+  await clickButton(/^retry leaderboard$/i);
+  await clickButton(/log your sips/i);
+  expect(screen.getByRole('dialog', { name: /Hole 3/ })).toBeVisible();
+  expect(submitScore).toHaveBeenCalledTimes(1);
+});
+
+test('a live score confirmation wins over a stale retry; unrelated updates do not unlock scoring', async () => {
+  const game = await openLeaderboard();
+  await clickButton(/log your sips/i);
+  await clickButton(/log it/i);
+  await act(async () => { publish({ ...game, players: [{ ...game.players[0], rank: 2 }] }); });
+  expect(screen.queryByRole('button', { name: /log your sips/i })).toBeNull();
+
+  const retry = Promise.withResolvers<GameState>();
+  getGameState.mockReturnValueOnce(retry.promise);
+  await clickButton(/^retry leaderboard$/i);
+  await act(async () => {
+    publish({ ...game, players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }] });
+    retry.resolve(game);
+  });
+  expect(screen.queryByRole('button', { name: /retry leaderboard/i })).toBeNull();
+  await clickButton(/log your sips/i);
+  expect(screen.getByRole('dialog', { name: /Hole 3/ })).toBeVisible();
+  expect(submitScore).toHaveBeenCalledTimes(1);
+});
