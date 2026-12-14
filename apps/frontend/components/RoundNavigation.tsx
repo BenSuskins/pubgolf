@@ -87,8 +87,8 @@ function CourseSheet({ game, pubs, player, onClose }: Pick<Props, 'game' | 'pubs
 
 export function RoundNavigation({ game, player, pubs, onScore, penalties, onChange, children }: Props) {
   const [sheet, show] = useState<'invite' | 'menu' | 'course' | 'wildcard' | null>(null);
-  const [savedSpin, setSavedSpin] = useState<Randomise>();
-  const wildcard = player?.randomise ?? savedSpin;
+  const [savedDraw, setSavedDraw] = useState<Randomise>();
+  const wildcard = player?.randomise ?? savedDraw;
   const close = () => show(null);
   const active = game.status !== 'COMPLETED';
   const current = player?.currentHole ?? game.players[0]?.currentHole ?? 1;
@@ -121,7 +121,7 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, onChan
     {children}
     <nav aria-label="Round actions" className="score-dock">
       <button onClick={() => show('course')}><FoldMap />{courseLabel}</button>
-      {active && player && !game.wildcardsDisabled && <button onClick={() => show('wildcard')}><Spinner />{wildcard ? labels.result : labels.wildcard}</button>}
+      {active && player && !game.wildcardsDisabled && <button onClick={() => show('wildcard')}><Cards />{wildcard ? labels.result : labels.wildcard}</button>}
       {onScore && <button className="btn-gradient" onClick={onScore}>{labels.score}</button>}
     </nav>
     <AnimatePresence mode="wait">
@@ -129,11 +129,19 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, onChan
       {sheet === 'menu' && <RoundMenu key="menu" game={game} pubs={pubs} host={!!host}
         penalties={penalties} onChange={onChange} onClose={close} />}
       {sheet === 'course' && <CourseSheet key="course" game={game} pubs={pubs} player={player} onClose={close} />}
-      {sheet === 'wildcard' && active && player && <WildcardSheet key="wildcard" gameCode={game.gameCode} player={player} previous={wildcard} onSpin={setSavedSpin} onClose={close} />}
+      {sheet === 'wildcard' && active && player && <WildcardSheet key="wildcard" gameCode={game.gameCode} player={player} previous={wildcard} onDraw={setSavedDraw} onClose={close} />}
     </AnimatePresence>
   </>;
 }
 function FoldMap(){return <svg viewBox="0 0 36 30" width="31" height="26" aria-hidden="true">
 <path fill="#8ebca2" d="M1 7l11-4v22L1 29z"/><path fill="#57886f" d="M12 3l12 4v22l-12-4z"/><path fill="#afd0ad" d="M24 7l11-4v22l-11 4z"/>
 <path d="M5 22q3-8 10-4t12-3" fill="none" stroke="#14291f" strokeWidth="1.9" strokeDasharray="3 2"/><path fill="#ffcf71" stroke="#13231a" strokeWidth="1.4" d="M26 17s-7-6-7-10a7 7 0 1 1 14 0c0 4-7 10-7 10Z"/><circle cx="26" cy="7" r="2.4" fill="#17291b"/></svg>}
-function Spinner(){return <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#345f47" stroke="#ffd07c" strokeWidth="2"/>{[0,90,180,270].map(a=><path key={a} transform={'rotate('+a+' 16 17)'} fill="#deb161" d="M16 17V5a12 12 0 0 1 8.5 3.5Z"/>)}<circle fill="#13231a" stroke="#ffda91" strokeWidth="1.6" cx="16" cy="17" r="3.6"/><path d="M11 1h10l-5 9z" stroke="#152719" fill="#fff1c9"/></svg>}
+function Cards() {
+  return <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+    <rect x="5" y="5" width="17" height="22" rx="3" transform="rotate(-16 14 16)" fill="#629572" stroke="#afdab3" />
+    <g transform="rotate(12 20 16)">
+      <rect x="11" y="4" width="17" height="24" rx="3" fill="#fae9bb" stroke="#1a2b21" />
+      <path fill="#22543b" d="M19.5 8Q20 15 26 16Q20 17 19.5 24Q19 17 13 16Q19 15 19.5 8"/>
+    </g>
+  </svg>;
+}

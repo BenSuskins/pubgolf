@@ -1,8 +1,9 @@
-import Link from 'next/link';
 import { MarketingHeader } from '@/components/MarketingHeader';
 import { RoutesTable } from '@/components/RoutesTable';
-import { Card } from '@/components/ui/Card';
-import { RulesList, PenaltiesList } from '@/components/RulesDetails';
+import { PlayLinks } from '@/components/PlayLinks';
+import { PracticeHole } from '@/components/PracticeHole';
+import { PenaltiesList } from '@/components/RulesDetails';
+import { drinkTrackRule } from '@/lib/constants';
 import { BackButton } from './BackButton';
 import { getServerPenaltyOptions, getServerRoutes } from '@/lib/api';
 
@@ -11,48 +12,50 @@ export default async function HowToPlayPage() {
     getServerRoutes().catch(() => null),
     getServerPenaltyOptions().catch(() => null),
   ]);
+  const holes = course?.holes ?? [];
   return (
     <>
       <MarketingHeader />
-      <main className="page-container py-6 md:py-10">
-        <div className="rules-grid grid gap-6">
-          <div className="lg:col-span-2"><BackButton fromGame={false} /></div>
-          <div className="lg:col-span-2">
-            <h1 className="font-display mb-3 text-4xl">How to Play Pub Golf</h1>
-            <p className="max-w-2xl text-base leading-relaxed text-[var(--color-text-secondary)]">
-              Pub golf turns a pub crawl into a round of golf. Each hole has a drink and a target
-              number of sips called par. Record your score at each hole; the lowest total wins.
-            </p>
-          </div>
-          <Card as="section" padding="lg" rounded="lg" className="min-w-0">
-            <h2 className="text-[var(--color-text)] font-bold text-[15px] mb-3.5">How It Works</h2>
-            <RulesList holes={course?.holes ?? []} />
-            <h3 className="text-[var(--color-error)] font-bold text-sm mb-2.5">Penalties</h3>
-            <PenaltiesList penalties={penalties?.penalties ?? []} />
-          </Card>
-          <Card as="section" padding="lg" rounded="lg" className="min-w-0">
-            <h2 className="text-[var(--color-text)] font-bold text-[15px] mb-3">The Course</h2>
-            {course?.holes?.length ? <RoutesTable holes={course.holes} /> : null}
-          </Card>
-          <section className="lg:col-span-2 glass rounded-2xl p-6">
-            <h2 className="font-display text-2xl">Scoring example</h2>
-            <p className="mt-2 text-[var(--color-text-secondary)]">
-              If a hole has a par of 3 and you finish in 2 sips, your score is 2: one under par.
-              Four sips would be one over par. A score of zero is recorded as a played hole.
-              A penalty records a score for the hole in place of your sip count.
-            </p>
-          </section>
-          <section className="lg:col-span-2 glass rounded-2xl p-6">
-            <h2 className="font-display text-2xl">How many pubs do you need?</h2>
-            <p className="mt-2 max-w-3xl text-[var(--color-text-secondary)]">
-              Pub golf can be played in many ways. This app tracks nine holes, whether your group
-              visits nine pubs or plays several holes at the same venue. The host chooses the course.
-            </p>
-            <Link href="/play?mode=host" className="btn-gradient mt-5 inline-flex min-h-12 items-center rounded-xl px-6 py-3">
-              Host a round →
-            </Link>
-          </section>
+      <main className="field-guide">
+        <div className="guide-hero">
+          <BackButton fromGame={false} />
+          <h1>How to Play<br />Pub Golf</h1>
         </div>
+        <section className="guide-split">
+          <div>
+            <p className="eyebrow">Scoring example</p>
+            <h2>Count your sips</h2>
+            <p>Each hole has a drink and a target number of sips called par. The lowest total after nine holes wins.</p>
+            <p>Two sips on a par 3 puts you one under. Three is even par (E). Four puts you one over. A zero still counts as a played hole.</p>
+            <p>Try the + and − buttons to see where you’d finish.</p>
+          </div>
+          <PracticeHole />
+        </section>
+        <section className="guide-split course-guide">
+          <div>
+            <p className="eyebrow">Nine holes</p>
+            <h2>The Course</h2>
+            <p>{drinkTrackRule(holes[0] ? Object.keys(holes[0].drinks) : [])}</p>
+            <p>Your host can change the drinks and pars. Check Course in your round for the final list.</p>
+            <h3>How many pubs do you need?</h3>
+            <p>You can play several holes at one venue. A pub route is optional, and alcohol-free drinks work too.</p>
+          </div>
+          {holes.length > 0 && <div className="guide-table"><RoutesTable holes={holes} /></div>}
+        </section>
+        <section className="guide-split">
+          <div>
+            <p className="eyebrow">Optional rules</p>
+            <h2>Penalties</h2>
+            <p>If your host enables penalties, choose one when logging your sips. Its score replaces your sip count for that hole.</p>
+            <PenaltiesList penalties={penalties?.penalties ?? []} />
+          </div>
+          <div className="guide-wild">
+            <p className="eyebrow">One card per player</p>
+            <h2>Wildcards</h2>
+            <p>If wildcards are on, draw once per round. The card applies to your first unplayed hole. Open My wildcard to check it again.</p>
+          </div>
+        </section>
+        <PlayLinks />
       </main>
     </>
   );

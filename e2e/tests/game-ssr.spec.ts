@@ -14,7 +14,7 @@ test('renders the leaderboard and wildcard without browser JavaScript', async ({
     await expect(page.getByText('Server Player')).toBeVisible();
     await page.goto('/randomise');
     await expect(page.getByRole('heading', { name: 'Wildcard' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Spin the wheel' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Draw for hole 1' })).toBeVisible();
   } finally {
     await context.close();
   }
@@ -26,7 +26,7 @@ test('hydrates the server-rendered wildcard without mismatched markup', async ({
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.goto('/randomise');
-  await expect(page.getByRole('button', { name: 'Spin the wheel' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Draw for hole 1' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(errors.filter((message) => /hydrat/i.test(message))).toEqual([]);
 });

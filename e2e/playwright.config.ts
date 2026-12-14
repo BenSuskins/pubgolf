@@ -48,7 +48,12 @@ export default defineConfig({
     },
     {
       command: 'cd ../apps/frontend && bun run dev',
-      env: { ...process.env, PORT: portFor(FRONTEND_URL), NEXT_PUBLIC_API_URL: BACKEND_URL },
+      env: {
+        ...process.env,
+        PORT: portFor(FRONTEND_URL),
+        NEXT_PUBLIC_API_URL: BACKEND_URL,
+        PUBGOLF_E2E: '1',
+      },
       url: FRONTEND_URL,
       timeout: 60000,
       reuseExistingServer: !process.env.CI,

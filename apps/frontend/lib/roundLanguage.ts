@@ -7,7 +7,7 @@ export const roundLabels = {
   menu: 'Round menu',
   route: 'Pub route',
   course: 'Course',
-  wildcard: 'Spin wildcard',
+  wildcard: 'Draw wildcard',
   result: 'My wildcard',
   score: 'Log your sips',
 };

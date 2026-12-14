@@ -11,7 +11,7 @@ import { ErrorMessage } from './ui/ErrorMessage';
 const settings = [
   ['singleTrack', 'Drink track B', 'Offer a second drink choice at each hole.'],
   ['penaltiesDisabled', 'Penalties', 'Allow Skip and Chunder instead of a sip count.'],
-  ['wildcardsDisabled', 'Wildcards', 'Give each player one spin per round.'],
+  ['wildcardsDisabled', 'Wildcards', 'Give each player one card per round.'],
 ] as const;
 
 export function CreateGameForm() {

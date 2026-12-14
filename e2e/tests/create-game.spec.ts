@@ -95,6 +95,7 @@ test('invite shows live arrivals and round settings survive joining', async ({ p
   await page.getByRole('button', { name: 'Log your sips' }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByText('Tequila')).toBeVisible();
+  await expect(sheet.locator('.track-badge')).toHaveCount(0);
   await expect(sheet.getByText('Sambuca')).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: /Skip|Chunder/ })).toHaveCount(0);
   await page.goto('/randomise');

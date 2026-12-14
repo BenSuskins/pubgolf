@@ -305,7 +305,7 @@ describe('public guide', () => {
     expect(html).toContain('Skip a drink');
     expect(html).toContain('Example drink');
     expect(html).toContain('Track A');
-    expect(html).toContain('Finish your drink in as few sips as possible. Your score = your sips.');
+    expect(html).toContain('The lowest total after nine holes wins.');
     expect(html).toContain('Pick Track A or Track B at the start. No switching mid-round.');
     expect(html).toContain('surface-danger');
   });

@@ -20,4 +20,7 @@ const nextConfig: NextConfig = {
   },
 };
 
+// The dev badge covers the Course button at narrow Playwright viewports.
+if (process.env.PUBGOLF_E2E === '1') nextConfig.devIndicators = false;
+
 export default nextConfig;
