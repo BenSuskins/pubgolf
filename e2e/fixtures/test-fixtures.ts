@@ -145,3 +145,15 @@ export const test = base.extend<TestFixtures>({
 });
 
 export { expect } from '@playwright/test';
+
+export async function saveTestRoute({ gameCode, playerId }: GameSession) {
+  const pubs = Array.from({ length: 9 }, (_, index) => ({
+    name: 'Pub ' + (index + 1), latitude: 51.51 + index * 0.001, longitude: -0.09,
+  }));
+  const response = await fetch(`${API_URL}/api/v1/games/${gameCode}/pubs`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'PubGolf-Player-Id': playerId },
+    body: JSON.stringify({ pubs }),
+  });
+  if (!response.ok) throw new Error(`Failed to set pubs: ${response.status}`);
+}

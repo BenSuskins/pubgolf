@@ -1,7 +1,7 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import HostPanelPage from './page';
+import HostPanelPage from './HostPanel';
 import type { ActiveEvent, GameState } from '@/lib/types';
 
 const HOST_PLAYER_ID = 'host-1';
@@ -77,7 +77,7 @@ mock.module('next/navigation', () => ({
 }));
 
 async function renderPanel() {
-  render(<HostPanelPage />);
+  render(<HostPanelPage initialGame={gameState()} events={(await mockGetAvailableEvents()).events} pubs={(await mockGetRoute()).pubs} />);
   await waitFor(() => {
     expect(screen.getByRole('heading', { name: 'PAR780' })).toBeInTheDocument();
   });

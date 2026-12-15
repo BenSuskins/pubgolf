@@ -64,22 +64,30 @@ function RoutesTableSkeleton() {
   );
 }
 
-export function RulesContent({ fromGame = false }: { fromGame?: boolean }) {
-  const [rules, setRules] = useState<{ penaltiesDisabled?: boolean; wildcardsDisabled?: boolean }>({});
-  const [penalties, setPenalties] = useState<PenaltyOption[]>([]);
-  const [holes, setHoles] = useState<RouteHole[]>([]);
-  const [isPenaltiesLoading, setIsPenaltiesLoading] = useState(true);
-  const [isRoutesLoading, setIsRoutesLoading] = useState(true);
+type Props = {
+  fromGame?: boolean;
+  initialRules?: { penaltiesDisabled?: boolean; wildcardsDisabled?: boolean };
+  initialCourse?: RouteHole[];
+  initialPenalties?: PenaltyOption[];
+};
+
+export function RulesContent({ fromGame = false, initialRules, initialCourse, initialPenalties }: Props) {
+  const [rules, setRules] = useState<{ penaltiesDisabled?: boolean; wildcardsDisabled?: boolean }>(initialRules ?? {});
+  const [penalties, setPenalties] = useState<PenaltyOption[]>(initialPenalties ?? []);
+  const [holes, setHoles] = useState<RouteHole[]>(initialCourse ?? []);
+  const [isPenaltiesLoading, setIsPenaltiesLoading] = useState(!initialPenalties);
+  const [isRoutesLoading, setIsRoutesLoading] = useState(!initialCourse);
   const [penaltiesError, setPenaltiesError] = useState(false);
   const [routesError, setRoutesError] = useState(false);
   const { getGameCode } = useLocalStorage();
 
   useEffect(() => {
-    getPenaltyOptions()
+    if (!initialPenalties) getPenaltyOptions()
       .then((response) => setPenalties(response.penalties))
       .catch(() => setPenaltiesError(true))
       .finally(() => setIsPenaltiesLoading(false));
 
+    if (initialCourse) return;
     const gameCode = fromGame ? getGameCode() : null;
     const course = gameCode
       ? getGameState(gameCode).then((state) => { setRules(state); return state.holes; })
@@ -89,7 +97,7 @@ export function RulesContent({ fromGame = false }: { fromGame?: boolean }) {
       .then(setHoles)
       .catch(() => setRoutesError(true))
       .finally(() => setIsRoutesLoading(false));
-  }, [getGameCode, fromGame]);
+  }, [getGameCode, fromGame, initialCourse, initialPenalties]);
 
   return (
     <main className="page-container py-6 md:py-10">

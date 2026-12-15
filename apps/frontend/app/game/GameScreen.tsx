@@ -15,14 +15,14 @@ import { EventNotificationOverlay } from '@/components/EventNotificationOverlay'
 import { EventBanner } from '@/components/EventBanner';
 import { Player, GameState, PenaltyType, PubLocation } from '@/lib/types';
 
-export default function GameScreen({ initialGame, playerId, penalties: serverPenalties }: { penalties?: PenaltyOption[]; initialGame: GameState; playerId: string }) {
+export default function GameScreen({ initialGame, playerId, initialPubs, penalties: serverPenalties }: { initialPubs?: PubLocation[]; penalties?: PenaltyOption[]; initialGame: GameState; playerId: string }) {
   const [game, setGame] = useState(initialGame);
   const [recoveredPenalties, setRecoveredPenalties] = useState<PenaltyOption[]>([]);
   const [retryingScore, setRetryingScore] = useState(false);
   const [refreshError, setRefreshError] = useState<'wake' | 'save' | null>(null);
   const [showCelebration, setShowCelebration] = useState(initialGame.status === 'COMPLETED');
   const [showEventNotification, setShowEventNotification] = useState(false);
-  const [pubs, setPubs] = useState<PubLocation[]>([]);
+  const [pubs, setPubs] = useState<PubLocation[]>(initialPubs ?? []);
   const [selected, setSelected] = useState<number | null>(null);
   const previousEventIdRef = useRef<string | null>(null);
   const latestGame = useRef(initialGame);
@@ -120,7 +120,7 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
   }, [gameCode, playerId, getGameCode, getPlayerId, handleGameStateUpdate, isCompleted, selected]);
 
   useEffect(() => {
-    if (!gameCode) return;
+    if (initialPubs) return;
 
     const checkPubRoute = async () => {
       try {
@@ -132,7 +132,7 @@ export default function GameScreen({ initialGame, playerId, penalties: serverPen
     };
 
     checkPubRoute();
-  }, [gameCode]);
+  }, [gameCode, initialPubs]);
 
   const handleEventNotificationDismiss = useCallback(() => {
     setShowEventNotification(false);

@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures/test-fixtures';
+import { test, expect, saveTestRoute } from '../fixtures/test-fixtures';
 
 test('renders the leaderboard and wildcard without browser JavaScript', async ({ browser, baseURL, createGameViaApi }) => {
   const session = await createGameViaApi('Server Player');
@@ -55,4 +55,32 @@ test('hydrates the leaderboard directly from the server and live stream', async 
   expect((await stream).ok()).toBe(true);
   await expect(page.getByText('TestPlayer', { exact: true }).first()).toBeVisible();
   expect(reads).toEqual([]);
+});
+
+test('entry forms, host tools, rules and mapped pubs render before hydration', async ({ browser, baseURL, createGameViaApi }) => {
+  const host = await createGameViaApi('Round Host');
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('/play?mode=host');
+    await expect(page.getByRole('heading', { name: 'Host a round' })).toBeVisible();
+    await page.goto('/play?gameCode=birdie123');
+    await expect(page.locator('input[value="BIRDIE123"]')).toBeVisible();
+    await context.addCookies(['gameCode', 'playerId'].map(name => ({
+      name, value: name === 'gameCode' ? host.gameCode : host.playerId, url: baseURL!,
+    })));
+    await saveTestRoute(host);
+    await page.goto('/game');
+    await expect(page.getByText('Pub 1', { exact: true })).toBeVisible();
+    await page.goto('/game/route');
+    await expect(page.getByText('Pub 9', { exact: true })).toBeVisible();
+    await page.goto('/game/map');
+    await expect(page.getByText('Pub 9', { exact: true })).toBeVisible();
+    await page.goto('/game/rules');
+    await expect(page.getByText('Tequila', { exact: true })).toBeVisible();
+    await page.goto(`/game/${host.gameCode}/host`);
+    await expect(page.getByText('Photo Op!', { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
