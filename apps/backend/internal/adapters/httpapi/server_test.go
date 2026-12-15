@@ -66,7 +66,7 @@ func normalise(value any, variables map[string]string) any {
 		return value
 	case map[string]any:
 		for key, item := range value {
-			if isStandingField(key) {
+			if isAdditiveField(key) {
 				delete(value, key)
 				continue
 			}
@@ -88,9 +88,9 @@ func normalise(value any, variables map[string]string) any {
 }
 
 // Captured Kotlin responses predate these additive fields.
-func isStandingField(key string) bool {
+func isAdditiveField(key string) bool {
 	switch key {
-	case "currentHole", "rank", "holesPlayed":
+	case "capabilities", "currentHole", "rank", "holesPlayed":
 		return true
 	default:
 		return false
@@ -132,6 +132,10 @@ func TestStreamSendsInitialAndCommittedSnapshotsAndRecoversOnReconnect(t *testin
 	}
 	changed := readSnapshot(t, reader)
 	players := changed["players"].([]any)
+	actions := players[0].(map[string]any)["capabilities"].(map[string]any)
+	if actions["canEndRound"] != true || actions["canSubmitScore"] != true {
+		t.Fatal(actions)
+	}
 	if players[0].(map[string]any)["totalScore"] != float64(3) {
 		t.Fatal(changed)
 	}

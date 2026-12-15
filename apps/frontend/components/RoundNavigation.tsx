@@ -1,3 +1,4 @@
+import { capabilities } from '@/lib/capabilities';
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
@@ -25,7 +26,7 @@ function CourseSheet({ game, pubs, player, onClose }: Pick<Props, 'game' | 'pubs
   const start = useRef<HTMLDivElement>(null);
   const mapped = pubs.length > 0;
   const active = game.status === 'ACTIVE';
-  const host = active && player?.id === game.hostPlayerId;
+  const host = capabilities(game, player?.id).canEditCourse;
   const stops = game.holes.map(hole => ({
     hole,
     pub: pubs.find(p => p.hole === hole.hole)?.name,
@@ -95,11 +96,11 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, onChan
   const hole = game.holes.find(h => h.hole === current);
   const pub = pubs.find(p => p.hole === current);
   const courseLabel = pubs.length ? labels.route : labels.course;
-  const host = player && player.id === game.hostPlayerId;
+  const actions = capabilities(game, player?.id);
   return <>
     <header className="round-bar">
       <div className="font-display flex items-center gap-1.5"><GolfBallLogo size={23} />PUB GOLF</div>
-      {active && <button onClick={() => show('invite')}>
+      {actions.canInvitePlayers && <button onClick={() => show('invite')}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 6v8m-4-4h8"/>
         </svg>{labels.invite}
@@ -121,12 +122,12 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, onChan
     {children}
     <nav aria-label="Round actions" className="score-dock">
       <button onClick={() => show('course')}><FoldMap />{courseLabel}</button>
-      {active && player && !game.wildcardsDisabled && <button onClick={() => show('wildcard')}><Cards />{wildcard ? labels.result : labels.wildcard}</button>}
+      {active && player && (wildcard || actions.canDrawWildcard) && <button onClick={() => show('wildcard')}><Cards />{wildcard ? labels.result : labels.wildcard}</button>}
       {onScore && <button className="btn-gradient" onClick={onScore}>{labels.score}</button>}
     </nav>
     <AnimatePresence mode="wait">
-      {sheet === 'invite' && active && <ShareModal key="invite" gameCode={game.gameCode} onClose={close} />}
-      {sheet === 'menu' && <RoundMenu key="menu" game={game} pubs={pubs} host={!!host}
+      {sheet === 'invite' && actions.canInvitePlayers && <ShareModal key="invite" gameCode={game.gameCode} onClose={close} />}
+      {sheet === 'menu' && <RoundMenu key="menu" game={game} pubs={pubs} actions={actions}
         penalties={penalties} onChange={onChange} onClose={close} />}
       {sheet === 'course' && <CourseSheet key="course" game={game} pubs={pubs} player={player} onClose={close} />}
       {sheet === 'wildcard' && active && player && <WildcardSheet key="wildcard" gameCode={game.gameCode} player={player} previous={wildcard} onDraw={setSavedDraw} onClose={close} />}

@@ -16,17 +16,27 @@ type penaltyResponse struct {
 	Type   string `json:"type"   required:"true"`
 	Points int    `json:"points" required:"true"`
 }
+type capabilitiesResponse struct {
+	CanSubmitScore   bool `json:"canSubmitScore"   required:"true"`
+	CanDrawWildcard  bool `json:"canDrawWildcard"  required:"true"`
+	CanInvitePlayers bool `json:"canInvitePlayers" required:"true"`
+	CanEditCourse    bool `json:"canEditCourse"    required:"true"`
+	CanTriggerEvent  bool `json:"canTriggerEvent"  required:"true"`
+	CanEndRound      bool `json:"canEndRound"      required:"true"`
+}
+
 type playerResponse struct {
-	ID          string             `json:"id"          required:"true"`
-	Name        string             `json:"name"        required:"true"`
-	Rank        int                `json:"rank"        required:"true" minimum:"1"`
-	HolesPlayed int                `json:"holesPlayed" required:"true" minimum:"0" maximum:"9"`
-	CurrentHole int                `json:"currentHole" required:"true" minimum:"1" maximum:"9"`
-	Scores      []*int             `json:"scores"      required:"true"`
-	TotalScore  int                `json:"totalScore"  required:"true"`
-	ParRelative int                `json:"parRelative" required:"true"`
-	Randomise   *randomiseResponse `json:"randomise"`
-	Penalties   []penaltyResponse  `json:"penalties"   required:"true"`
+	Capabilities capabilitiesResponse `json:"capabilities" required:"true"`
+	ID           string               `json:"id"           required:"true"`
+	Name         string               `json:"name"         required:"true"`
+	Rank         int                  `json:"rank"         required:"true" minimum:"1"`
+	HolesPlayed  int                  `json:"holesPlayed"  required:"true" minimum:"0" maximum:"9"`
+	CurrentHole  int                  `json:"currentHole"  required:"true" minimum:"1" maximum:"9"`
+	Scores       []*int               `json:"scores"       required:"true"`
+	TotalScore   int                  `json:"totalScore"   required:"true"`
+	ParRelative  int                  `json:"parRelative"  required:"true"`
+	Randomise    *randomiseResponse   `json:"randomise"`
+	Penalties    []penaltyResponse    `json:"penalties"    required:"true"`
 }
 type activeEventResponse struct {
 	ID          string    `json:"id"          required:"true"`

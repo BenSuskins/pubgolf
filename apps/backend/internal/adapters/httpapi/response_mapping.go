@@ -30,15 +30,19 @@ func stateResponse(game domain.RoundSnapshot) gameResponse {
 		Holes:             holesResponse(snapshotCourse(game)),
 	}
 	for _, standing := range game.Standings() {
-		response.Players = append(response.Players, playerStateResponse(standing))
+		response.Players = append(
+			response.Players,
+			playerStateResponse(standing, game.CapabilitiesFor(standing.Player)),
+		)
 	}
 	return response
 }
 
-func playerStateResponse(standing domain.PlayerStanding) playerResponse {
+func playerStateResponse(standing domain.PlayerStanding, actions domain.PlayerCapabilities) playerResponse {
 	player := standing.Player
 	result := playerResponse{
-		ID: player.ID, Name: player.Name, CurrentHole: player.CurrentHole(),
+		Capabilities: capabilitiesResponse(actions),
+		ID:           player.ID, Name: player.Name, CurrentHole: player.CurrentHole(),
 		Rank: standing.Rank, HolesPlayed: standing.HolesPlayed,
 		TotalScore: standing.TotalScore, ParRelative: standing.ParRelative,
 		Scores: make([]*int, 9), Penalties: []penaltyResponse{},

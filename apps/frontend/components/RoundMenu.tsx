@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getAvailableEvents, type PenaltyOption } from '@/lib/api';
 import { drinkTrackRule } from '@/lib/constants';
 import { roundLabels as labels } from '@/lib/roundLanguage';
-import type { GameEvent, GameState, PubLocation } from '@/lib/types';
+import type { GameEvent, GameState, PlayerCapabilities, PubLocation } from '@/lib/types';
 import { HostControls } from './HostControls';
 import { DrinkChoices } from './DrinkChoices';
 import { BottomSheet } from './ui/BottomSheet';
@@ -10,7 +10,7 @@ import { BottomSheet } from './ui/BottomSheet';
 type Props = {
   game: GameState;
   pubs: PubLocation[];
-  host: boolean;
+  actions: PlayerCapabilities;
   penalties: PenaltyOption[];
   onChange: (game: GameState) => void;
   onClose: () => void;
@@ -59,13 +59,13 @@ function QuickRules({ game, penalties }: Pick<Props, 'game' | 'penalties'>) {
   </div>;
 }
 
-export function RoundMenu({ game, pubs, host, penalties, onChange, onClose }: Props) {
+export function RoundMenu({ game, pubs, actions, penalties, onChange, onClose }: Props) {
   const [section, setSection] = useState<Section>('Rules');
   const [courseOpened, setCourseOpened] = useState(false);
   const [events, setEvents] = useState<GameEvent[]>();
   const [failed, setFailed] = useState(false);
   const content = useRef<HTMLDivElement>(null);
-  const canManage = host && game.status === 'ACTIVE';
+  const canManage = actions.canEditCourse;
   const current = canManage ? section : 'Rules';
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export function RoundMenu({ game, pubs, host, penalties, onChange, onClose }: Pr
           {current === 'Rules' && <QuickRules game={game} penalties={penalties} />}
           {canManage && <div className="host-section" hidden={current === 'Rules'}>
             {current === 'Events' && failed && <p>Couldn’t load events. Reopen the menu to retry.</p>}
-            <HostControls embeddedTab={current === 'Events' ? 'events' : 'course'}
+            <HostControls actions={actions} embeddedTab={current === 'Events' ? 'events' : 'course'}
               courseOpened={courseOpened} gameCode={game.gameCode} activeEvent={game.activeEvent}
               events={events ?? []} loadingEvents={!events && !failed}
               course={game.holes} pubs={pubs} onChange={onChange}

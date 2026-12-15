@@ -1,5 +1,6 @@
 'use client';
 
+import { capabilities } from '@/lib/capabilities';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { AnimatePresence } from 'motion/react';
@@ -146,7 +147,7 @@ export default function GameScreen({ initialGame, playerId, initialPubs, penalti
   const referencePlayer = currentPlayer ?? players[0];
   const currentHole = referencePlayer ? referencePlayer.currentHole : 1;
 
-  const currentCourseHole = !isCompleted && refreshError !== 'save' && currentPlayer ? holes[currentHole - 1] : null;
+  const currentCourseHole = capabilities(game, playerId).canSubmitScore && refreshError !== 'save' && currentPlayer ? holes[currentHole - 1] : null;
 
   async function saveScore(hole: number, score: number, penalty: PenaltyType | null) {
     if (!isCurrentSession()) {
