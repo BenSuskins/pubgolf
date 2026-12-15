@@ -1,9 +1,13 @@
 'use client';
 
 import type { PubLocation, RouteHole } from '@/lib/types';
-import { CourseEditor } from './CourseEditor';
+import dynamic from 'next/dynamic';
 import { RouteMapCard } from './RouteMapCard';
 import { EmptyState } from './ui/EmptyState';
+
+const CourseEditor = dynamic(() => import('./CourseEditor').then(module => module.CourseEditor), {
+  loading: () => <p role="status">Loading course editor…</p>,
+});
 
 interface HostCourseTabProps {
   pubs: PubLocation[];

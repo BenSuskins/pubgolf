@@ -105,7 +105,7 @@ describe('HostPanelPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Course' }));
 
-    expect(screen.getByText('Drinks & Pars')).toBeInTheDocument();
+    expect(await screen.findByText('Drinks & Pars')).toBeInTheDocument();
     expect(screen.getByText('2 pubs mapped')).toBeInTheDocument();
     expect(screen.getByLabelText('Hole 1 drink on Ale Trail')).toHaveValue('Espresso Martini');
     expect(screen.queryByText('Trigger an Event')).not.toBeInTheDocument();

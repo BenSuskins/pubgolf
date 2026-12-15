@@ -2,9 +2,14 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import QRCode from 'react-qr-code';
+import dynamic from 'next/dynamic';
 import { useGameStream } from '@/hooks/useGameStream';
 import type { GameState } from '@/lib/types';
+
+const QRCode = dynamic(() => import('react-qr-code'), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" style={{ width: 160, height: 160 }} />,
+});
 
 const subscribe = () => () => {};
 

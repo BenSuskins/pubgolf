@@ -3,9 +3,14 @@ import { getAvailableEvents, type PenaltyOption } from '@/lib/api';
 import { drinkTrackRule } from '@/lib/constants';
 import { roundLabels as labels } from '@/lib/roundLanguage';
 import type { GameEvent, GameState, PlayerCapabilities, PubLocation } from '@/lib/types';
-import { HostControls } from './HostControls';
+import dynamic from 'next/dynamic';
 import { DrinkChoices } from './DrinkChoices';
 import { BottomSheet } from './ui/BottomSheet';
+
+// Start loading when a host opens Rules. Guests never mount the host tools.
+const HostControls = dynamic(() => import('./HostControls').then(module => module.HostControls), {
+  loading: () => <p role="status">Loading host tools…</p>,
+});
 
 type Props = {
   game: GameState;

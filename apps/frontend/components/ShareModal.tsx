@@ -1,10 +1,15 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import QRCode from 'react-qr-code';
+import dynamic from 'next/dynamic';
 import { BottomSheet } from './ui/BottomSheet';
 import { roundLabels } from '@/lib/roundLanguage';
 import { Button } from './ui/Button';
+
+const QRCode = dynamic(() => import('react-qr-code'), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" style={{ width: 180, height: 180 }} />,
+});
 
 interface ShareModalProps {
   gameCode: string;
