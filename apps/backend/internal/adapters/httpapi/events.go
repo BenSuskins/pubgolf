@@ -8,11 +8,15 @@ import (
 )
 
 func (server *server) events(writer http.ResponseWriter, request *http.Request) {
+	write(writer, 200, eventsResponse{Events: eventOptions()})
+}
+
+func eventOptions() []eventOptionResponse {
 	events := make([]eventOptionResponse, 0, len(domain.AvailableGameplayEvents()))
 	for _, event := range domain.AvailableGameplayEvents() {
 		events = append(events, eventOptionResponse{ID: event.ID, Title: event.Title, Description: event.Description})
 	}
-	write(writer, 200, eventsResponse{Events: events})
+	return events
 }
 
 func (server *server) activeEvent(writer http.ResponseWriter, request *http.Request) {

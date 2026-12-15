@@ -22,8 +22,14 @@ func NewHoleNumber(value int) (HoleNumber, error) {
 	return HoleNumber{value}, nil
 }
 func (number HoleNumber) Value() int { return number.value }
+
+const (
+	MinimumScore = -10
+	MaximumScore = 10
+)
+
 func NewScore(value int) (Score, error) {
-	if value < -10 || value > 10 {
+	if value < MinimumScore || value > MaximumScore {
 		return Score{}, Fail(Invalid, "Invalid hole or score")
 	}
 	return Score{value}, nil

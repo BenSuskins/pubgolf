@@ -1,5 +1,6 @@
 'use client';
 
+import { defaultLimits, type ScoreLimits } from '@/lib/roundRules';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -13,14 +14,22 @@ import { HoleChips } from '@/components/HoleChips';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
-export default function ScoreForm({ initialPenalties, initialGame, initialPlayer }: { initialPenalties: PenaltyOption[] | null; initialGame: GameState; initialPlayer: Player }) {
+type Props = {
+  limits?: ScoreLimits;
+  initialPubs?: PubLocation[];
+  initialPenalties: PenaltyOption[] | null;
+  initialGame: GameState;
+  initialPlayer: Player;
+};
+
+export default function ScoreForm({ limits = defaultLimits, initialPubs, initialPenalties, initialGame, initialPlayer }: Props) {
   const [hole, setHole] = useState(() => initialPlayer.currentHole);
   const [score, setScore] = useState(() => initialPlayer.scores[initialPlayer.currentHole - 1] ?? 0);
   const [penaltyType, setPenaltyType] = useState<PenaltyType | null>(null);
   const [penaltyOptions, setPenaltyOptions] = useState<PenaltyOption[]>(initialPenalties ?? []);
   const [pars] = useState<number[]>(() => initialGame.holes.map((hole) => hole.par));
   const [playerScores] = useState<(number | null)[]>(initialPlayer.scores);
-  const [pubs, setPubs] = useState<PubLocation[]>([]);
+  const [pubs, setPubs] = useState<PubLocation[]>(initialPubs ?? []);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
@@ -41,8 +50,8 @@ export default function ScoreForm({ initialPenalties, initialGame, initialPlayer
 
   useEffect(() => {
     const gameCode = getGameCode();
-    if (gameCode) getRoute(gameCode).then((route) => setPubs(route.pubs)).catch(() => {});
-  }, [getGameCode]);
+    if (!initialPubs && gameCode) getRoute(gameCode).then((route) => setPubs(route.pubs)).catch(() => {});
+  }, [getGameCode, initialPubs]);
 
   const handleHoleSelect = (selectedHole: number) => {
     setHole(selectedHole);
@@ -139,8 +148,8 @@ export default function ScoreForm({ initialPenalties, initialGame, initialPlayer
               label={penaltyType ? 'Penalty score' : 'Sips taken'}
               value={displayedScore}
               onChange={setScore}
-              min={-10}
-              max={10}
+              min={limits.minScore}
+              max={limits.maxScore}
               disabled={submitting || !!penaltyType}
               ariaLabel="Sips counter"
               centerControls

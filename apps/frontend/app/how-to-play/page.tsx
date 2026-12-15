@@ -5,10 +5,11 @@ import { PracticeHole } from '@/components/PracticeHole';
 import { PenaltiesList } from '@/components/RulesDetails';
 import { drinkTrackRule } from '@/lib/constants';
 import { BackButton } from './BackButton';
-import { getServerPenaltyOptions, getServerRoutes } from '@/lib/api';
+import { getServerRoundConfig, getServerPenaltyOptions, getServerRoutes } from '@/lib/api';
 
 export default async function HowToPlayPage() {
-  const [course, penalties] = await Promise.all([
+  const config = await getServerRoundConfig();
+  const [course, penalties] = config ? [config, config] : await Promise.all([
     getServerRoutes().catch(() => null),
     getServerPenaltyOptions().catch(() => null),
   ]);

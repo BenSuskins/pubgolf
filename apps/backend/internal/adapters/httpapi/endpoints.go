@@ -214,6 +214,17 @@ func (server *server) courseEndpoints() []endpoint {
 func (server *server) configurationEndpoints() []endpoint {
 	return []endpoint{
 		{
+			"GET /api/v1/config/round",
+			"roundConfiguration",
+			"Read default course, scoring limits and round options",
+			server.roundConfiguration,
+			nil,
+			roundConfigResponse{},
+			200,
+			false,
+			endpointDocumentation{},
+		},
+		{
 			"GET /api/v1/config/routes",
 			"routes",
 			"Read the default course",

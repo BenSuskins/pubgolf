@@ -1,15 +1,18 @@
 import { redirect } from 'next/navigation';
 import { capabilities } from '@/lib/capabilities';
-import { getServerPenaltyOptions } from '@/lib/api';
-import { getServerGameSession } from '@/lib/serverGameSession';
+import { roundRules } from '@/lib/roundRules';
+import { getServerRoundConfig } from '@/lib/api';
+import { getSessionWithRoute } from '@/lib/serverGameSession';
 import ScoreForm from './ScoreForm';
 
 export default async function SubmitScorePage() {
-  const [session, penalties] = await Promise.all([
-    getServerGameSession(),
-    getServerPenaltyOptions().catch(() => null),
+  const [session, config] = await Promise.all([
+    getSessionWithRoute(),
+    getServerRoundConfig(),
   ]);
   if (!capabilities(session.game, session.playerId).canSubmitScore) redirect('/game');
   const player = session.game.players.find((candidate) => candidate.id === session.playerId)!;
-  return <ScoreForm initialPenalties={session.game.penaltiesDisabled ? [] : penalties?.penalties ?? null} initialGame={session.game} initialPlayer={player} />;
+  const rules = roundRules(config, session.game);
+  return <ScoreForm initialPubs={session.route?.pubs} limits={rules.limits}
+    initialPenalties={rules.penalties ?? null} initialGame={session.game} initialPlayer={player} />;
 }

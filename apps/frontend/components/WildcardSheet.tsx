@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { WheelOption } from '@/lib/api';
 import type { Player, Randomise } from '@/lib/types';
 import { BottomSheet } from './ui/BottomSheet';
 import { WildcardDraw } from './WildcardDraw';
@@ -6,6 +7,7 @@ import { WildcardDraw } from './WildcardDraw';
 type Props = {
   gameCode: string;
   player: Player;
+  options?: WheelOption[];
   previous?: Randomise;
   onDraw: (outcome: Randomise) => void;
   onClose: () => void;
