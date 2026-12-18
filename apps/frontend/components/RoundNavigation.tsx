@@ -94,9 +94,12 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, events
   const wildcard = player?.randomise ?? savedDraw;
   const close = () => show(null);
   const active = game.status !== 'COMPLETED';
-  const current = player?.currentHole ?? game.players[0]?.currentHole ?? 1;
+  const referencePlayer = player ?? game.players[0];
+  const current = referencePlayer?.currentHole ?? 1;
   const hole = game.holes.find(h => h.hole === current);
   const pub = pubs.find(p => p.hole === current);
+  const directions = pub && referencePlayer?.scores[current - 1] == null
+    ? walkingDirections(pub) : null;
   const courseLabel = pubs.length ? labels.route : labels.course;
   const actions = capabilities(game, player?.id);
   return <>
@@ -116,6 +119,11 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, events
       <div className="hole-progress" aria-hidden="true">
         {game.holes.map(h => <span key={h.hole} data-played={player?.scores[h.hole - 1] != null} data-current={current === h.hole} />)}
       </div>
+      {directions && pub && <a className="round-link hole-directions" href={directions} target="_blank"
+        rel="noopener noreferrer">
+        <span>Walking directions<span className="sr-only"> to {pub.name} (opens in a new tab)</span></span>
+        <span aria-hidden="true">↗</span>
+      </a>}
     </div>}
     <div className="flex items-center justify-between">
       <h1 className="round-title">Leaderboard</h1>
@@ -136,6 +144,14 @@ export function RoundNavigation({ game, player, pubs, onScore, penalties, events
     </AnimatePresence>
   </>;
 }
+
+function walkingDirections({ latitude, longitude }: PubLocation) {
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+      !Number.isFinite(longitude) || Math.abs(longitude) > 180) return null;
+  const params = new URLSearchParams({ api: '1', destination: `${latitude},${longitude}`, travelmode: 'walking' });
+  return `https://www.google.com/maps/dir/?${params}`;
+}
+
 function FoldMap(){return <svg viewBox="0 0 36 30" width="31" height="26" aria-hidden="true">
 <path fill="#8ebca2" d="M1 7l11-4v22L1 29z"/><path fill="#57886f" d="M12 3l12 4v22l-12-4z"/><path fill="#afd0ad" d="M24 7l11-4v22l-11 4z"/>
 <path d="M5 22q3-8 10-4t12-3" fill="none" stroke="#14291f" strokeWidth="1.9" strokeDasharray="3 2"/><path fill="#ffcf71" stroke="#13231a" strokeWidth="1.4" d="M26 17s-7-6-7-10a7 7 0 1 1 14 0c0 4-7 10-7 10Z"/><circle cx="26" cy="7" r="2.4" fill="#17291b"/></svg>}
