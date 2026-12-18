@@ -705,6 +705,22 @@ html:has(.sheet-backdrop) {
   font-size: .9375rem;
 }
 .round-close { width: 100%; color: var(--color-text-outline); }
+.hole-directions {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  max-width: 100%;
+  margin-top: .75rem;
+  padding-inline: .65em;
+  border-radius: 12px;
+  background: #142e24;
+  color: #ecf4e9;
+  font-size: .875rem;
+  line-height: 1.25;
+  scroll-margin-block-end: 7rem;
+}
+.hole-directions > span:last-child { flex: none; }
+.hole-directions:hover { text-decoration: underline; }
 .invite-ticket {
   display: grid;
   justify-items: center;

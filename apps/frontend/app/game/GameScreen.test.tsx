@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { GameState } from '@/lib/types';
+import type { GameState, PubLocation } from '@/lib/types';
 
 const getGameState = mock(async (): Promise<GameState> => { throw new Error('offline'); });
 const getPenaltyOptions = mock(async () => ({ penalties: [
@@ -28,7 +28,7 @@ mock.module('@/hooks/useGameStream', () => ({
 }));
 const { default: GameScreen } = await import('./GameScreen');
 
-async function openLeaderboard(serverFailed = false) {
+async function openLeaderboard(serverFailed = false, initialPubs?: PubLocation[]) {
   getPenaltyOptions.mockClear();
   submitScore.mockClear();
   getGameState.mockClear();
@@ -41,9 +41,35 @@ async function openLeaderboard(serverFailed = false) {
       totalScore: 0, parRelative: -3, randomise: null, penalties: [],
     }],
   };
-  await act(async () => { render(<GameScreen initialGame={game} playerId="a" config={serverFailed ? undefined : { holes: game.holes, penalties: [], events: [], wildcards: [], minScore: -10, maxScore: 10 }} />); });
+  await act(async () => { render(<GameScreen initialGame={game} initialPubs={initialPubs} playerId="a" config={serverFailed ? undefined : { holes: game.holes, penalties: [], events: [], wildcards: [], minScore: -10, maxScore: 10 }} />); });
   return game;
 }
+
+test('links to the displayed pub only while its hole is unplayed', async () => {
+  const game = await openLeaderboard(false, [
+    { hole: 2, name: 'Second pub', latitude: 51.51, longitude: -0.04 },
+    { hole: 3, name: 'Third pub', latitude: 51.52, longitude: -0.03 },
+  ]);
+  const directions = screen.getByRole('link', { name: /Walking directions to Second pub/ });
+  expect(directions).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=51.51%2C-0.04&travelmode=walking');
+  expect(directions).toHaveAttribute('target', '_blank');
+  await act(async () => publish({ ...game, players: [{ ...game.players[0], scores: [0, 0, null] }] }));
+  expect(screen.queryByRole('link', { name: /Walking directions/ })).toBeNull();
+  await act(async () => publish({ ...game, status: 'COMPLETED' }));
+  expect(screen.queryByRole('link', { name: /Walking directions/ })).toBeNull();
+});
+
+test('keeps directions hidden for unmapped or unusable coordinates', async () => {
+  const game = await openLeaderboard(false, [
+    { hole: 1, name: 'First pub', latitude: 51.51, longitude: -0.04 },
+    { hole: 2, name: 'Invalid pub', latitude: 91, longitude: -0.03 },
+  ]);
+  expect(screen.getByRole('heading', { name: 'Invalid pub' })).toBeVisible();
+  expect(screen.queryByRole('link', { name: /Walking directions/ })).toBeNull();
+  await act(async () => publish({ ...game, players: [{ ...game.players[0], currentHole: 3 }] }));
+  expect(screen.getByRole('heading', { name: 'Hole 3' })).toBeVisible();
+  expect(screen.queryByRole('link', { name: /Walking directions/ })).toBeNull();
+});
 
 test('keeps the server leaderboard visible when a wake-up refresh fails', async () => {
   await openLeaderboard();

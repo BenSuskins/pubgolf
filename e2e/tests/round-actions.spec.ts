@@ -1,5 +1,40 @@
 import { test, expect, saveTestRoute, storeSession } from '../fixtures/test-fixtures';
 
+test('walking directions follow the player’s current pub without leaving the leaderboard', async ({
+  page, context, createGameViaApi,
+}) => {
+  const host = await createGameViaApi('Directions host');
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/play');
+  await storeSession(page, host);
+  await page.goto('/game');
+  await expect(page.getByRole('link', { name: /Walking directions/ })).toHaveCount(0);
+
+  await saveTestRoute(host);
+  await page.reload();
+  const directions = page.getByRole('link', { name: /Walking directions to Pub 1/ });
+  await expect(directions).toBeInViewport();
+  expect((await directions.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await expect(directions).toHaveAttribute('href', /destination=51\.51%2C-0\.09&travelmode=walking$/);
+
+  // Check the handoff without fetching Google Maps or using location.
+  await context.route('https://www.google.com/maps/dir/**', route => route.fulfill({ body: 'Maps handoff' }));
+  const [maps] = await Promise.all([page.waitForEvent('popup'), directions.click()]);
+  await expect(maps.getByText('Maps handoff')).toBeVisible();
+  expect(new URL(maps.url()).searchParams.get('destination')).toBe('51.51,-0.09');
+  expect(new URL(maps.url()).searchParams.get('travelmode')).toBe('walking');
+  await maps.close();
+  await expect(page).toHaveURL('/game');
+
+  await page.getByRole('button', { name: 'Log your sips' }).click();
+  await page.getByRole('button', { name: 'Log it' }).click();
+  const next = page.getByRole('link', { name: /Walking directions to Pub 2/ });
+  await expect(next).toBeVisible();
+  const href = await next.getAttribute('href');
+  expect(Number(new URL(href!).searchParams.get('destination')?.split(',')[0])).toBeCloseTo(51.511, 7);
+  await expect(directions).toHaveCount(0);
+});
+
 test('players can inspect every drink track, follow a mapped route and return to scoring', async ({
   page, createGameViaApi, joinGameViaApi,
 }) => {
