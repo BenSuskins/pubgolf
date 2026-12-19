@@ -62,15 +62,27 @@ export function ShareModal({ gameCode, onClose }: ShareModalProps) {
     }
   };
 
+  const doneButton = (
+    <Button
+      ref={closeButtonRef}
+      onClick={onClose}
+      variant="secondary"
+      ariaLabel="Close share modal"
+      className="w-full font-bold"
+    >
+      Done
+    </Button>
+  );
+
   return (
-    <BottomSheet title={roundLabels.invite} description="Scan to join this round, or send the invite link." onClose={onClose} initialFocusRef={closeButtonRef}>
+    <BottomSheet title={roundLabels.invite} description="Scan to join this round, or send the invite link." onClose={onClose} initialFocusRef={closeButtonRef} footer={manualLink ? doneButton : undefined}>
       <span className="sr-only" role="status">
         {manualLink ? 'Couldn’t copy automatically. The invite link is available below.' : ''}
       </span>
       <div className="space-y-5">
         <div className="invite-ticket">
           <div className="font-display mb-4 text-lg">PUB GOLF</div>
-          <QRCode size={180} value={getShareLink()} style={{ height: 'auto', maxWidth: '100%' }}
+          <QRCode size={manualLink ? 132 : 180} value={getShareLink()} style={{ height: 'auto', maxWidth: '100%' }}
             bgColor="#f4ead9" fgColor="#14271c" />
           <p className="eyebrow pt-4 mt-5 border-t border-dashed">{roundLabels.gameCode}</p>
           <p className="font-display text-3xl tracking-[0.08em]">{gameCode.toUpperCase()}</p>
@@ -100,15 +112,7 @@ export function ShareModal({ gameCode, onClose }: ShareModalProps) {
               </label>
             </div>
           )}
-          <Button
-            ref={closeButtonRef}
-            onClick={onClose}
-            variant="secondary"
-            ariaLabel="Close share modal"
-            className="w-full font-bold"
-          >
-            Done
-          </Button>
+          {!manualLink && doneButton}
         </div>
       </div>
     </BottomSheet>
