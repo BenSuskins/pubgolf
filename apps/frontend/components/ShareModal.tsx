@@ -18,6 +18,7 @@ interface ShareModalProps {
 
 export function ShareModal({ gameCode, onClose }: ShareModalProps) {
   const [copied, setCopied] = useState(false);
+  const [manualLink, setManualLink] = useState('');
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const getShareLink = () => {
@@ -30,6 +31,7 @@ export function ShareModal({ gameCode, onClose }: ShareModalProps) {
   const handleCopy = async () => {
     const link = getShareLink();
     const markCopied = () => {
+      setManualLink('');
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     };
@@ -40,15 +42,31 @@ export function ShareModal({ gameCode, onClose }: ShareModalProps) {
       const textArea = document.createElement('textarea');
       textArea.value = link;
       document.body.appendChild(textArea);
-      textArea.select();
-      const success = document.execCommand('copy');
-      document.body.removeChild(textArea);
-      if (success) markCopied();
+      const previousFocus = document.activeElement;
+      try {
+        textArea.select();
+        if (document.execCommand('copy')) {
+          markCopied();
+          return;
+        }
+      } catch {
+        // Both clipboard methods may be unavailable in embedded browsers.
+      } finally {
+        textArea.remove();
+        if (previousFocus instanceof HTMLElement) {
+          previousFocus.focus({ preventScroll: true });
+        }
+      }
+      setCopied(false);
+      setManualLink(link);
     }
   };
 
   return (
     <BottomSheet title={roundLabels.invite} description="Scan to join this round, or send the invite link." onClose={onClose} initialFocusRef={closeButtonRef}>
+      <span className="sr-only" role="status">
+        {manualLink ? 'Couldn’t copy automatically. The invite link is available below.' : ''}
+      </span>
       <div className="space-y-5">
         <div className="invite-ticket">
           <div className="font-display mb-4 text-lg">PUB GOLF</div>
@@ -67,6 +85,21 @@ export function ShareModal({ gameCode, onClose }: ShareModalProps) {
           >
             {copied ? 'Link copied' : 'Copy invite link'}
           </Button>
+          {manualLink && (
+            <div className="space-y-2">
+              <p className="text-sm">Couldn’t copy automatically. Select the link to copy it.</p>
+              <label className="block text-sm font-semibold">
+                Invite link
+                <textarea
+                  readOnly
+                  rows={2}
+                  value={manualLink}
+                  onFocus={(event) => event.currentTarget.select()}
+                  className="mt-1 block w-full resize-none rounded-md border border-current bg-transparent p-2 text-base font-normal"
+                />
+              </label>
+            </div>
+          )}
           <Button
             ref={closeButtonRef}
             onClick={onClose}

@@ -92,6 +92,37 @@ describe('ShareModal', () => {
   });
 
   describe('copy functionality', () => {
+    test.each([false, true])('shows a selectable link when legacy copy also fails (throws: %s)', async (throws) => {
+      const originalExecCommand = Object.getOwnPropertyDescriptor(document, 'execCommand');
+      Object.defineProperty(document, 'execCommand', {
+        configurable: true,
+        value: mock(() => {
+          if (throws) throw new Error('Legacy copy unavailable');
+          return false;
+        }),
+      });
+      try {
+        const user = userEvent.setup();
+        // userEvent installs a clipboard stub, so make the managed API fail after setup.
+        navigator.clipboard.writeText = mock(() => Promise.reject(new Error('Clipboard unavailable')));
+        render(<ShareModal gameCode="demo" onClose={mockOnClose} />);
+        const copy = screen.getByRole('button', { name: /copy invite link/i });
+        await user.click(copy);
+        const link = await screen.findByRole('textbox', { name: 'Invite link' });
+        expect(link).toHaveValue(`${window.location.origin}/play?gameCode=DEMO`);
+        expect(link).toHaveAttribute('readonly');
+        expect(screen.getByRole('status')).toHaveTextContent('Couldn’t copy automatically');
+        expect(screen.getAllByRole('textbox')).toHaveLength(1);
+        expect(copy).toHaveFocus();
+        await user.tab();
+        expect(link).toHaveFocus();
+        expect((link as HTMLTextAreaElement).selectionEnd).toBe((link as HTMLTextAreaElement).value.length);
+      } finally {
+        if (originalExecCommand) Object.defineProperty(document, 'execCommand', originalExecCommand);
+        else Reflect.deleteProperty(document, 'execCommand');
+      }
+    });
+
     test('should show "Copied!" text after successful copy', async () => {
       const user = userEvent.setup();
       render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
