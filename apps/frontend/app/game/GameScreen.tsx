@@ -221,7 +221,7 @@ export default function GameScreen({ initialGame, playerId, initialPubs, config 
         onScore={currentCourseHole ? () => setSelected(currentHole) : undefined}>
         {warning && !isCompleted && (
           <div className="bg-[rgba(224,185,93,0.08)] border border-[var(--color-border-gold)] rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-x-3">
-            <p role="status" className="text-sm text-[var(--color-accent)] flex-1 min-w-40">{warning}</p>
+            <p role="status" className="text-sm text-[var(--color-accent)] min-w-0 grow basis-40">{warning}</p>
             <button
               type="button"
               onClick={refreshError === 'save' ? retryLeaderboard : () => window.location.reload()}

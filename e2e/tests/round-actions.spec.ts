@@ -205,3 +205,27 @@ test('host previews a round event and can cancel without activating it', async (
   await expect(page.getByLabel('Event name')).toHaveCount(0);
   await expect(menu).toBeVisible();
 });
+
+test('reconnection keeps the leaderboard and refresh action within a narrow page at large text sizes', async ({
+  authenticatedPage: page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route('**/api/v1/games/*/stream', route => route.abort());
+  await page.goto('/game');
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+
+  const warning = page.getByRole('status').filter({ hasText: 'Reconnecting' });
+  const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+  await expect(warning).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  const banner = await warning.boundingBox();
+  const action = await refresh.boundingBox();
+  expect(banner!.x + banner!.width).toBeLessThanOrEqual(320);
+  expect(action!.x + action!.width).toBeLessThanOrEqual(320);
+  expect(action!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height);
+  await page.getByRole('button', { name: 'Round menu' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(refresh).toBeFocused();
+  await expect(refresh).toBeInViewport();
+});
