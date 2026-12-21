@@ -229,3 +229,54 @@ test('reconnection keeps the leaderboard and refresh action within a narrow page
   await expect(refresh).toBeFocused();
   await expect(refresh).toBeInViewport();
 });
+
+test('the fixed score dock keeps full action labels and leaves the leaderboard usable at large text sizes', async ({
+  page, createGameViaApi, joinGameViaApi,
+}) => {
+  const host = await createGameViaApi('Morgan Green');
+  await joinGameViaApi(host.gameCode, 'Alex Birch');
+  await joinGameViaApi(host.gameCode, 'Taylor Green');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/play');
+  await storeSession(page, host);
+  await page.goto('/game');
+
+  const dock = page.getByRole('navigation', { name: 'Round actions' });
+  const course = dock.getByRole('button', { name: 'Course', exact: true });
+  const wildcard = dock.getByRole('button', { name: 'Draw wildcard' });
+  const log = dock.getByRole('button', { name: 'Log your sips' });
+  await expect(log).toBeVisible();
+  expect((await course.boundingBox())!.y).toBeCloseTo((await log.boundingBox())!.y);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.reload();
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect.poll(async () => {
+    const wildcardBox = (await wildcard.boundingBox())!;
+    const logBox = (await log.boundingBox())!;
+    return logBox.y - (wildcardBox.y + wildcardBox.height);
+  }).toBeGreaterThanOrEqual(0);
+  const courseBox = (await course.boundingBox())!;
+  const wildcardBox = (await wildcard.boundingBox())!;
+  expect((await log.boundingBox())!.width).toBeGreaterThan(courseBox.width + wildcardBox.width);
+  expect(await wildcard.evaluate(button => {
+    const text = button.lastChild!;
+    const word = document.createRange();
+    word.setStart(text, 5);
+    word.setEnd(text, 13);
+    return word.getClientRects().length;
+  })).toBe(1);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const last = (await page.getByRole('button', { name: /Taylor Green/ }).boundingBox())!;
+  expect(last.y).toBeGreaterThanOrEqual(0);
+  expect(last.y + last.height).toBeLessThan((await dock.boundingBox())!.y);
+  await course.focus();
+  await page.keyboard.press('Tab');
+  await expect(wildcard).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(log).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Log it' })).toBeVisible();
+});

@@ -513,6 +513,8 @@ input, select, textarea { font-size: max(1rem, 1em); }
   inset: auto 0 0;
   z-index: 20;
   display: flex;
+  flex-wrap: wrap;
+  container: round-dock / inline-size;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -622,7 +624,7 @@ html:has(.sheet-backdrop) {
 }
 .round-page {
   max-width: 46rem;
-  padding-block: .5rem 2rem;
+  padding-block: .5rem calc(max(110px, 6rem) + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
 }
 .round-page > * + :is(div, ol):not(.sheet-backdrop) { margin-top: .875rem; }
@@ -695,6 +697,11 @@ html:has(.sheet-backdrop) {
   .round-bar > div svg { width: 18px; }
   .score-dock button:nth-child(2) { flex: 1.2; }
   .score-dock .btn-gradient { flex: 1.45; font-size: 1rem; }
+}
+/* Keep the main action separate when enlarged labels no longer fit in one row. */
+@container round-dock (width < 15rem) {
+  .score-dock button:not(.btn-gradient) { flex: 1 1 40%; align-self: stretch; }
+  .score-dock .btn-gradient { flex: 1 0 100%; }
 }
 .round-link, .round-close {
   display: grid;
