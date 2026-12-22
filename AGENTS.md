@@ -15,7 +15,7 @@ Run `make backend-build` for the backend executable and `cd apps/frontend && bun
 
 ## Backend design
 
-The Go module lives in `apps/backend`. Use Go 1.27.3 and Bun for frontend tools.
+The Go module lives in `apps/backend`. Use Go 1.27.5 and Bun for frontend tools.
 
 - `internal/domain` owns the protected Round aggregate, validated values, typed facts, and failures.
 - `internal/application` owns RoundCommands, RoundQueries, RoundSubscriptions, PlaceSearch, and their ports.

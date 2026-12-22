@@ -1,6 +1,6 @@
 module github.com/BenSuskins/pubgolf/backend
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/getkin/kin-openapi v0.154.0
