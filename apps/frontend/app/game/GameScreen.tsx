@@ -215,7 +215,7 @@ export default function GameScreen({ initialGame, playerId, initialPubs, config 
   const getWinners = (): Player[] => players.filter((player) => player.rank === 1);
 
   return (
-    <main className="page-container round-page" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}>
+    <main className="page-container round-page">
       <RoundNavigation events={rules.events} wildcards={rules.wildcards} game={game} player={currentPlayer} pubs={pubs}
         penalties={rules.penalties ?? recoveredPenalties} onChange={handleGameStateUpdate}
         onScore={currentCourseHole ? () => setSelected(currentHole) : undefined}>
