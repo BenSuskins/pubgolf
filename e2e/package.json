@@ -10,7 +10,7 @@
     "test:debug": "playwright test --debug"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22",
     "typescript": "^5"
   }
