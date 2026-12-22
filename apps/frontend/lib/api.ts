@@ -1,8 +1,9 @@
 import type { RoundConfig } from "./roundRules";
 import { gamePath } from "./apiLocation";
-import { ApiError, ApiRequestOptions, transportRequest } from "./apiTransport";
+import type { ApiRequestOptions } from "./apiTransport";
+import { ApiError, transportRequest } from "./apiTransport";
 import { expireSession } from "./sessionExpiry";
-import {
+import type {
   CreateGameResponse,
   JoinGameResponse,
   GameState,

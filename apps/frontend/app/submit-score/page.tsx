@@ -10,11 +10,11 @@ export default async function SubmitScorePage() {
     getSessionWithRoute(),
     getServerRoundConfig(),
   ]);
-  if (!capabilities(session.game, session.playerId).canSubmitScore)
-    redirect("/game");
   const player = session.game.players.find(
     (candidate) => candidate.id === session.playerId,
-  )!;
+  );
+  if (!player || !capabilities(session.game, session.playerId).canSubmitScore)
+    redirect("/game");
   const rules = roundRules(config, session.game);
   return (
     <ScoreForm

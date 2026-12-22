@@ -11,6 +11,12 @@ export interface HoleChipsProps {
   disabled?: boolean;
 }
 
+function playedScoreColor(score: number, par: number | undefined): string {
+  if (par === undefined || score === par) return "text-[var(--color-text)]";
+  if (score < par) return "text-[var(--color-success)]";
+  return "text-[var(--color-error)]";
+}
+
 function chipClasses(
   isSelected: boolean,
   score: number | null,
@@ -22,13 +28,7 @@ function chipClasses(
   if (!hasPlayedHole(score)) {
     return "min-w-[38px] py-3 text-[13px] bg-[var(--color-surface-inset)] border border-dashed border-[var(--color-border)] text-[var(--color-text-faintest)]";
   }
-  const playedScore = score as number;
-  const scoreColor =
-    par === undefined || playedScore === par
-      ? "text-[var(--color-text)]"
-      : playedScore < par
-        ? "text-[var(--color-success)]"
-        : "text-[var(--color-error)]";
+  const scoreColor = playedScoreColor(score as number, par);
   return `min-w-[38px] py-3 text-[13px] bg-[var(--color-surface)] border border-[var(--color-border)] ${scoreColor}`;
 }
 

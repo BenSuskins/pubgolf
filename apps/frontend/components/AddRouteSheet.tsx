@@ -16,6 +16,45 @@ interface AddRouteSheetProps {
   onClose: () => void;
 }
 
+function TrackDrink({
+  hole,
+  par,
+  drink,
+  maxLength,
+  onChange,
+}: {
+  hole: number;
+  par: number;
+  drink: string;
+  maxLength: number;
+  onChange: (drink: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[16px_1fr_26px] items-center gap-x-2.5 rounded-lg bg-[var(--color-bg)] px-2.5 py-2">
+      <span
+        className="font-display text-xs text-[var(--color-primary)]"
+        aria-hidden="true"
+      >
+        {hole}
+      </span>
+      <input
+        value={drink}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={maxLength}
+        placeholder={`Drink for hole ${hole}`}
+        aria-label={`New track drink for hole ${hole}`}
+        className="min-w-0 border-none bg-transparent text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none"
+      />
+      <span
+        className="text-right text-xs font-bold text-[var(--color-text-secondary)]"
+        aria-label={`Hole ${hole} par is ${par}, shared across tracks`}
+      >
+        {par}
+      </span>
+    </div>
+  );
+}
+
 /**
  * "+ Drink track" opens this rather than navigating away, so adding a track never feels like
  * leaving course setup. Par is inherited from the game and rendered read-only - that is
@@ -102,31 +141,14 @@ export function AddRouteSheet({
       </p>
       <div className="flex flex-col gap-1.5">
         {pars.map((par, index) => (
-          <div
+          <TrackDrink
             key={index}
-            className="grid grid-cols-[16px_1fr_26px] items-center gap-x-2.5 rounded-lg bg-[var(--color-bg)] px-2.5 py-2"
-          >
-            <span
-              className="font-display text-xs text-[var(--color-primary)]"
-              aria-hidden="true"
-            >
-              {index + 1}
-            </span>
-            <input
-              value={drinks[index]}
-              onChange={(e) => setDrink(index, e.target.value)}
-              maxLength={maxDrinkLength}
-              placeholder={`Drink for hole ${index + 1}`}
-              aria-label={`New track drink for hole ${index + 1}`}
-              className="min-w-0 border-none bg-transparent text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none"
-            />
-            <span
-              className="text-right text-xs font-bold text-[var(--color-text-secondary)]"
-              aria-label={`Hole ${index + 1} par is ${par}, shared across tracks`}
-            >
-              {par}
-            </span>
-          </div>
+            hole={index + 1}
+            par={par}
+            drink={drinks[index]}
+            maxLength={maxDrinkLength}
+            onChange={(drink) => setDrink(index, drink)}
+          />
         ))}
       </div>
 

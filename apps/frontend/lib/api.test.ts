@@ -26,11 +26,13 @@ import {
 
 describe("API functions", () => {
   const originalFetch = global.fetch;
-  const mockFetch = mock(() => Promise.resolve(new Response()));
+  const mockFetch = mock<
+    (url: string, options: RequestInit) => Promise<Response>
+  >(() => Promise.resolve(new Response()));
 
   beforeEach(() => {
     mockFetch.mockClear();
-    global.fetch = mockFetch as typeof fetch;
+    global.fetch = mockFetch as unknown as typeof fetch;
   });
 
   afterEach(() => {
@@ -45,7 +47,7 @@ describe("API functions", () => {
         new Response(JSON.stringify({ holes: [] }), { status: 200 }),
       );
       await getServerRoutes();
-      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url, options] = mockFetch.mock.calls[0];
       expect(url).toBe("http://backend:8080/api/v1/config/routes");
       expect(options.cache).toBe("no-store");
       expect(options.signal).toBeInstanceOf(AbortSignal);
@@ -55,10 +57,7 @@ describe("API functions", () => {
         new Response(JSON.stringify({ players: [] }), { status: 200 }),
       );
       await getServerGameState("PAR123");
-      const [gameUrl, gameOptions] = mockFetch.mock.calls[0] as [
-        string,
-        RequestInit,
-      ];
+      const [gameUrl, gameOptions] = mockFetch.mock.calls[0];
       expect(gameUrl).toBe("http://backend:8080/api/v1/games/PAR123");
       expect(gameOptions.cache).toBe("no-store");
 
@@ -67,7 +66,7 @@ describe("API functions", () => {
         new Response(JSON.stringify({ options: [] }), { status: 200 }),
       );
       await getServerRandomiseOptions();
-      expect((mockFetch.mock.calls[0] as [string, RequestInit])[0]).toBe(
+      expect(mockFetch.mock.calls[0][0]).toBe(
         "http://backend:8080/api/v1/config/randomise-options",
       );
 
@@ -109,7 +108,7 @@ describe("API functions", () => {
         ([, delay]) => delay === 1500,
       );
       if (redirectIndex >= 0)
-        clearTimeout(timer.mock.results[redirectIndex].value);
+        clearTimeout(timer.mock.results[redirectIndex].value as Timer);
       timer.mockRestore();
       notification.mockRestore();
     }
@@ -132,7 +131,7 @@ describe("API functions", () => {
       const result = await createGame("Test Host");
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url, options] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/v1/games");
       expect(options.method).toBe("POST");
       expect(JSON.parse(options.body as string)).toEqual({ host: "Test Host" });
@@ -183,7 +182,7 @@ describe("API functions", () => {
       const result = await joinGame("WXYZ", "Test Player");
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url, options] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/v1/games/WXYZ/players");
       expect(options.method).toBe("POST");
       expect(JSON.parse(options.body as string)).toEqual({
@@ -220,7 +219,7 @@ describe("API functions", () => {
       const result = await getGameState("ABCD");
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url, options] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/v1/games/ABCD");
       expect(options.method).toBe("GET");
       expect(result.gameCode).toBe("ABCD");
@@ -245,7 +244,7 @@ describe("API functions", () => {
       await submitScore("ABCD", "player-123", 1, 2);
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url, options] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/v1/games/ABCD/scores");
       expect(options.method).toBe("POST");
       expect(JSON.parse(options.body as string)).toEqual({ hole: 1, score: 2 });
@@ -287,7 +286,7 @@ describe("API functions", () => {
       const result = await getRandomiseOptions();
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/v1/config/randomise-options");
       expect(result.options).toHaveLength(2);
     });
@@ -308,7 +307,7 @@ describe("API functions", () => {
       const result = await spinWheel("ABCD", "player-123");
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url, options] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/v1/games/ABCD/randomise");
       expect(options.method).toBe("POST");
       expect(result.result).toBe("Double Points");
@@ -376,7 +375,7 @@ describe("API functions", () => {
 
       await getGameState("AB/CD #1");
 
-      const [url] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [url] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/v1/games/AB%2FCD%20%231");
     });
 
@@ -390,7 +389,7 @@ describe("API functions", () => {
 
       await spinWheel("ABCD", "player-1");
 
-      const [, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [, options] = mockFetch.mock.calls[0];
       const headers = options.headers as Record<string, string>;
       expect(headers["PubGolf-Player-Id"]).toBe("player-1");
     });

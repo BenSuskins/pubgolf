@@ -2,6 +2,7 @@ import { describe, test, expect, mock, beforeEach } from "bun:test";
 import { render, screen, waitFor } from "@testing-library/react";
 import { RulesContent } from "@/components/RulesContent";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { RoutesResponse } from "@/lib/types";
 import HowToPlayPage from "./page";
 
 // Mock APIs with controlled promises
@@ -14,7 +15,7 @@ const mockGetPenaltyOptions = mock(() =>
   }),
 );
 
-const mockGetRoutes = mock(() =>
+const mockGetRoutes = mock<() => Promise<RoutesResponse>>(() =>
   Promise.resolve({
     holes: [
       { hole: 1, par: 1, drinks: { "Route A": "Beer", "Route B": "Wine" } },
@@ -28,7 +29,7 @@ const mockGetGameState = mock(() =>
   }),
 );
 
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   getPenaltyOptions: mockGetPenaltyOptions,
   getServerRoundConfig: async () => undefined,
   getServerPenaltyOptions: mockGetPenaltyOptions,
@@ -39,7 +40,7 @@ mock.module("@/lib/api", () => ({
 
 // No stored game by default, so the page falls back to the default course.
 const mockGetGameCode = mock<() => string | null>(() => null);
-mock.module("@/hooks/useLocalStorage", () => ({
+void mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => ({
     getGameCode: mockGetGameCode,
     getPlayerId: () => null,
@@ -48,7 +49,7 @@ mock.module("@/hooks/useLocalStorage", () => ({
   }),
 }));
 
-mock.module("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   useRouter: () => ({
     back: mock(() => {}),
   }),

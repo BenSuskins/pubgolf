@@ -4,9 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { Leaderboard } from "./Leaderboard";
 import { formatParRelative } from "@/lib/scoring";
-import { Player } from "@/lib/types";
+import type { Player } from "@/lib/types";
 
-// @ts-expect-error - jest-axe types not compatible with bun:test
 expect.extend(toHaveNoViolations);
 
 const pars = [1, 3, 2, 2, 2, 2, 4, 1, 1];

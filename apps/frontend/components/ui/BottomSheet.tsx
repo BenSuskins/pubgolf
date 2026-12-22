@@ -35,25 +35,12 @@ type Pull = {
   speed: number;
 };
 
-/** Mount inside AnimatePresence so dismissals can finish animating. */
-export function BottomSheet({
-  title,
-  description,
-  onClose,
-  locked = false,
-  initialFocusRef,
-  children,
-  footer,
-  headerAction,
-}: BottomSheetProps) {
-  const nested = useContext(InsideSheet);
-  const titleId = useId();
-  const reduced = useReducedMotion();
-  const { containerRef, onBackdropClick } = useDialogDismiss({
-    onDismiss: onClose,
-    locked,
-    initialFocusRef,
-  });
+/** Lets the sheet follow a finger on its handle, and closes it on a long or quick pull. */
+function usePullToDismiss(
+  containerRef: RefObject<HTMLElement | null>,
+  locked: boolean,
+  onClose: () => void,
+) {
   const pull = useRef<Pull | null>(null);
 
   function start(event: PointerEvent<HTMLDivElement>) {
@@ -114,6 +101,36 @@ export function BottomSheet({
     }
   }
 
+  return {
+    onPointerDown: start,
+    onPointerMove: move,
+    onPointerUp: release,
+    onPointerCancel: release,
+    onLostPointerCapture: release,
+  };
+}
+
+/** Mount inside AnimatePresence so dismissals can finish animating. */
+export function BottomSheet({
+  title,
+  description,
+  onClose,
+  locked = false,
+  initialFocusRef,
+  children,
+  footer,
+  headerAction,
+}: BottomSheetProps) {
+  const nested = useContext(InsideSheet);
+  const titleId = useId();
+  const reduced = useReducedMotion();
+  const { containerRef, onBackdropClick } = useDialogDismiss({
+    onDismiss: onClose,
+    locked,
+    initialFocusRef,
+  });
+  const handle = usePullToDismiss(containerRef, locked, onClose);
+
   const heading = (
     <h2 id={titleId} className="round-title">
       {title}
@@ -141,11 +158,7 @@ export function BottomSheet({
           className="sheet-handle"
           aria-hidden="true"
           data-locked={locked}
-          onPointerDown={start}
-          onPointerMove={move}
-          onPointerUp={release}
-          onPointerCancel={release}
-          onLostPointerCapture={release}
+          {...handle}
         />
         {headerAction ? (
           <div className="flex items-center justify-between gap-2">

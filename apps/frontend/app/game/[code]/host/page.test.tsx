@@ -73,7 +73,7 @@ const mockEndEvent = mock(() => {
   return Promise.resolve(gameState());
 });
 
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   getGameState: mockGetGameState,
   getAvailableEvents: mockGetAvailableEvents,
   getRoute: mockGetRoute,
@@ -84,7 +84,7 @@ mock.module("@/lib/api", () => ({
   setHoles: mock(() => Promise.resolve(gameState())),
 }));
 
-mock.module("@/hooks/useLocalStorage", () => ({
+void mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => ({
     getGameCode: () => "par780",
     getPlayerId: () => HOST_PLAYER_ID,
@@ -93,11 +93,11 @@ mock.module("@/hooks/useLocalStorage", () => ({
   }),
 }));
 
-mock.module("@/hooks/useGameStream", () => ({
+void mock.module("@/hooks/useGameStream", () => ({
   useGameStream: () => ({ isConnected: true, connectionError: null }),
 }));
 
-mock.module("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   useRouter: () => ({ push: mock(() => {}) }),
   useParams: () => ({ code: "par780" }),
 }));

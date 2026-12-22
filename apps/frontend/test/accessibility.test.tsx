@@ -10,12 +10,12 @@ import { HostEventsTab } from "@/components/HostEventsTab";
 import { HostCourseTab } from "@/components/HostCourseTab";
 import { CustomEventSheet } from "@/components/CustomEventSheet";
 import { AddRouteSheet } from "@/components/AddRouteSheet";
-import { Player, ActiveEvent } from "@/lib/types";
+import type { Player, ActiveEvent } from "@/lib/types";
 
 // Mock next/navigation
 const mockPush = mock(() => {});
 const mockReplace = mock(() => {});
-mock.module("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
@@ -30,7 +30,7 @@ mock.module("next/navigation", () => ({
 }));
 
 // Mock useLocalStorage
-mock.module("@/hooks/useLocalStorage", () => ({
+void mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => ({
     setGameSession: mock(() => {}),
     getGameCode: () => null,
@@ -41,7 +41,7 @@ mock.module("@/hooks/useLocalStorage", () => ({
 }));
 
 // Mock API
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   createGame: mock(() =>
     Promise.resolve({
       gameId: "game-123",
@@ -59,7 +59,6 @@ mock.module("@/lib/api", () => ({
   ),
 }));
 
-// @ts-expect-error - jest-axe types not compatible with bun:test
 expect.extend(toHaveNoViolations);
 
 describe("Accessibility Tests", () => {
@@ -84,6 +83,10 @@ describe("Accessibility Tests", () => {
           id: "1",
           name: "Player One",
           scores: [1, 2, 3, 2, 2, 2, 4, 1, 1],
+          currentHole: 9,
+          rank: 1,
+          holesPlayed: 9,
+          parRelative: 0,
           totalScore: 18,
           randomise: null,
           penalties: [],
@@ -92,6 +95,10 @@ describe("Accessibility Tests", () => {
           id: "2",
           name: "Player Two",
           scores: [1, 3, 2, 2, 2, 2, 4, 1, 1],
+          currentHole: 9,
+          rank: 1,
+          holesPlayed: 9,
+          parRelative: 0,
           totalScore: 18,
           randomise: null,
           penalties: [],

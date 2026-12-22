@@ -1,14 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  getPenaltyOptions,
-  getRoutes,
-  getGameState,
-  PenaltyOption,
-} from "@/lib/api";
-import { RouteHole } from "@/lib/types";
+import type { PenaltyOption } from "@/lib/api";
+import { getPenaltyOptions, getRoutes, getGameState } from "@/lib/api";
+import type { RouteHole } from "@/lib/types";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { BackButton } from "@/app/how-to-play/BackButton";
 import { RoutesTable } from "@/components/RoutesTable";
@@ -90,8 +86,8 @@ type Props = {
   initialPenalties?: PenaltyOption[];
 };
 
-export function RulesContent({
-  fromGame = false,
+function useRules({
+  fromGame,
   initialRules,
   initialCourse,
   initialPenalties,
@@ -133,6 +129,102 @@ export function RulesContent({
       .finally(() => setIsRoutesLoading(false));
   }, [getGameCode, fromGame, initialCourse, initialPenalties]);
 
+  return {
+    rules,
+    penalties,
+    holes,
+    isPenaltiesLoading,
+    isRoutesLoading,
+    penaltiesError,
+    routesError,
+  };
+}
+
+function Unavailable({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-sm text-[var(--color-text-secondary)]">{children}</p>
+  );
+}
+
+function Penalties({
+  disabled,
+  loading,
+  failed,
+  penalties,
+}: {
+  disabled?: boolean;
+  loading: boolean;
+  failed: boolean;
+  penalties: PenaltyOption[];
+}) {
+  if (disabled) return <p>Penalties are off for this round.</p>;
+  if (loading) return <PenaltiesSkeleton />;
+  if (failed) {
+    return (
+      <Unavailable>
+        Penalty data unavailable — check your connection.
+      </Unavailable>
+    );
+  }
+  return <PenaltiesList penalties={penalties} />;
+}
+
+function Course({
+  loading,
+  failed,
+  holes,
+}: {
+  loading: boolean;
+  failed: boolean;
+  holes: RouteHole[];
+}) {
+  if (loading) return <RoutesTableSkeleton />;
+  if (failed) {
+    return (
+      <Unavailable>
+        Course data unavailable — check your connection.
+      </Unavailable>
+    );
+  }
+  return <RoutesTable holes={holes} />;
+}
+
+function HostInvitation() {
+  return (
+    <section className="lg:col-span-2 flex flex-wrap items-center justify-between gap-4 glass rounded-2xl p-6">
+      <div>
+        <h2 className="font-display text-2xl">Ready for your round?</h2>
+        <p className="mt-2 text-[var(--color-text-secondary)]">
+          Host a game, share the code, and record scores from your own phones.
+          No account or download needed.
+        </p>
+      </div>
+      <Link
+        href="/play?mode=host"
+        className="btn-gradient inline-flex min-h-12 items-center rounded-xl px-6 py-3"
+      >
+        Host a round →
+      </Link>
+    </section>
+  );
+}
+
+export function RulesContent({
+  fromGame = false,
+  initialRules,
+  initialCourse,
+  initialPenalties,
+}: Props) {
+  const {
+    rules,
+    penalties,
+    holes,
+    isPenaltiesLoading,
+    isRoutesLoading,
+    penaltiesError,
+    routesError,
+  } = useRules({ fromGame, initialRules, initialCourse, initialPenalties });
+
   return (
     <main className="page-container py-6 md:py-10">
       <div className="rules-grid grid gap-6">
@@ -172,51 +264,26 @@ export function RulesContent({
           <h3 className="text-[var(--color-error)] font-bold text-sm mb-2.5">
             Penalties
           </h3>
-          {rules.penaltiesDisabled ? (
-            <p>Penalties are off for this round.</p>
-          ) : isPenaltiesLoading ? (
-            <PenaltiesSkeleton />
-          ) : penaltiesError ? (
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              Penalty data unavailable — check your connection.
-            </p>
-          ) : (
-            <PenaltiesList penalties={penalties} />
-          )}
+          <Penalties
+            disabled={rules.penaltiesDisabled}
+            loading={isPenaltiesLoading}
+            failed={penaltiesError}
+            penalties={penalties}
+          />
         </Card>
 
         <Card as="section" padding="lg" rounded="lg" className="min-w-0">
           <h2 className="text-[var(--color-text)] font-bold text-[15px] mb-3">
             The Course
           </h2>
-          {isRoutesLoading ? (
-            <RoutesTableSkeleton />
-          ) : routesError ? (
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              Course data unavailable — check your connection.
-            </p>
-          ) : (
-            <RoutesTable holes={holes} />
-          )}
+          <Course
+            loading={isRoutesLoading}
+            failed={routesError}
+            holes={holes}
+          />
         </Card>
 
-        {!fromGame && (
-          <section className="lg:col-span-2 flex flex-wrap items-center justify-between gap-4 glass rounded-2xl p-6">
-            <div>
-              <h2 className="font-display text-2xl">Ready for your round?</h2>
-              <p className="mt-2 text-[var(--color-text-secondary)]">
-                Host a game, share the code, and record scores from your own
-                phones. No account or download needed.
-              </p>
-            </div>
-            <Link
-              href="/play?mode=host"
-              className="btn-gradient inline-flex min-h-12 items-center rounded-xl px-6 py-3"
-            >
-              Host a round →
-            </Link>
-          </section>
-        )}
+        {!fromGame && <HostInvitation />}
       </div>
     </main>
   );

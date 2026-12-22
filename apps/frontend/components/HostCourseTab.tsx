@@ -13,6 +13,7 @@ const CourseEditor = dynamic(
 );
 
 interface HostCourseTabProps {
+  hidden?: boolean;
   pubs: PubLocation[];
   course: RouteHole[];
   onSaveCourse: (holes: RouteHole[]) => Promise<void>;
@@ -23,24 +24,27 @@ interface HostCourseTabProps {
  * previously three separate destinations a host had to hunt for.
  */
 export function HostCourseTab({
+  hidden,
   pubs,
   course,
   onSaveCourse,
 }: HostCourseTabProps) {
   return (
-    <div className="host-grid grid min-h-0 min-w-0 flex-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <RouteMapCard pubs={pubs} />
+    <div className="min-w-0" hidden={hidden}>
+      <div className="host-grid grid min-h-0 min-w-0 flex-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <RouteMapCard pubs={pubs} />
 
-      {course.length === 0 ? (
-        <EmptyState
-          icon="🍺"
-          description="Course unavailable — reload to try again"
-        />
-      ) : (
-        <div className="min-w-0 space-y-4">
-          <CourseEditor holes={course} onSave={onSaveCourse} />
-        </div>
-      )}
+        {course.length === 0 ? (
+          <EmptyState
+            icon="🍺"
+            description="Course unavailable — reload to try again"
+          />
+        ) : (
+          <div className="min-w-0 space-y-4">
+            <CourseEditor holes={course} onSave={onSaveCourse} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

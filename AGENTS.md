@@ -42,6 +42,12 @@ Prefer maintained libraries over custom infrastructure. Keep vendor types in ada
 It also rejects ignored errors, and domain or application code that imports HTTP, SQL, JSON, or adapters.
 Apply these limits to tests too. Refactor instead of adding exclusions.
 
+## Frontend lint
+
+`bun run lint` in `apps/frontend` checks types, promises, complexity at most 15, and function length: 60 lines, or 100 in `.tsx` files.
+`bun run format` applies Prettier. CI fails on lint errors and on unformatted files.
+Function length is not limited in tests. A disabled rule needs a reason after `--`.
+
 ## Public contracts
 
 The REST API remains under `/api/v1`.

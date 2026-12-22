@@ -15,6 +15,57 @@ interface HostEventsTabProps {
   onOpenCustomEvent: () => void;
 }
 
+/** The list shown inside the round menu, where space is tight. */
+function CompactEvents({
+  loading,
+  events,
+  activeEvent,
+  activatingEventId,
+  onActivate,
+  onOpenCustomEvent,
+  eventLive,
+}: Omit<HostEventsTabProps, "canTrigger" | "compact"> & {
+  eventLive: boolean;
+}) {
+  return (
+    <section className="event-picker">
+      <div>
+        <h3 className="eyebrow">Round events</h3>
+        <button type="button" disabled={eventLive} onClick={onOpenCustomEvent}>
+          + Custom event
+        </button>
+      </div>
+      <p>
+        {eventLive
+          ? "End the current event to start another."
+          : "Choose an event to announce to everyone."}
+      </p>
+      {loading && <p role="status">Loading events…</p>}
+      <ul>
+        {events.map((event) => (
+          <li key={event.id}>
+            <button
+              type="button"
+              disabled={eventLive || !!activatingEventId}
+              onClick={() => onActivate(event)}
+            >
+              <span>
+                <strong>{event.title}</strong>
+                {event.description}
+              </span>
+              {activeEvent?.id === event.id ? (
+                <b>Live</b>
+              ) : (
+                <span aria-hidden="true">›</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * What a host lands on when opening the panel mid-game: trigger a preset or a one-off
  * event without navigating past course setup.
@@ -35,45 +86,15 @@ export function HostEventsTab({
 
   if (compact)
     return (
-      <section className="event-picker">
-        <div>
-          <h3 className="eyebrow">Round events</h3>
-          <button
-            type="button"
-            disabled={eventLive}
-            onClick={onOpenCustomEvent}
-          >
-            + Custom event
-          </button>
-        </div>
-        <p>
-          {eventLive
-            ? "End the current event to start another."
-            : "Choose an event to announce to everyone."}
-        </p>
-        {loading && <p role="status">Loading events…</p>}
-        <ul>
-          {events.map((event) => (
-            <li key={event.id}>
-              <button
-                type="button"
-                disabled={eventLive || !!activatingEventId}
-                onClick={() => onActivate(event)}
-              >
-                <span>
-                  <strong>{event.title}</strong>
-                  {event.description}
-                </span>
-                {activeEvent?.id === event.id ? (
-                  <b>Live</b>
-                ) : (
-                  <span aria-hidden="true">›</span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <CompactEvents
+        loading={loading}
+        events={events}
+        activeEvent={activeEvent}
+        activatingEventId={activatingEventId}
+        onActivate={onActivate}
+        onOpenCustomEvent={onOpenCustomEvent}
+        eventLive={eventLive}
+      />
     );
 
   return (

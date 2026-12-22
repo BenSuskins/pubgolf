@@ -41,47 +41,36 @@ function timedFetch(
     .finally(() => clearTimeout(id));
 }
 
+const FRIENDLY_MESSAGES: Record<string, string | undefined> = {
+  "Validation failed: name: Name must not be blank":
+    "Enter your name to continue.",
+  "Validation failed: host: Host name must not be blank":
+    "Enter your name to continue.",
+  "Only the host can activate events": "Only the host can start an event.",
+  "Only the host can end events": "Only the host can end an event.",
+  "Only the host can set pubs for this game":
+    "Only the host can change the pub route.",
+  "Only the host can change drinks and pars":
+    "Only the host can change the course.",
+  "Only the host can complete this game": "Only the host can end the round.",
+  "Invalid custom event":
+    "Check the event name and description, then try again.",
+  "This game has ended": "This round has ended.",
+  "Game is already completed": "This round has ended.",
+  "Cannot submit score to completed game":
+    "This round has ended, so scores can no longer be changed.",
+  "Cannot activate event on completed game":
+    "This round has ended, so events can no longer be started.",
+  "Cannot change the course of a completed game":
+    "This round has ended, so the course can no longer be changed.",
+};
+
 // Rewrites known backend messages into copy a player can act on.
 function friendlyMessage(status: number, backendMessage: string): string {
-  if (
-    backendMessage === "Validation failed: name: Name must not be blank" ||
-    backendMessage === "Validation failed: host: Host name must not be blank"
-  ) {
-    return "Enter your name to continue.";
-  }
-  if (backendMessage === "Only the host can activate events") {
-    return "Only the host can start an event.";
-  }
-  if (backendMessage === "Only the host can end events") {
-    return "Only the host can end an event.";
-  }
-  if (backendMessage === "Only the host can set pubs for this game") {
-    return "Only the host can change the pub route.";
-  }
-  if (backendMessage === "Only the host can change drinks and pars") {
-    return "Only the host can change the course.";
-  }
-  if (backendMessage === "Only the host can complete this game") {
-    return "Only the host can end the round.";
-  }
-  if (backendMessage === "Invalid custom event") {
-    return "Check the event name and description, then try again.";
-  }
-  if (
-    backendMessage === "This game has ended" ||
-    backendMessage === "Game is already completed"
-  ) {
-    return "This round has ended.";
-  }
-  if (backendMessage === "Cannot submit score to completed game") {
-    return "This round has ended, so scores can no longer be changed.";
-  }
-  if (backendMessage === "Cannot activate event on completed game") {
-    return "This round has ended, so events can no longer be started.";
-  }
-  if (backendMessage === "Cannot change the course of a completed game") {
-    return "This round has ended, so the course can no longer be changed.";
-  }
+  const known = Object.hasOwn(FRIENDLY_MESSAGES, backendMessage)
+    ? FRIENDLY_MESSAGES[backendMessage]
+    : undefined;
+  if (known) return known;
   if (isDuplicateName(backendMessage)) {
     return "That name's already taken in this round — try another.";
   }
@@ -97,33 +86,36 @@ function friendlyMessage(status: number, backendMessage: string): string {
   return backendMessage;
 }
 
-async function handleResponse<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const text = await response.text().catch(() => "");
-    let message = statusMessage(response.status, text);
-    let reason: "duplicate-name" | undefined;
-    try {
-      const json = JSON.parse(text);
-      message = json.message
-        ? friendlyMessage(response.status, json.message)
-        : message;
-      if (
-        response.status < 500 &&
-        json.message &&
-        isDuplicateName(json.message)
-      ) {
-        reason = "duplicate-name";
-      }
-    } catch {
-      if (text) message = text;
-    }
-    if (response.status >= 500) {
-      message =
-        "The service is unavailable. Check your round before trying again.";
-    }
-
-    throw new ApiError(response.status, message, reason);
+/** The backend's own message, or undefined when the body carries none. */
+function backendMessage(body: string): string | undefined {
+  try {
+    const { message } = JSON.parse(body) as { message?: unknown };
+    return typeof message === "string" && message ? message : undefined;
+  } catch {
+    return undefined;
   }
+}
+
+async function readError(response: Response): Promise<ApiError> {
+  const { status } = response;
+  const text = await response.text().catch(() => "");
+  if (status >= 500) {
+    return new ApiError(
+      status,
+      "The service is unavailable. Check your round before trying again.",
+    );
+  }
+  const message = backendMessage(text);
+  if (!message) return new ApiError(status, statusMessage(status, text));
+  return new ApiError(
+    status,
+    friendlyMessage(status, message),
+    isDuplicateName(message) ? "duplicate-name" : undefined,
+  );
+}
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) throw await readError(response);
 
   if (response.status === 204) {
     return undefined as T;
@@ -134,14 +126,13 @@ async function handleResponse<T>(response: Response): Promise<T> {
     return undefined as T;
   }
 
-  return JSON.parse(text);
+  return JSON.parse(text) as T;
 }
 
 function statusMessage(status: number, fallback: string): string {
   if (fallback) return fallback;
   if (status === 403) return "You don't have permission to do that";
   if (status === 404) return "Not found";
-  if (status >= 500) return "Server error — please try again";
   return "Something went wrong";
 }
 
@@ -150,23 +141,17 @@ async function fetchWithRetry<T>(
   maxRetries: number = 3,
   delayMs: number = 500,
 ): Promise<T> {
-  let lastError: Error | undefined;
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     try {
       return await fetchFunction();
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      lastError = error instanceof Error ? error : new Error(String(error));
-      if (attempt < maxRetries - 1) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, delayMs * (attempt + 1)),
-        );
+      if (attempt >= maxRetries) {
+        throw error instanceof Error ? error : new Error(String(error));
       }
+      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
     }
   }
-
-  throw lastError;
 }
 
 export interface ApiRequestOptions {

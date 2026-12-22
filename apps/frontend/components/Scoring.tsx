@@ -41,6 +41,83 @@ export function Scoring({
   );
 }
 
+function parDifference(difference: number): string {
+  if (difference === 0) return "On par";
+  return Math.abs(difference) + (difference < 0 ? " under par" : " over par");
+}
+
+type ScorePresetsProps = {
+  par: number;
+  parSelected: boolean;
+  penalties: PenaltyOption[];
+  penalty: PenaltyType | null;
+  disabled: boolean;
+  onPar: () => void;
+  onPenalty: (penalty: PenaltyType | null) => void;
+};
+
+function ScorePresets({
+  par,
+  parSelected,
+  penalties,
+  penalty,
+  disabled,
+  onPar,
+  onPenalty,
+}: ScorePresetsProps) {
+  return (
+    <div className="score-presets">
+      <button disabled={disabled} aria-pressed={parSelected} onClick={onPar}>
+        Par <b>{par}</b>
+      </button>
+      {penalties.map((p) => (
+        <button
+          key={p.type}
+          disabled={disabled}
+          aria-label={p.name + ", " + p.points + " strokes"}
+          aria-pressed={penalty === p.type}
+          onClick={() =>
+            onPenalty(p.type === penalty ? null : (p.type as PenaltyType))
+          }
+        >
+          {p.type === "SKIP" ? "Skip" : "Chunder"} <b>{p.points}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ScoreActions({
+  saving,
+  saveLabel,
+  onCancel,
+  onSave,
+}: {
+  saving: boolean;
+  saveLabel: string;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  return (
+    <div className="flex gap-4 mt-5">
+      <button
+        className="px-3 text-sm text-[var(--color-text-secondary)]"
+        disabled={saving}
+        onClick={onCancel}
+      >
+        Cancel
+      </button>
+      <button
+        className="btn-gradient flex-1 rounded-2xl py-4 text-lg"
+        disabled={saving}
+        onClick={onSave}
+      >
+        {saving ? "Saving…" : saveLabel}
+      </button>
+    </div>
+  );
+}
+
 function ScoreSheet({
   limits = defaultLimits,
   hole,
@@ -64,7 +141,7 @@ function ScoreSheet({
   const selected =
     penalties.find((p) => p.type === penalty) ??
     (penalty ? savedPenalty : null);
-  const diff = score - course.par;
+  const saveLabel = previous == null ? "Log it" : "Update score";
   async function save() {
     if (saving) return;
     setSaving(true);
@@ -108,57 +185,32 @@ function ScoreSheet({
         >
           {penalty
             ? "Replaces your sip count"
-            : diff === 0
-              ? "On par"
-              : Math.abs(diff) + (diff < 0 ? " under par" : " over par")}
+            : parDifference(score - course.par)}
         </p>
       </div>
-      <div className="score-presets">
-        <button
-          disabled={saving}
-          aria-pressed={!penalty && score === course.par}
-          onClick={() => {
-            setPenalty(null);
-            setScore(course.par);
-          }}
-        >
-          Par <b>{course.par}</b>
-        </button>
-        {penalties.map((p) => (
-          <button
-            key={p.type}
-            disabled={saving}
-            aria-label={p.name + ", " + p.points + " strokes"}
-            aria-pressed={penalty === p.type}
-            onClick={() =>
-              setPenalty(p.type === penalty ? null : (p.type as PenaltyType))
-            }
-          >
-            {p.type === "SKIP" ? "Skip" : "Chunder"} <b>{p.points}</b>
-          </button>
-        ))}
-      </div>
+      <ScorePresets
+        par={course.par}
+        parSelected={!penalty && score === course.par}
+        penalties={penalties}
+        penalty={penalty}
+        disabled={saving}
+        onPar={() => {
+          setPenalty(null);
+          setScore(course.par);
+        }}
+        onPenalty={setPenalty}
+      />
       {error && (
         <p role="alert" className="mt-4 text-sm text-[var(--color-error)]">
           {error}
         </p>
       )}
-      <div className="flex gap-4 mt-5">
-        <button
-          className="px-3 text-sm text-[var(--color-text-secondary)]"
-          disabled={saving}
-          onClick={onClose}
-        >
-          Cancel
-        </button>
-        <button
-          className="btn-gradient flex-1 rounded-2xl py-4 text-lg"
-          disabled={saving}
-          onClick={save}
-        >
-          {saving ? "Saving…" : previous == null ? "Log it" : "Update score"}
-        </button>
-      </div>
+      <ScoreActions
+        saving={saving}
+        saveLabel={saveLabel}
+        onCancel={onClose}
+        onSave={() => void save()}
+      />
     </BottomSheet>
   );
 }

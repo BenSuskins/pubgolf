@@ -3,7 +3,6 @@ import { render, screen } from "@testing-library/react";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { Card } from "./Card";
 
-// @ts-expect-error - jest-axe types not compatible with bun:test
 expect.extend(toHaveNoViolations);
 
 describe("Card", () => {

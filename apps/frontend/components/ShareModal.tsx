@@ -11,6 +11,35 @@ const QRCode = dynamic(() => import("react-qr-code"), {
   loading: () => <div aria-hidden="true" style={{ width: 180, height: 180 }} />,
 });
 
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return copyWithSelection(text);
+  }
+}
+
+/** For browsers that refuse the clipboard API, such as on an insecure page. */
+function copyWithSelection(text: string): boolean {
+  const textArea = document.createElement("textarea");
+  textArea.value = text;
+  document.body.appendChild(textArea);
+  const previousFocus = document.activeElement;
+  try {
+    textArea.select();
+    return document.execCommand("copy");
+  } catch {
+    // Both clipboard methods may be unavailable in embedded browsers.
+    return false;
+  } finally {
+    textArea.remove();
+    if (previousFocus instanceof HTMLElement) {
+      previousFocus.focus({ preventScroll: true });
+    }
+  }
+}
+
 interface ShareModalProps {
   gameCode: string;
   onClose: () => void;
@@ -30,36 +59,10 @@ export function ShareModal({ gameCode, onClose }: ShareModalProps) {
 
   const handleCopy = async () => {
     const link = getShareLink();
-    const markCopied = () => {
-      setManualLink("");
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    };
-    try {
-      await navigator.clipboard.writeText(link);
-      markCopied();
-    } catch {
-      const textArea = document.createElement("textarea");
-      textArea.value = link;
-      document.body.appendChild(textArea);
-      const previousFocus = document.activeElement;
-      try {
-        textArea.select();
-        if (document.execCommand("copy")) {
-          markCopied();
-          return;
-        }
-      } catch {
-        // Both clipboard methods may be unavailable in embedded browsers.
-      } finally {
-        textArea.remove();
-        if (previousFocus instanceof HTMLElement) {
-          previousFocus.focus({ preventScroll: true });
-        }
-      }
-      setCopied(false);
-      setManualLink(link);
-    }
+    const isCopied = await copyText(link);
+    setCopied(isCopied);
+    setManualLink(isCopied ? "" : link);
+    if (isCopied) setTimeout(() => setCopied(false), 2000);
   };
 
   const doneButton = (
@@ -107,7 +110,7 @@ export function ShareModal({ gameCode, onClose }: ShareModalProps) {
 
         <div className="space-y-3">
           <Button
-            onClick={handleCopy}
+            onClick={() => void handleCopy()}
             ariaLabel={
               copied
                 ? "Link copied to clipboard"

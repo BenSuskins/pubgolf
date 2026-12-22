@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, renderHook } from "@testing-library/react";
 import { useGameStream } from "./useGameStream";
-import { GameState } from "@/lib/types";
+import type { GameState } from "@/lib/types";
 
 class EventSourceFake extends EventTarget {
   static connections: EventSourceFake[] = [];
@@ -90,9 +90,11 @@ describe("useGameStream", () => {
   });
   test("does not connect without a game or while disabled", () => {
     const { rerender } = renderHook(
-      ({ gameCode, enabled }: { gameCode: string | null; enabled: boolean }) =>
+      ({ gameCode, enabled }) =>
         useGameStream({ gameCode, enabled, onGameStateUpdate: () => {} }),
-      { initialProps: { gameCode: null, enabled: true } },
+      {
+        initialProps: { gameCode: null as string | null, enabled: true },
+      },
     );
     rerender({ gameCode: "PAR001", enabled: false });
     expect(EventSourceFake.connections).toHaveLength(0);

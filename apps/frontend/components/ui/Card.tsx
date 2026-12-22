@@ -64,7 +64,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       lg: "p-6",
     };
 
-    const glowClasses = glow === "sm" ? "glow-sm" : glow === true ? "glow" : "";
+    const fullGlow = glow === true ? "glow" : "";
+    const glowClasses = glow === "sm" ? "glow-sm" : fullGlow;
 
     const roundedClasses = {
       md: "rounded-lg",

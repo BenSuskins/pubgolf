@@ -97,8 +97,7 @@ export const Typography = forwardRef<HTMLElement, TypographyProps>(
       `${variantClasses[variant]} ${appliedColorClass} ${gradientClass} ${className}`.trim();
 
     return (
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      <Component ref={ref as any} className={classes} {...rest}>
+      <Component ref={ref as React.Ref<never>} className={classes} {...rest}>
         {children}
       </Component>
     );

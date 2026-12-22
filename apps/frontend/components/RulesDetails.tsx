@@ -1,6 +1,7 @@
 import { buildRules } from "@/lib/constants";
-import { PenaltyOption } from "@/lib/api";
-import { PENALTY_EMOJI_MAP, PenaltyType, RouteHole } from "@/lib/types";
+import type { PenaltyOption } from "@/lib/api";
+import type { PenaltyType, RouteHole } from "@/lib/types";
+import { PENALTY_EMOJI_MAP } from "@/lib/types";
 
 export function RulesList({
   holes,

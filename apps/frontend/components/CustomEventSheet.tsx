@@ -69,7 +69,7 @@ export function CustomEventSheet({
           </button>
           <button
             type="button"
-            onClick={handleTrigger}
+            onClick={() => void handleTrigger()}
             disabled={triggering}
             className="btn-gradient flex-[1.4] rounded-xl py-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
           >

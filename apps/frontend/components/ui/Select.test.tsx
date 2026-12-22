@@ -5,7 +5,6 @@ import { axe, toHaveNoViolations } from "jest-axe";
 import { Select } from "./Select";
 import { createRef } from "react";
 
-// @ts-expect-error - jest-axe types not compatible with bun:test
 expect.extend(toHaveNoViolations);
 
 const testOptions = [

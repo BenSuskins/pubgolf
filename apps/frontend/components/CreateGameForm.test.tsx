@@ -5,7 +5,7 @@ import { CreateGameForm } from "./CreateGameForm";
 
 // Mock next/navigation
 const mockPush = mock(() => {});
-mock.module("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mock(() => {}),
@@ -18,7 +18,7 @@ mock.module("next/navigation", () => ({
 
 // Mock useLocalStorage
 const mockSetGameSession = mock(() => {});
-mock.module("@/hooks/useLocalStorage", () => ({
+void mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => ({
     setGameSession: mockSetGameSession,
     getGameCode: () => null,
@@ -36,7 +36,7 @@ const mockCreateGame = mock(() =>
     playerName: "Test User",
   }),
 );
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   createGame: mockCreateGame,
 }));
 

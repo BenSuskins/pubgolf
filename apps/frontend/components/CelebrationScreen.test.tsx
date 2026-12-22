@@ -1,7 +1,7 @@
 import { describe, test, expect, mock } from "bun:test";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { CelebrationScreen } from "./CelebrationScreen";
-import { Player } from "@/lib/types";
+import type { Player } from "@/lib/types";
 
 const createPlayer = (
   id: string,
@@ -11,8 +11,13 @@ const createPlayer = (
   id,
   name,
   scores: [1, 2, 2, 2, 2, 2, 4, 1, 1],
+  currentHole: 9,
+  rank: 1,
+  holesPlayed: 9,
+  parRelative: 0,
   totalScore,
   randomise: null,
+  penalties: [],
 });
 
 describe("CelebrationScreen", () => {

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { motion } from "motion/react";
-import { ActiveEvent } from "@/lib/types";
+import type { ActiveEvent } from "@/lib/types";
 import { Typography } from "./ui/Typography";
 import {
   overlayVariants,

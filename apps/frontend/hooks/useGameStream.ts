@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { GameState } from "@/lib/types";
+import type { GameState } from "@/lib/types";
 import { API_BASE_URL, gamePath } from "@/lib/apiLocation";
 
 interface UseGameStreamOptions {
@@ -39,9 +39,9 @@ export function useGameStream({
     const receiveSnapshot = (event: Event) => {
       if (disposed) return;
       try {
-        const state: GameState = JSON.parse(
+        const state = JSON.parse(
           (event as MessageEvent<string>).data,
-        );
+        ) as GameState;
         updateRef.current(state);
       } catch (error) {
         console.error("Failed to parse game state:", error);

@@ -6,6 +6,9 @@ import { ApiError } from "@/lib/apiTransport";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { Player, Randomise } from "@/lib/types";
 
+const ENDED = "This round has ended, so Wildcard is no longer available.";
+const ALL_PLAYED = "You’ve played every hole.";
+
 type Props = {
   gameCode: string;
   player: Player;
@@ -77,6 +80,17 @@ function DrawOdds({ initial }: { initial?: WheelOption[] }) {
   );
 }
 
+function drawErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) return "Couldn’t draw a card. Try again.";
+  const refused = error instanceof ApiError && error.status === 409;
+  if (!refused) return error.message;
+  if (error.message.includes("completed game")) return ENDED;
+  if (error.message.includes("already used"))
+    return "You’ve already drawn a card. Refresh to see it.";
+  if (error.message.includes("No more holes")) return ALL_PLAYED;
+  return error.message;
+}
+
 export function WildcardDraw({
   gameCode,
   player,
@@ -94,7 +108,6 @@ export function WildcardDraw({
   const result = drawn ?? previous ?? player.randomise;
   const hole = player.scores.findIndex((score) => score == null) + 1;
   const unavailable = player.capabilities?.canDrawWildcard === false;
-  const ended = "This round has ended, so Wildcard is no longer available.";
 
   async function draw() {
     if (unavailable || busy || result || blocked || !hole || completed) return;
@@ -113,21 +126,8 @@ export function WildcardDraw({
       setDrawn(outcome);
       onDraw?.(outcome);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        setBlocked(true);
-        if (err.message.includes("completed game")) setError(ended);
-        else if (err.message.includes("already used"))
-          setError("You’ve already drawn a card. Refresh to see it.");
-        else if (err.message.includes("No more holes"))
-          setError("You’ve played every hole.");
-        else setError(err.message);
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Couldn’t draw a card. Try again.",
-        );
-      }
+      if (err instanceof ApiError && err.status === 409) setBlocked(true);
+      setError(drawErrorMessage(err));
     } finally {
       setBusy(false);
       onBusy?.(false);
@@ -135,7 +135,8 @@ export function WildcardDraw({
   }
 
   if (!result && (completed || !hole))
-    return <p>{completed ? ended : "You’ve played every hole."}</p>;
+    return <p>{completed ? ENDED : ALL_PLAYED}</p>;
+  const drawLabel = busy ? "Drawing…" : "Draw for hole " + hole;
   return (
     <div className="wild-draw">
       <p>
@@ -145,18 +146,14 @@ export function WildcardDraw({
       </p>
       <button
         className="deal-button"
-        onClick={draw}
+        onClick={() => void draw()}
         disabled={unavailable || !!result || busy || blocked}
         aria-label={result ? "Wildcard used" : "Draw for hole " + hole}
         aria-busy={busy}
       >
         <WildcardDeck result={result ?? undefined} />
         <span className={result ? "deal-saved" : "btn-gradient"}>
-          {result
-            ? "Wildcard used"
-            : busy
-              ? "Drawing…"
-              : "Draw for hole " + hole}
+          {result ? "Wildcard used" : drawLabel}
         </span>
       </button>
       <p role="status" className="sr-only">

@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 
+function formatScore(score: number): string {
+  if (score === 0) return "E";
+  return score > 0 ? "+" + score : "−" + Math.abs(score);
+}
+
 export function PracticeHole() {
   const [sips, setSips] = useState(2);
   const score = sips - 3;
@@ -22,13 +27,7 @@ export function PracticeHole() {
               {players.findIndex((p) => p.score === player.score) + 1}
             </span>
             {player.name}
-            <b>
-              {player.score === 0
-                ? "E"
-                : player.score > 0
-                  ? "+" + player.score
-                  : "−" + Math.abs(player.score)}
-            </b>
+            <b>{formatScore(player.score)}</b>
           </li>
         ))}
       </ol>

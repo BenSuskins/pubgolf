@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { roundLabels } from "@/lib/roundLanguage";
 import { joinGame } from "@/lib/api";
@@ -9,6 +9,32 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 import { ErrorMessage } from "./ui/ErrorMessage";
+
+function entryProblem(name: string, gameCode: string): string | null {
+  if (name.trim().length < 2) {
+    return "Enter a name with at least 2 characters.";
+  }
+  if (!gameCode.trim()) return "Enter the game code to join the round.";
+  return null;
+}
+
+/** An invite link fills in the code, so the player only has a name to type. */
+function useFocusWhenInvited(
+  nameInputRef: RefObject<HTMLInputElement | null>,
+  searchParams: { get: (name: string) => string | null },
+) {
+  useEffect(() => {
+    const codeFromUrl = searchParams.get("gameCode");
+    if (codeFromUrl) {
+      // Let the entry transition finish before opening a mobile keyboard.
+      const timer = setTimeout(() => {
+        nameInputRef.current?.focus();
+      }, 250);
+
+      return () => clearTimeout(timer);
+    }
+  }, [nameInputRef, searchParams]);
+}
 
 export function JoinGameForm() {
   const router = useRouter();
@@ -23,29 +49,15 @@ export function JoinGameForm() {
   const { setGameSession } = useLocalStorage();
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const codeFromUrl = searchParams.get("gameCode");
-    if (codeFromUrl) {
-      // Let the entry transition finish before opening a mobile keyboard.
-      const timer = setTimeout(() => {
-        nameInputRef.current?.focus();
-      }, 250);
-
-      return () => clearTimeout(timer);
-    }
-  }, [searchParams]);
+  useFocusWhenInvited(nameInputRef, searchParams);
 
   const join = async (rejoin: boolean) => {
     setError("");
     setOfferRejoin(false);
 
-    if (name.trim().length < 2) {
-      setError("Enter a name with at least 2 characters.");
-      return;
-    }
-
-    if (!gameCode.trim()) {
-      setError("Enter the game code to join the round.");
+    const problem = entryProblem(name, gameCode);
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -79,9 +91,9 @@ export function JoinGameForm() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    await join(false);
+    void join(false);
   };
 
   return (
@@ -112,7 +124,7 @@ export function JoinGameForm() {
       {offerRejoin && (
         <Button
           type="button"
-          onClick={() => join(true)}
+          onClick={() => void join(true)}
           disabled={loading}
           variant="secondary"
           className="w-full"

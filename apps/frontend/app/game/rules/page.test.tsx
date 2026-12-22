@@ -5,18 +5,18 @@ import { ApiError } from "@/lib/apiTransport";
 const read = mock(async () => ({ players: [{ id: "guest" }] }));
 const session = new Map<string, string>();
 
-mock.module("next/headers", () => ({
+void mock.module("next/headers", () => ({
   cookies: async () => ({
     get: (key: string) => ({ value: session.get(key) }),
   }),
 }));
-mock.module("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error("redirect " + url);
   },
   useRouter: () => ({}),
 }));
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   ApiError,
   getServerGameState: read,
   getServerRoute: mock(),

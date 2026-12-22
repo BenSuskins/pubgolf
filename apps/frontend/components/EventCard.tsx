@@ -1,6 +1,6 @@
 "use client";
 
-import { GameEvent } from "@/lib/types";
+import type { GameEvent } from "@/lib/types";
 
 interface EventCardProps {
   event: GameEvent;

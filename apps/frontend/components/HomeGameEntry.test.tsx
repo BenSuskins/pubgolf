@@ -3,11 +3,11 @@ import { render, screen } from "@testing-library/react";
 import { HomeGameEntry } from "./HomeGameEntry";
 
 const parameters = new URLSearchParams();
-mock.module("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   useSearchParams: () => parameters,
   useRouter: () => ({ push: mock(() => {}) }),
 }));
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   getGameState: mock(() => Promise.resolve({})),
 }));
 

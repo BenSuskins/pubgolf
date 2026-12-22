@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Player, PENALTY_EMOJI_MAP, PenaltyType } from "@/lib/types";
+import type { Player, PenaltyType } from "@/lib/types";
+import { PENALTY_EMOJI_MAP } from "@/lib/types";
 import { hasPlayedHole, formatParRelative } from "@/lib/scoring";
 import {
   staggerContainerVariants,
@@ -44,7 +45,7 @@ function HoleStrip({ player, pars, onScore }: HoleStripProps) {
         const holeNumber = holeIndex + 1;
         const wildcard =
           player.randomise?.hole === holeNumber ? player.randomise : null;
-        const penalty = player.penalties?.find((p) => p.hole === holeNumber);
+        const penalty = player.penalties.find((p) => p.hole === holeNumber);
         const isPlayed = hasPlayedHole(score);
 
         const Cell = onScore ? "button" : "div";
@@ -107,6 +108,147 @@ function HoleStrip({ player, pars, onScore }: HoleStripProps) {
   );
 }
 
+interface PlayerIdentityProps {
+  player: Player;
+  isLeader: boolean;
+  isCurrentPlayer: boolean;
+  isHost: boolean;
+}
+
+function PlayerIdentity({
+  player,
+  isLeader,
+  isCurrentPlayer,
+  isHost,
+}: PlayerIdentityProps) {
+  return (
+    <>
+      <span
+        className={`w-5 font-display text-base ${
+          isLeader
+            ? "text-[var(--color-primary)]"
+            : "text-[var(--color-text-secondary)]"
+        }`}
+      >
+        {player.rank}
+      </span>
+      <span
+        className={`w-[30px] h-[30px] rounded-full flex items-center justify-center font-bold text-[13px] shrink-0 ${
+          isLeader
+            ? "bg-[var(--color-primary)] text-[var(--color-ink)]"
+            : "bg-[var(--color-border-subtle)] text-[var(--color-text)]"
+        }`}
+        aria-hidden="true"
+      >
+        {player.name.charAt(0).toUpperCase()}
+      </span>
+      <span className="flex-1 min-w-0 flex items-center gap-2">
+        <span
+          className="font-semibold text-[0.9375rem] truncate"
+          title={player.name}
+        >
+          {player.name}
+        </span>
+        {isCurrentPlayer && (
+          <span className="eyebrow text-[var(--color-accent)]">You</span>
+        )}
+        {isHost && (
+          <span
+            className="text-sm shrink-0"
+            role="img"
+            aria-label="Round host"
+            title="Host"
+          >
+            👑
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
+interface LeaderboardRowProps extends PlayerIdentityProps {
+  pars: number[];
+  isExpanded: boolean;
+  onToggle: () => void;
+  onScore?: (hole: number) => void;
+}
+
+function LeaderboardRow({
+  player,
+  pars,
+  isLeader,
+  isCurrentPlayer,
+  isHost,
+  isExpanded,
+  onToggle,
+  onScore,
+}: LeaderboardRowProps) {
+  const reduced = useReducedMotion();
+  const hasPlayed = player.holesPlayed > 0;
+  const { parRelative } = player;
+
+  return (
+    <motion.li
+      layout={reduced ? false : "position"}
+      transition={{
+        layout: { duration: 0.42, delay: 0.18, ease: "easeInOut" },
+      }}
+      variants={staggerItemVariants}
+      className="list-none"
+    >
+      <div
+        className={`rounded-[14px] px-3 py-0.5 ${
+          isLeader ? "surface-gold" : "glass"
+        } ${isCurrentPlayer ? "ring-1 ring-[var(--color-primary)]/40" : ""}`}
+      >
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          className="w-full min-h-11 flex items-center gap-2.5 text-left"
+        >
+          <PlayerIdentity
+            player={player}
+            isLeader={isLeader}
+            isCurrentPlayer={isCurrentPlayer}
+            isHost={isHost}
+          />
+          <span
+            className={`font-display text-lg ${parRelativeColor(parRelative, hasPlayed)}`}
+            aria-label={`Total score ${player.totalScore}, ${
+              hasPlayed ? formatParRelative(parRelative) : "no holes played"
+            }`}
+          >
+            {hasPlayed ? formatParRelative(parRelative) : "–"}
+          </span>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={`ml-1 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+          >
+            <path
+              d="M6 9l6 6 6-6"
+              stroke="var(--color-text-secondary)"
+              strokeWidth="2"
+            />
+          </svg>
+        </button>
+        {isExpanded && (
+          <HoleStrip
+            onScore={isCurrentPlayer ? onScore : undefined}
+            player={player}
+            pars={pars}
+          />
+        )}
+      </div>
+    </motion.li>
+  );
+}
+
 export function Leaderboard({
   players,
   pars,
@@ -114,7 +256,6 @@ export function Leaderboard({
   hostPlayerId,
   onScore,
 }: LeaderboardProps) {
-  const reduced = useReducedMotion();
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(
     new Set(),
   );
@@ -164,114 +305,19 @@ export function Leaderboard({
       className="space-y-1.5 list-none p-0 m-0"
       aria-label="Leaderboard"
     >
-      {players.map((player) => {
-        const rank = player.rank;
-        const isLeader = rank === 1 && !noHolesPlayedYet;
-        const isCurrentPlayer = player.id === currentPlayerId;
-        const isHost = player.id === hostPlayerId;
-        const isExpanded = expandedPlayerIds.has(player.id);
-        const hasPlayed = player.holesPlayed > 0;
-        const parRelative = player.parRelative;
-
-        return (
-          <motion.li
-            key={player.id}
-            layout={reduced ? false : "position"}
-            transition={{
-              layout: { duration: 0.42, delay: 0.18, ease: "easeInOut" },
-            }}
-            variants={staggerItemVariants}
-            className="list-none"
-          >
-            <div
-              className={`rounded-[14px] px-3 py-0.5 ${
-                isLeader ? "surface-gold" : "glass"
-              } ${isCurrentPlayer ? "ring-1 ring-[var(--color-primary)]/40" : ""}`}
-            >
-              <button
-                type="button"
-                onClick={() => toggleExpanded(player.id)}
-                aria-expanded={isExpanded}
-                className="w-full min-h-11 flex items-center gap-2.5 text-left"
-              >
-                <span
-                  className={`w-5 font-display text-base ${
-                    isLeader
-                      ? "text-[var(--color-primary)]"
-                      : "text-[var(--color-text-secondary)]"
-                  }`}
-                >
-                  {rank}
-                </span>
-                <span
-                  className={`w-[30px] h-[30px] rounded-full flex items-center justify-center font-bold text-[13px] shrink-0 ${
-                    isLeader
-                      ? "bg-[var(--color-primary)] text-[var(--color-ink)]"
-                      : "bg-[var(--color-border-subtle)] text-[var(--color-text)]"
-                  }`}
-                  aria-hidden="true"
-                >
-                  {player.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="flex-1 min-w-0 flex items-center gap-2">
-                  <span
-                    className="font-semibold text-[0.9375rem] truncate"
-                    title={player.name}
-                  >
-                    {player.name}
-                  </span>
-                  {isCurrentPlayer && (
-                    <span className="eyebrow text-[var(--color-accent)]">
-                      You
-                    </span>
-                  )}
-                  {isHost && (
-                    <span
-                      className="text-sm shrink-0"
-                      role="img"
-                      aria-label="Round host"
-                      title="Host"
-                    >
-                      👑
-                    </span>
-                  )}
-                </span>
-                <span
-                  className={`font-display text-lg ${parRelativeColor(parRelative, hasPlayed)}`}
-                  aria-label={`Total score ${player.totalScore}, ${
-                    hasPlayed
-                      ? formatParRelative(parRelative)
-                      : "no holes played"
-                  }`}
-                >
-                  {hasPlayed ? formatParRelative(parRelative) : "–"}
-                </span>
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                  className={`ml-1 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                >
-                  <path
-                    d="M6 9l6 6 6-6"
-                    stroke="var(--color-text-secondary)"
-                    strokeWidth="2"
-                  />
-                </svg>
-              </button>
-              {isExpanded && (
-                <HoleStrip
-                  onScore={isCurrentPlayer ? onScore : undefined}
-                  player={player}
-                  pars={pars}
-                />
-              )}
-            </div>
-          </motion.li>
-        );
-      })}
+      {players.map((player) => (
+        <LeaderboardRow
+          key={player.id}
+          player={player}
+          pars={pars}
+          isLeader={player.rank === 1 && !noHolesPlayedYet}
+          isCurrentPlayer={player.id === currentPlayerId}
+          isHost={player.id === hostPlayerId}
+          isExpanded={expandedPlayerIds.has(player.id)}
+          onToggle={() => toggleExpanded(player.id)}
+          onScore={onScore}
+        />
+      ))}
     </motion.ol>
   );
 }

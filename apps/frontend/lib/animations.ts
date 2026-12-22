@@ -1,4 +1,4 @@
-import { Variants, Transition } from "motion/react";
+import type { Variants, Transition } from "motion/react";
 
 export const transitions = {
   fast: { duration: 0.2, ease: "easeOut" } as Transition,

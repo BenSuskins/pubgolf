@@ -1,6 +1,6 @@
 "use client";
 
-import { ActiveEvent } from "@/lib/types";
+import type { ActiveEvent } from "@/lib/types";
 
 interface EventBannerProps {
   event: ActiveEvent;

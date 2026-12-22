@@ -1,5 +1,6 @@
-import { render, RenderOptions } from "@testing-library/react";
-import { ReactElement, ReactNode } from "react";
+import type { RenderOptions } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
 
 type CustomRenderOptions = Omit<RenderOptions, "wrapper">;
 

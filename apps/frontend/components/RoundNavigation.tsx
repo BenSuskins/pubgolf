@@ -12,6 +12,7 @@ import type {
   Player,
   PubLocation,
   Randomise,
+  RouteHole,
 } from "@/lib/types";
 import { GolfBallLogo } from "./GolfBallLogo";
 import { BottomSheet } from "./ui/BottomSheet";
@@ -132,6 +133,131 @@ function CourseSheet({
   );
 }
 
+function RoundBar({
+  canInvite,
+  onInvite,
+  onMenu,
+}: {
+  canInvite: boolean;
+  onInvite: () => void;
+  onMenu: () => void;
+}) {
+  return (
+    <header className="round-bar">
+      <div className="font-display flex items-center gap-1.5">
+        <GolfBallLogo size={23} />
+        PUB GOLF
+      </div>
+      {canInvite && (
+        <button onClick={onInvite}>
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <circle cx="9" cy="7" r="4" />
+            <path d="M2 21v-2a7 7 0 0 1 14 0v2M19 6v8m-4-4h8" />
+          </svg>
+          {labels.invite}
+        </button>
+      )}
+      <button onClick={onMenu}>
+        <span aria-hidden="true">☰</span>
+        {labels.menu}
+      </button>
+    </header>
+  );
+}
+
+function HoleBanner({
+  hole,
+  holes,
+  pub,
+  player,
+  isPlayed,
+}: {
+  hole: RouteHole;
+  holes: RouteHole[];
+  pub?: PubLocation;
+  player?: Player;
+  isPlayed: boolean;
+}) {
+  const directions = pub && !isPlayed ? walkingDirections(pub) : null;
+  return (
+    <div className="hole-banner">
+      <p className="eyebrow text-[var(--color-accent)]">
+        Hole {hole.hole} of {holes.length} · Par {hole.par}
+      </p>
+      <h2 className="font-display">
+        {pub?.name.split(",")[0] || "Hole " + hole.hole}
+      </h2>
+      <DrinkChoices hole={hole} />
+      <div className="hole-progress" aria-hidden="true">
+        {holes.map((h) => (
+          <span
+            key={h.hole}
+            data-played={player?.scores[h.hole - 1] != null}
+            data-current={hole.hole === h.hole}
+          />
+        ))}
+      </div>
+      {directions && pub && (
+        <a
+          className="round-link hole-directions"
+          href={directions}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>
+            Walking directions
+            <span className="sr-only"> to {pub.name} (opens in a new tab)</span>
+          </span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    </div>
+  );
+}
+
+function RoundDock({
+  hasRoute,
+  wildcardLabel,
+  onCourse,
+  onWildcard,
+  onScore,
+}: {
+  hasRoute: boolean;
+  /** Null when the player has no wildcard to draw or see. */
+  wildcardLabel: string | null;
+  onCourse: () => void;
+  onWildcard: () => void;
+  onScore?: () => void;
+}) {
+  return (
+    <nav aria-label="Round actions" className="score-dock">
+      <button onClick={onCourse}>
+        <FoldMap />
+        {hasRoute ? labels.route : labels.course}
+      </button>
+      {wildcardLabel && (
+        <button onClick={onWildcard}>
+          <Cards />
+          {wildcardLabel}
+        </button>
+      )}
+      {onScore && (
+        <button className="btn-gradient" onClick={onScore}>
+          {labels.score}
+        </button>
+      )}
+    </nav>
+  );
+}
+
 export function RoundNavigation({
   game,
   player,
@@ -150,81 +276,28 @@ export function RoundNavigation({
   const wildcard = player?.randomise ?? savedDraw;
   const close = () => show(null);
   const active = game.status !== "COMPLETED";
-  const referencePlayer = player ?? game.players[0];
+  const referencePlayer = player ?? game.players.at(0);
   const current = referencePlayer?.currentHole ?? 1;
   const hole = game.holes.find((h) => h.hole === current);
-  const pub = pubs.find((p) => p.hole === current);
-  const directions =
-    pub && referencePlayer?.scores[current - 1] == null
-      ? walkingDirections(pub)
-      : null;
-  const courseLabel = pubs.length ? labels.route : labels.course;
   const actions = capabilities(game, player?.id);
+  const canOpenWildcard =
+    active && player && (wildcard || actions.canDrawWildcard);
+  const wildcardLabel = wildcard ? labels.result : labels.wildcard;
   return (
     <>
-      <header className="round-bar">
-        <div className="font-display flex items-center gap-1.5">
-          <GolfBallLogo size={23} />
-          PUB GOLF
-        </div>
-        {actions.canInvitePlayers && (
-          <button onClick={() => show("invite")}>
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <circle cx="9" cy="7" r="4" />
-              <path d="M2 21v-2a7 7 0 0 1 14 0v2M19 6v8m-4-4h8" />
-            </svg>
-            {labels.invite}
-          </button>
-        )}
-        <button onClick={() => show("menu")}>
-          <span aria-hidden="true">☰</span>
-          {labels.menu}
-        </button>
-      </header>
+      <RoundBar
+        canInvite={actions.canInvitePlayers}
+        onInvite={() => show("invite")}
+        onMenu={() => show("menu")}
+      />
       {active && hole && (
-        <div className="hole-banner">
-          <p className="eyebrow text-[var(--color-accent)]">
-            Hole {current} of {game.holes.length} · Par {hole.par}
-          </p>
-          <h2 className="font-display">
-            {pub?.name.split(",")[0] || "Hole " + current}
-          </h2>
-          <DrinkChoices hole={hole} />
-          <div className="hole-progress" aria-hidden="true">
-            {game.holes.map((h) => (
-              <span
-                key={h.hole}
-                data-played={player?.scores[h.hole - 1] != null}
-                data-current={current === h.hole}
-              />
-            ))}
-          </div>
-          {directions && pub && (
-            <a
-              className="round-link hole-directions"
-              href={directions}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>
-                Walking directions
-                <span className="sr-only">
-                  {" "}
-                  to {pub.name} (opens in a new tab)
-                </span>
-              </span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          )}
-        </div>
+        <HoleBanner
+          hole={hole}
+          holes={game.holes}
+          pub={pubs.find((p) => p.hole === current)}
+          player={player}
+          isPlayed={referencePlayer?.scores[current - 1] != null}
+        />
       )}
       <div className="flex items-center justify-between">
         <h1 className="round-title">Leaderboard</h1>
@@ -234,23 +307,13 @@ export function RoundNavigation({
         </span>
       </div>
       {children}
-      <nav aria-label="Round actions" className="score-dock">
-        <button onClick={() => show("course")}>
-          <FoldMap />
-          {courseLabel}
-        </button>
-        {active && player && (wildcard || actions.canDrawWildcard) && (
-          <button onClick={() => show("wildcard")}>
-            <Cards />
-            {wildcard ? labels.result : labels.wildcard}
-          </button>
-        )}
-        {onScore && (
-          <button className="btn-gradient" onClick={onScore}>
-            {labels.score}
-          </button>
-        )}
-      </nav>
+      <RoundDock
+        hasRoute={pubs.length > 0}
+        wildcardLabel={canOpenWildcard ? wildcardLabel : null}
+        onCourse={() => show("course")}
+        onWildcard={() => show("wildcard")}
+        onScore={onScore}
+      />
       <AnimatePresence mode="wait">
         {sheet === "invite" && actions.canInvitePlayers && (
           <ShareModal key="invite" gameCode={game.gameCode} onClose={close} />

@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { HoleChips } from "./HoleChips";
 
-// @ts-expect-error - jest-axe types not compatible with bun:test
 expect.extend(toHaveNoViolations);
 
 const pars = [1, 3, 2, 2, 2, 2, 4, 1, 1];

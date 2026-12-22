@@ -6,7 +6,7 @@ import Link from "next/link";
 import { roundLabels } from "@/lib/roundLanguage";
 import { getRoute } from "@/lib/api";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { RouteData } from "@/lib/types";
+import type { RouteData } from "@/lib/types";
 import dynamic from "next/dynamic";
 
 const GameMap = dynamic(() => import("@/components/GameMap"), {
@@ -17,6 +17,56 @@ const GameMap = dynamic(() => import("@/components/GameMap"), {
     </div>
   ),
 });
+
+const NO_ROUTE = "The host has not added a pub route yet.";
+
+function LoadingMap() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)]">
+      <div className="text-center">
+        <div className="w-16 h-16 border-4 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-[var(--color-text-secondary)]">Loading map...</p>
+      </div>
+    </div>
+  );
+}
+
+function MapUnavailable({
+  error,
+  onRetry,
+}: {
+  error: string;
+  onRetry: () => void;
+}) {
+  const isTransient = error !== NO_ROUTE;
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] p-4">
+      <div className="max-w-md w-full text-center space-y-4">
+        <div className="text-4xl">🗺️</div>
+        <h1 className="round-title">Map unavailable</h1>
+        <p className="text-[var(--color-text-secondary)]">
+          {error || "Couldn't load the map. Try again."}
+        </p>
+        <div className="flex flex-col gap-3">
+          {isTransient && (
+            <button
+              onClick={onRetry}
+              className="inline-block px-6 py-3 btn-gradient rounded-lg"
+            >
+              Try Again
+            </button>
+          )}
+          <Link
+            href="/game"
+            className="inline-block px-6 py-3 glass rounded-lg border border-[var(--color-border)]"
+          >
+            Back to Leaderboard
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function RouteMap({
   initialRoute,
@@ -29,9 +79,7 @@ export default function RouteMap({
   >();
   const [loading, setLoading] = useState(!initialRoute);
   const [error, setError] = useState(
-    initialRoute?.pubs.length === 0
-      ? "The host has not added a pub route yet."
-      : "",
+    initialRoute?.pubs.length === 0 ? NO_ROUTE : "",
   );
   const router = useRouter();
   const { getGameCode } = useLocalStorage();
@@ -47,7 +95,7 @@ export default function RouteMap({
       const data = await getRoute(gameCode);
       setError("");
       if (data.pubs.length === 0) {
-        setError("The host has not added a pub route yet.");
+        setError(NO_ROUTE);
         return;
       }
       setRouteData(data);
@@ -64,9 +112,8 @@ export default function RouteMap({
 
   useEffect(() => {
     if (!initialRoute) {
-      // The request settles before fetchRouteData updates state.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      fetchRouteData();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state changes after the request, not during the effect
+      void fetchRouteData();
     }
 
     if ("geolocation" in navigator) {
@@ -84,48 +131,17 @@ export default function RouteMap({
     }
   }, [fetchRouteData, initialRoute]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)]">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-[var(--color-text-secondary)]">Loading map...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingMap />;
 
   if (error || !routeData) {
-    const isTransient = error !== "The host has not added a pub route yet.";
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] p-4">
-        <div className="max-w-md w-full text-center space-y-4">
-          <div className="text-4xl">🗺️</div>
-          <h1 className="round-title">Map unavailable</h1>
-          <p className="text-[var(--color-text-secondary)]">
-            {error || "Couldn't load the map. Try again."}
-          </p>
-          <div className="flex flex-col gap-3">
-            {isTransient && (
-              <button
-                onClick={() => {
-                  setLoading(true);
-                  void fetchRouteData();
-                }}
-                className="inline-block px-6 py-3 btn-gradient rounded-lg"
-              >
-                Try Again
-              </button>
-            )}
-            <Link
-              href="/game"
-              className="inline-block px-6 py-3 glass rounded-lg border border-[var(--color-border)]"
-            >
-              Back to Leaderboard
-            </Link>
-          </div>
-        </div>
-      </div>
+      <MapUnavailable
+        error={error}
+        onRetry={() => {
+          setLoading(true);
+          void fetchRouteData();
+        }}
+      />
     );
   }
 

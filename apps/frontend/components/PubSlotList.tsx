@@ -1,6 +1,6 @@
 "use client";
 
-import { Pub } from "@/lib/types";
+import type { Pub } from "@/lib/types";
 
 interface PubSlotListProps {
   pubs: Pub[];

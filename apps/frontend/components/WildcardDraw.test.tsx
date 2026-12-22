@@ -4,7 +4,7 @@ import { WildcardDraw } from "./WildcardDraw";
 import type { Player } from "@/lib/types";
 
 const draw = mock(async () => ({ hole: 2, result: "Free Choice" }));
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   getRandomiseOptions: async () => ({
     options: [
       { option: "Free Choice", optionSize: 1 },
@@ -13,7 +13,7 @@ mock.module("@/lib/api", () => ({
   }),
   spinWheel: draw,
 }));
-mock.module("@/hooks/useLocalStorage", () => ({
+void mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => ({
     getGameCode: () => "par001",
     getPlayerId: () => "me",
@@ -27,6 +27,7 @@ const player: Player = {
   rank: 1,
   holesPlayed: 1,
   totalScore: 0,
+  parRelative: 0,
   scores: [0, null, null],
   penalties: [],
   randomise: null,

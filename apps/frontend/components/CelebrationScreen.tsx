@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Player } from "@/lib/types";
+import type { Player } from "@/lib/types";
 import { Typography } from "./ui/Typography";
 import {
   overlayVariants,

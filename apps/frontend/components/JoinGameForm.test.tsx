@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/apiTransport";
 // Mock next/navigation
 const mockPush = mock(() => {});
 const mockSearchParams = new URLSearchParams();
-mock.module("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mock(() => {}),
@@ -21,7 +21,7 @@ mock.module("next/navigation", () => ({
 
 // Mock useLocalStorage
 const mockSetGameSession = mock(() => {});
-mock.module("@/hooks/useLocalStorage", () => ({
+void mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => ({
     setGameSession: mockSetGameSession,
     getGameCode: () => null,
@@ -39,7 +39,7 @@ const mockJoinGame = mock(() =>
     playerName: "Test Player",
   }),
 );
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   joinGame: mockJoinGame,
 }));
 

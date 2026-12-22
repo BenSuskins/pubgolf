@@ -99,6 +99,32 @@ function QuickRules({ game, penalties }: Pick<Props, "game" | "penalties">) {
   );
 }
 
+function useHostEvents(
+  gameCode: string,
+  canManage: boolean,
+  initialEvents?: GameEvent[],
+) {
+  const [events, setEvents] = useState(initialEvents);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!canManage || initialEvents) return;
+    let cancelled = false;
+    getAvailableEvents(gameCode)
+      .then((data) => {
+        if (!cancelled) setEvents(data.events);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canManage, gameCode, initialEvents]);
+
+  return { events, failed };
+}
+
 export function RoundMenu({
   game,
   pubs,
@@ -110,26 +136,14 @@ export function RoundMenu({
 }: Props) {
   const [section, setSection] = useState<Section>("Rules");
   const [courseOpened, setCourseOpened] = useState(false);
-  const [events, setEvents] = useState(initialEvents);
-  const [failed, setFailed] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const canManage = actions.canEditCourse;
+  const { events, failed } = useHostEvents(
+    game.gameCode,
+    canManage,
+    initialEvents,
+  );
   const current = canManage ? section : "Rules";
-
-  useEffect(() => {
-    if (!canManage || initialEvents) return;
-    let cancelled = false;
-    getAvailableEvents(game.gameCode)
-      .then((data) => {
-        if (!cancelled) setEvents(data.events);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [canManage, game.gameCode, initialEvents]);
 
   function select(next: Section) {
     if (current === next) return;

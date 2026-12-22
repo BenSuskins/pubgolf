@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { ShareModal } from "./ShareModal";
 
 // Mock react-qr-code
-mock.module("react-qr-code", () => ({
+void mock.module("react-qr-code", () => ({
   default: ({ value }: { value: string }) => (
     <div data-testid="qr-code" data-value={value}>
       QR Code Mock

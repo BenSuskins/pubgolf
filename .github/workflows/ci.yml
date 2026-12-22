@@ -51,6 +51,7 @@ jobs:
       working-directory: apps/frontend
       scripts: |
         bun run lint
+        bun run format:check
         bun run build
         bun run test
 

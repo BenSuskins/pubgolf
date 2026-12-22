@@ -34,7 +34,8 @@ export function RoundInvite({ initialGame }: { initialGame: GameState }) {
 
   async function share() {
     try {
-      if (navigator.share) {
+      // Desktop browsers may not offer the share sheet.
+      if (typeof navigator.share === "function") {
         await navigator.share({
           title: "Pub Golf",
           text: "Join my round · " + gameCode,
@@ -79,7 +80,7 @@ export function RoundInvite({ initialGame }: { initialGame: GameState }) {
                 </p>
               </div>
             </div>
-            <button className="club-action glass" onClick={share}>
+            <button className="club-action glass" onClick={() => void share()}>
               Share invite
             </button>
             {message && (

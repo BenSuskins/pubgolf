@@ -10,7 +10,27 @@ import { ErrorMessage } from "./ui/ErrorMessage";
 
 type Props = { trackCount?: number; penaltyNames?: string[] };
 
-export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
+type RoundOptions = {
+  singleTrack: boolean;
+  penaltiesDisabled: boolean;
+  wildcardsDisabled: boolean;
+};
+
+type RoundSettingsProps = {
+  options: RoundOptions;
+  onChange: (options: RoundOptions) => void;
+  trackCount: number;
+  penaltyNames?: string[];
+  disabled: boolean;
+};
+
+function RoundSettings({
+  options,
+  onChange,
+  trackCount,
+  penaltyNames,
+  disabled,
+}: RoundSettingsProps) {
   const settings = [
     [
       "singleTrack",
@@ -26,6 +46,38 @@ export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
     ],
     ["wildcardsDisabled", "Wildcards", "Give each player one card per round."],
   ] as const;
+
+  return (
+    <fieldset className="club-options" disabled={disabled}>
+      <legend className="eyebrow">Round settings</legend>
+      {settings
+        .filter(([key]) => {
+          if (key === "singleTrack") return trackCount > 1;
+          if (key === "penaltiesDisabled") return penaltyNames?.length !== 0;
+          return true;
+        })
+        .map(([key, title, detail]) => (
+          <label key={key}>
+            <span>
+              {title}
+              <small>{detail}</small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={title}
+              checked={!options[key]}
+              onChange={(event) =>
+                onChange({ ...options, [key]: !event.target.checked })
+              }
+            />
+          </label>
+        ))}
+    </fieldset>
+  );
+}
+
+export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
   const [options, setOptions] = useState({
     singleTrack: trackCount === 1,
     penaltiesDisabled: penaltyNames?.length === 0,
@@ -64,7 +116,7 @@ export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
       <Input
         id="create-name"
         label="Your Name"
@@ -76,32 +128,13 @@ export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
         fullWidth
       />
 
-      <fieldset className="club-options" disabled={loading}>
-        <legend className="eyebrow">Round settings</legend>
-        {settings
-          .filter(([key]) => {
-            if (key === "singleTrack") return trackCount > 1;
-            if (key === "penaltiesDisabled") return penaltyNames?.length !== 0;
-            return true;
-          })
-          .map(([key, title, detail]) => (
-            <label key={key}>
-              <span>
-                {title}
-                <small>{detail}</small>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                aria-label={title}
-                checked={!options[key]}
-                onChange={(event) =>
-                  setOptions({ ...options, [key]: !event.target.checked })
-                }
-              />
-            </label>
-          ))}
-      </fieldset>
+      <RoundSettings
+        options={options}
+        onChange={setOptions}
+        trackCount={trackCount}
+        penaltyNames={penaltyNames}
+        disabled={loading}
+      />
       <p className="text-sm text-[var(--color-text-secondary)]">
         Edit drinks, pars and the pub route in Host mode after creating your
         round.

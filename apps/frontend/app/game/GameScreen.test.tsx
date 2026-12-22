@@ -13,17 +13,17 @@ const getPenaltyOptions = mock(async () => ({
 }));
 const submitScore = mock(async () => {});
 let publish: (state: GameState) => void;
-mock.module("next/link", () => ({
+void mock.module("next/link", () => ({
   default: ({ href, children }: React.PropsWithChildren<{ href: string }>) => (
     <a href={href}>{children}</a>
   ),
 }));
 // Keep the foreground session independent of other suites' storage mocks.
 const session = { getGameCode: () => "abc123", getPlayerId: () => "a" };
-mock.module("@/hooks/useLocalStorage", () => ({
+void mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => session,
 }));
-mock.module("@/lib/api", () => ({
+void mock.module("@/lib/api", () => ({
   getGameState,
   getPenaltyOptions,
   submitScore,
@@ -37,7 +37,7 @@ mock.module("@/lib/api", () => ({
   spinWheel: mock(),
   getRoute: async () => ({ pubs: [] }),
 }));
-mock.module("@/hooks/useGameStream", () => ({
+void mock.module("@/hooks/useGameStream", () => ({
   useGameStream: ({
     onGameStateUpdate,
   }: {
