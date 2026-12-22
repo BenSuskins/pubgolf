@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import type { ActiveEvent, GameEvent } from '@/lib/types';
-import { EventCard } from './EventCard';
-import { EmptyState } from './ui/EmptyState';
+import type { ActiveEvent, GameEvent } from "@/lib/types";
+import { EventCard } from "./EventCard";
+import { EmptyState } from "./ui/EmptyState";
 
 interface HostEventsTabProps {
   canTrigger?: boolean;
@@ -33,24 +33,48 @@ export function HostEventsTab({
   // the host has to end the current one first.
   const eventLive = canTrigger === false || activeEvent !== null;
 
-  if (compact) return (
-    <section className="event-picker">
-      <div>
-        <h3 className="eyebrow">Round events</h3>
-        <button type="button" disabled={eventLive} onClick={onOpenCustomEvent}>+ Custom event</button>
-      </div>
-      <p>{eventLive ? 'End the current event to start another.' : 'Choose an event to announce to everyone.'}</p>
-      {loading && <p role="status">Loading events…</p>}
-      <ul>
-        {events.map(event => <li key={event.id}>
-          <button type="button" disabled={eventLive || !!activatingEventId} onClick={() => onActivate(event)}>
-            <span><strong>{event.title}</strong>{event.description}</span>
-            {activeEvent?.id === event.id ? <b>Live</b> : <span aria-hidden="true">›</span>}
+  if (compact)
+    return (
+      <section className="event-picker">
+        <div>
+          <h3 className="eyebrow">Round events</h3>
+          <button
+            type="button"
+            disabled={eventLive}
+            onClick={onOpenCustomEvent}
+          >
+            + Custom event
           </button>
-        </li>)}
-      </ul>
-    </section>
-  );
+        </div>
+        <p>
+          {eventLive
+            ? "End the current event to start another."
+            : "Choose an event to announce to everyone."}
+        </p>
+        {loading && <p role="status">Loading events…</p>}
+        <ul>
+          {events.map((event) => (
+            <li key={event.id}>
+              <button
+                type="button"
+                disabled={eventLive || !!activatingEventId}
+                onClick={() => onActivate(event)}
+              >
+                <span>
+                  <strong>{event.title}</strong>
+                  {event.description}
+                </span>
+                {activeEvent?.id === event.id ? (
+                  <b>Live</b>
+                ) : (
+                  <span aria-hidden="true">›</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
 
   return (
     <div className="flex flex-col gap-[18px]">
@@ -59,7 +83,10 @@ export function HostEventsTab({
           Trigger an Event
         </h2>
         {events.length === 0 ? (
-          <EmptyState icon="📝" description="No events are available for this round yet" />
+          <EmptyState
+            icon="📝"
+            description="No events are available for this round yet"
+          />
         ) : (
           <div className="host-grid grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
@@ -80,10 +107,16 @@ export function HostEventsTab({
         type="button"
         onClick={onOpenCustomEvent}
         disabled={eventLive}
-        title={eventLive ? 'End the current event first' : undefined}
+        title={eventLive ? "End the current event first" : undefined}
         className="flex w-full md:max-w-sm items-center justify-center gap-2 rounded-[14px] border border-dashed border-[var(--color-border-gold)] py-3.5 text-[13px] font-bold text-[var(--color-accent)] hover:bg-[var(--color-surface-inset)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
           <path
             d="M12 5v14M5 12h14"
             stroke="currentColor"

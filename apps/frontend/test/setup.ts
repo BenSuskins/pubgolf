@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, mock } from 'bun:test';
-import { cleanup } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import React from 'react';
+import { afterEach, beforeEach, mock } from "bun:test";
+import { cleanup } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import React from "react";
 
 // Mock Motion to avoid animation complexity in tests.
 // Components are cached per tag: returning a fresh component type on every property
@@ -10,7 +10,7 @@ import React from 'react';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const motionComponents = new Map<string, any>();
 
-mock.module('motion/react', () => ({
+mock.module("motion/react", () => ({
   motion: new Proxy(
     {},
     {
@@ -21,7 +21,14 @@ mock.module('motion/react', () => ({
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const MotionComponent = React.forwardRef<any, any>((props, ref) => {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { variants: _variants, initial: _initial, animate: _animate, exit: _exit, transition: _transition, ...rest } = props;
+            const {
+              variants: _variants,
+              initial: _initial,
+              animate: _animate,
+              exit: _exit,
+              transition: _transition,
+              ...rest
+            } = props;
             return React.createElement(tag, { ...rest, ref });
           });
           MotionComponent.displayName = `motion.${tag}`;
@@ -29,7 +36,7 @@ mock.module('motion/react', () => ({
         }
         return motionComponents.get(tag);
       },
-    }
+    },
   ),
   useReducedMotion: () => false,
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
@@ -42,14 +49,14 @@ afterEach(() => {
 
 // Clear localStorage before each test
 beforeEach(() => {
-  if (typeof window !== 'undefined' && window.localStorage) {
+  if (typeof window !== "undefined" && window.localStorage) {
     window.localStorage.clear();
   }
 });
 
 // Mock window.matchMedia (not fully implemented in happy-dom)
-if (typeof window !== 'undefined') {
-  Object.defineProperty(window, 'matchMedia', {
+if (typeof window !== "undefined") {
+  Object.defineProperty(window, "matchMedia", {
     writable: true,
     configurable: true,
     value: (query: string) => ({
@@ -66,10 +73,10 @@ if (typeof window !== 'undefined') {
 
   // Mock navigator.clipboard (not fully implemented in happy-dom)
   if (navigator) {
-    Object.defineProperty(navigator, 'clipboard', {
+    Object.defineProperty(navigator, "clipboard", {
       value: {
         writeText: async () => {},
-        readText: async () => '',
+        readText: async () => "",
       },
       writable: true,
       configurable: true,

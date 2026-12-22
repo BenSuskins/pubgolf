@@ -1,5 +1,5 @@
-import { drinkTrackLabel } from '@/lib/roundLanguage';
-import type { RouteHole } from '@/lib/types';
+import { drinkTrackLabel } from "@/lib/roundLanguage";
+import type { RouteHole } from "@/lib/types";
 
 interface RoutesTableProps {
   holes: RouteHole[];
@@ -34,7 +34,9 @@ function SingleTrackList({ holes }: { holes: RouteHole[] }) {
               <span className="font-display text-[var(--color-primary)] w-5">
                 {hole.hole}
               </span>
-              <span className="text-[12.5px] text-[var(--color-text-secondary)]">{drinkName}</span>
+              <span className="text-[12.5px] text-[var(--color-text-secondary)]">
+                {drinkName}
+              </span>
             </div>
             <span className="text-[12.5px] font-medium text-[var(--color-accent)]">
               Par {hole.par}
@@ -84,11 +86,16 @@ function MultiTrackTable({
                 {hole.hole}
               </td>
               {trackNames.map((name) => (
-                <td key={name} className="px-2 py-2.5 text-[12.5px] text-[var(--color-text-secondary)]">
+                <td
+                  key={name}
+                  className="px-2 py-2.5 text-[12.5px] text-[var(--color-text-secondary)]"
+                >
                   {hole.drinks[name]}
                 </td>
               ))}
-              <td className="pl-2 py-2.5 text-right text-[12.5px] text-[var(--color-accent)]">{hole.par}</td>
+              <td className="pl-2 py-2.5 text-right text-[12.5px] text-[var(--color-accent)]">
+                {hole.par}
+              </td>
             </tr>
           ))}
         </tbody>

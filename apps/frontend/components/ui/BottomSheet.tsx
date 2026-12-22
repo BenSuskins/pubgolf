@@ -1,10 +1,17 @@
-'use client';
+"use client";
 
-import { createPortal } from 'react-dom';
-import { createContext, useContext, useId, useRef, type PointerEvent, type RefObject } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { overlayVariants, slideFromBottomVariants } from '@/lib/animations';
-import { useDialogDismiss } from '@/hooks/useDialogDismiss';
+import { createPortal } from "react-dom";
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  type PointerEvent,
+  type RefObject,
+} from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { overlayVariants, slideFromBottomVariants } from "@/lib/animations";
+import { useDialogDismiss } from "@/hooks/useDialogDismiss";
 
 const InsideSheet = createContext(false);
 
@@ -20,27 +27,58 @@ export interface BottomSheetProps {
   headerAction?: React.ReactNode;
 }
 
-type Pull = { id: number; start: number; y: number; time: number; speed: number };
+type Pull = {
+  id: number;
+  start: number;
+  y: number;
+  time: number;
+  speed: number;
+};
 
 /** Mount inside AnimatePresence so dismissals can finish animating. */
 export function BottomSheet({
-  title, description, onClose, locked = false, initialFocusRef, children, footer, headerAction,
+  title,
+  description,
+  onClose,
+  locked = false,
+  initialFocusRef,
+  children,
+  footer,
+  headerAction,
 }: BottomSheetProps) {
   const nested = useContext(InsideSheet);
   const titleId = useId();
   const reduced = useReducedMotion();
-  const { containerRef, onBackdropClick } = useDialogDismiss({ onDismiss: onClose, locked, initialFocusRef });
+  const { containerRef, onBackdropClick } = useDialogDismiss({
+    onDismiss: onClose,
+    locked,
+    initialFocusRef,
+  });
   const pull = useRef<Pull | null>(null);
 
   function start(event: PointerEvent<HTMLDivElement>) {
     const panel = containerRef.current;
-    if (!panel || locked || !event.isPrimary || event.button !== 0 || pull.current) return;
+    if (
+      !panel ||
+      locked ||
+      !event.isPrimary ||
+      event.button !== 0 ||
+      pull.current
+    )
+      return;
     event.currentTarget.setPointerCapture(event.pointerId);
     // A second grab can interrupt the return animation at its current position.
-    const offset = parseFloat(getComputedStyle(panel).translate.split(' ')[1]) || 0;
-    panel.dataset.pulling = '';
+    const offset =
+      parseFloat(getComputedStyle(panel).translate.split(" ")[1]) || 0;
+    panel.dataset.pulling = "";
     panel.style.translate = `0 ${offset}px`;
-    pull.current = { id: event.pointerId, start: event.clientY - offset, y: event.clientY, time: event.timeStamp, speed: 0 };
+    pull.current = {
+      id: event.pointerId,
+      start: event.clientY - offset,
+      y: event.clientY,
+      time: event.timeStamp,
+      speed: 0,
+    };
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -62,16 +100,25 @@ export function BottomSheet({
     pull.current = null;
     delete panel.dataset.pulling;
     const distance = drag.y - drag.start;
-    const flick = distance >= 32 && event.timeStamp - drag.time < 80 && drag.speed > 0.65;
+    const flick =
+      distance >= 32 && event.timeStamp - drag.time < 80 && drag.speed > 0.65;
     const threshold = Math.max(56, Math.min(144, panel.offsetHeight * 0.3));
-    if (event.type === 'pointerup' && !locked && (distance >= threshold || flick)) {
+    if (
+      event.type === "pointerup" &&
+      !locked &&
+      (distance >= threshold || flick)
+    ) {
       onClose();
     } else {
-      panel.style.translate = '0 0';
+      panel.style.translate = "0 0";
     }
   }
 
-  const heading = <h2 id={titleId} className="round-title">{title}</h2>;
+  const heading = (
+    <h2 id={titleId} className="round-title">
+      {title}
+    </h2>
+  );
   const dialog = (
     <motion.div
       className="sheet-backdrop"
@@ -100,10 +147,14 @@ export function BottomSheet({
           onPointerCancel={release}
           onLostPointerCapture={release}
         />
-        {headerAction ? <div className="flex items-center justify-between gap-2">
-          {heading}
-          {headerAction}
-        </div> : heading}
+        {headerAction ? (
+          <div className="flex items-center justify-between gap-2">
+            {heading}
+            {headerAction}
+          </div>
+        ) : (
+          heading
+        )}
         {description && (
           <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-outline)]">
             {description}
@@ -117,5 +168,7 @@ export function BottomSheet({
     </motion.div>
   );
   // A transformed parent would clip a child's fixed backdrop to the scrolling panel.
-  return nested && typeof document !== 'undefined' ? createPortal(dialog, document.body) : dialog;
+  return nested && typeof document !== "undefined"
+    ? createPortal(dialog, document.body)
+    : dialog;
 }

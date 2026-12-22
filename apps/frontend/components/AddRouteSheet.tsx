@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { BottomSheet } from './ui/BottomSheet';
-import { ErrorMessage } from './ui/ErrorMessage';
+import { useState } from "react";
+import { BottomSheet } from "./ui/BottomSheet";
+import { ErrorMessage } from "./ui/ErrorMessage";
 
 interface AddRouteSheetProps {
   /** The game's shared par, one per hole - shown but never editable here. */
@@ -29,18 +29,22 @@ export function AddRouteSheet({
   onCreate,
   onClose,
 }: AddRouteSheetProps) {
-  const [name, setName] = useState('');
-  const [drinks, setDrinks] = useState<string[]>(() => pars.map(() => ''));
-  const [error, setError] = useState('');
+  const [name, setName] = useState("");
+  const [drinks, setDrinks] = useState<string[]>(() => pars.map(() => ""));
+  const [error, setError] = useState("");
 
   const handleCreate = () => {
     const trimmed = name.trim();
     if (trimmed.length === 0) {
-      setError('Give the track a name');
+      setError("Give the track a name");
       return;
     }
-    if (existingNames.some((existing) => existing.trim().toLowerCase() === trimmed.toLowerCase())) {
-      setError('Track names must be unique');
+    if (
+      existingNames.some(
+        (existing) => existing.trim().toLowerCase() === trimmed.toLowerCase(),
+      )
+    ) {
+      setError("Track names must be unique");
       return;
     }
     onCreate(trimmed, drinks);
@@ -48,13 +52,13 @@ export function AddRouteSheet({
 
   const setDrink = (index: number, value: string) => {
     setDrinks(drinks.map((drink, i) => (i === index ? value : drink)));
-    setError('');
+    setError("");
   };
 
   return (
     <BottomSheet
       title="New drink track"
-      description={`Choose a drink for each hole. All drink tracks share the same pars (${pars.join(', ')}).`}
+      description={`Choose a drink for each hole. All drink tracks share the same pars (${pars.join(", ")}).`}
       onClose={onClose}
       footer={
         <>
@@ -86,7 +90,7 @@ export function AddRouteSheet({
         value={name}
         onChange={(e) => {
           setName(e.target.value);
-          setError('');
+          setError("");
         }}
         maxLength={maxNameLength}
         placeholder="e.g. Wine Walk"
@@ -102,7 +106,10 @@ export function AddRouteSheet({
             key={index}
             className="grid grid-cols-[16px_1fr_26px] items-center gap-x-2.5 rounded-lg bg-[var(--color-bg)] px-2.5 py-2"
           >
-            <span className="font-display text-xs text-[var(--color-primary)]" aria-hidden="true">
+            <span
+              className="font-display text-xs text-[var(--color-primary)]"
+              aria-hidden="true"
+            >
               {index + 1}
             </span>
             <input

@@ -1,10 +1,10 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback } from "react";
 
 export function useAnnouncementRegion() {
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useState("");
 
   const announce = useCallback((message: string) => {
-    setAnnouncement('');
+    setAnnouncement("");
     setTimeout(() => setAnnouncement(message), 100);
   }, []);
 

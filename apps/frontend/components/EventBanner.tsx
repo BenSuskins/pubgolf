@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { ActiveEvent } from '@/lib/types';
+import { ActiveEvent } from "@/lib/types";
 
 interface EventBannerProps {
   event: ActiveEvent;
@@ -16,7 +16,9 @@ export function EventBanner({ event }: EventBannerProps) {
         <h3 className="text-[var(--color-accent)] font-bold text-base">
           {event.title} active
         </h3>
-        <p className="text-[var(--color-text-outline)] text-sm mt-1">{event.description}</p>
+        <p className="text-[var(--color-text-outline)] text-sm mt-1">
+          {event.description}
+        </p>
       </div>
     </div>
   );

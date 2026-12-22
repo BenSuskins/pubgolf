@@ -1,13 +1,13 @@
-import { describe, test, expect, mock, beforeEach } from 'bun:test';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { JoinGameForm } from './JoinGameForm';
-import { ApiError } from '@/lib/apiTransport';
+import { describe, test, expect, mock, beforeEach } from "bun:test";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { JoinGameForm } from "./JoinGameForm";
+import { ApiError } from "@/lib/apiTransport";
 
 // Mock next/navigation
 const mockPush = mock(() => {});
 const mockSearchParams = new URLSearchParams();
-mock.module('next/navigation', () => ({
+mock.module("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mock(() => {}),
@@ -21,7 +21,7 @@ mock.module('next/navigation', () => ({
 
 // Mock useLocalStorage
 const mockSetGameSession = mock(() => {});
-mock.module('@/hooks/useLocalStorage', () => ({
+mock.module("@/hooks/useLocalStorage", () => ({
   useLocalStorage: () => ({
     setGameSession: mockSetGameSession,
     getGameCode: () => null,
@@ -33,46 +33,48 @@ mock.module('@/hooks/useLocalStorage', () => ({
 // Mock API
 const mockJoinGame = mock(() =>
   Promise.resolve({
-    gameId: 'game-123',
-    gameCode: 'WXYZ',
-    playerId: 'player-789',
-    playerName: 'Test Player',
-  })
+    gameId: "game-123",
+    gameCode: "WXYZ",
+    playerId: "player-789",
+    playerName: "Test Player",
+  }),
 );
-mock.module('@/lib/api', () => ({
+mock.module("@/lib/api", () => ({
   joinGame: mockJoinGame,
 }));
 
-describe('JoinGameForm', () => {
+describe("JoinGameForm", () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockSetGameSession.mockClear();
     mockJoinGame.mockClear();
     mockJoinGame.mockResolvedValue({
-      gameId: 'game-123',
-      gameCode: 'WXYZ',
-      playerId: 'player-789',
-      playerName: 'Test Player',
+      gameId: "game-123",
+      gameCode: "WXYZ",
+      playerId: "player-789",
+      playerName: "Test Player",
     });
     // Clear search params
-    mockSearchParams.delete('gameCode');
+    mockSearchParams.delete("gameCode");
   });
 
-  describe('rendering', () => {
-    test('should render name input and game code input', () => {
+  describe("rendering", () => {
+    test("should render name input and game code input", () => {
       render(<JoinGameForm />);
 
       expect(screen.getByLabelText(/your name/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/game code/i)).toBeInTheDocument();
     });
 
-    test('should render submit button', () => {
+    test("should render submit button", () => {
       render(<JoinGameForm />);
 
-      expect(screen.getByRole('button', { name: /join the round/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /join the round/i }),
+      ).toBeInTheDocument();
     });
 
-    test('should have proper placeholder texts', () => {
+    test("should have proper placeholder texts", () => {
       render(<JoinGameForm />);
 
       expect(screen.getByPlaceholderText(/big dave/i)).toBeInTheDocument();
@@ -80,196 +82,222 @@ describe('JoinGameForm', () => {
     });
   });
 
-  describe('input handling', () => {
-    test('should convert game code to uppercase on input', async () => {
+  describe("input handling", () => {
+    test("should convert game code to uppercase on input", async () => {
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
       const gameCodeInput = screen.getByLabelText(/game code/i);
-      await user.type(gameCodeInput, 'abcd');
+      await user.type(gameCodeInput, "abcd");
 
-      expect(gameCodeInput).toHaveValue('ABCD');
+      expect(gameCodeInput).toHaveValue("ABCD");
     });
   });
 
-  describe('validation', () => {
-    test('should show error when name is less than 2 characters', async () => {
+  describe("validation", () => {
+    test("should show error when name is less than 2 characters", async () => {
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'A');
-      await user.type(screen.getByLabelText(/game code/i), 'ABCD');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "A");
+      await user.type(screen.getByLabelText(/game code/i), "ABCD");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
-      expect(screen.getByText(/enter a name with at least 2 characters/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/enter a name with at least 2 characters/i),
+      ).toBeInTheDocument();
     });
 
-    test('should show error when game code is empty', async () => {
+    test("should show error when game code is empty", async () => {
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'Test User');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test User");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
-      expect(screen.getByText(/enter the game code to join the round/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/enter the game code to join the round/i),
+      ).toBeInTheDocument();
     });
 
-    test('should not show errors initially', () => {
+    test("should not show errors initially", () => {
       render(<JoinGameForm />);
 
-      expect(screen.queryByText(/enter a name with at least 2 characters/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/enter the game code to join the round/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/enter a name with at least 2 characters/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/enter the game code to join the round/i),
+      ).not.toBeInTheDocument();
     });
   });
 
-  describe('form submission', () => {
-    test('should call joinGame API with uppercase game code and trimmed name', async () => {
+  describe("form submission", () => {
+    test("should call joinGame API with uppercase game code and trimmed name", async () => {
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), '  Test Player  ');
-      await user.type(screen.getByLabelText(/game code/i), 'wxyz');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "  Test Player  ");
+      await user.type(screen.getByLabelText(/game code/i), "wxyz");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       await waitFor(() => {
-        expect(mockJoinGame).toHaveBeenCalledWith('WXYZ', 'Test Player', false);
+        expect(mockJoinGame).toHaveBeenCalledWith("WXYZ", "Test Player", false);
       });
     });
 
-    test('should call setGameSession with response data', async () => {
+    test("should call setGameSession with response data", async () => {
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'WXYZ');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       await waitFor(() => {
-        expect(mockSetGameSession).toHaveBeenCalledWith('WXYZ', 'player-789');
+        expect(mockSetGameSession).toHaveBeenCalledWith("WXYZ", "player-789");
       });
     });
 
-    test('should navigate to /game on success', async () => {
+    test("should navigate to /game on success", async () => {
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'WXYZ');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/game');
+        expect(mockPush).toHaveBeenCalledWith("/game");
       });
     });
   });
 
-  describe('loading state', () => {
-    test('should show loading text while submitting', async () => {
+  describe("loading state", () => {
+    test("should show loading text while submitting", async () => {
       mockJoinGame.mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
+        () => new Promise((resolve) => setTimeout(resolve, 100)),
       );
 
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'WXYZ');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
-      expect(screen.getByRole('button', { name: /joining/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /joining/i }),
+      ).toBeInTheDocument();
     });
 
-    test('should disable inputs while loading', async () => {
+    test("should disable inputs while loading", async () => {
       mockJoinGame.mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
+        () => new Promise((resolve) => setTimeout(resolve, 100)),
       );
 
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'WXYZ');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       expect(screen.getByLabelText(/your name/i)).toBeDisabled();
       expect(screen.getByLabelText(/game code/i)).toBeDisabled();
     });
   });
 
-  describe('error handling', () => {
-    test('offers to rejoin a duplicate name independent of the displayed message', async () => {
-      mockJoinGame.mockRejectedValueOnce(new ApiError(400, 'Please reclaim this player.', 'duplicate-name'));
+  describe("error handling", () => {
+    test("offers to rejoin a duplicate name independent of the displayed message", async () => {
+      mockJoinGame.mockRejectedValueOnce(
+        new ApiError(400, "Please reclaim this player.", "duplicate-name"),
+      );
       const user = userEvent.setup();
       render(<JoinGameForm />);
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'WXYZ');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
-      await user.click(await screen.findByRole('button', { name: /rejoin as test player/i }));
-      expect(mockJoinGame).toHaveBeenLastCalledWith('WXYZ', 'Test Player', true);
+      await user.click(
+        await screen.findByRole("button", { name: /rejoin as test player/i }),
+      );
+      expect(mockJoinGame).toHaveBeenLastCalledWith(
+        "WXYZ",
+        "Test Player",
+        true,
+      );
     });
 
-    test('does not offer rejoin for an unrelated error with similar copy', async () => {
-      mockJoinGame.mockRejectedValueOnce(new ApiError(409, 'This action is already taken'));
+    test("does not offer rejoin for an unrelated error with similar copy", async () => {
+      mockJoinGame.mockRejectedValueOnce(
+        new ApiError(409, "This action is already taken"),
+      );
       const user = userEvent.setup();
       render(<JoinGameForm />);
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'WXYZ');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
-      expect(await screen.findByText('This action is already taken')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /rejoin as/i })).not.toBeInTheDocument();
+      expect(
+        await screen.findByText("This action is already taken"),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /rejoin as/i }),
+      ).not.toBeInTheDocument();
     });
 
-    test('should display error message when API fails', async () => {
-      mockJoinGame.mockRejectedValue(new Error('Game not found'));
+    test("should display error message when API fails", async () => {
+      mockJoinGame.mockRejectedValue(new Error("Game not found"));
 
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'INVALID');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "INVALID");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       await waitFor(() => {
         expect(screen.getByText(/game not found/i)).toBeInTheDocument();
       });
     });
 
-    test('should handle generic error (non-Error object)', async () => {
-      mockJoinGame.mockRejectedValue('Something went wrong');
+    test("should handle generic error (non-Error object)", async () => {
+      mockJoinGame.mockRejectedValue("Something went wrong");
 
       const user = userEvent.setup();
       render(<JoinGameForm />);
 
-      await user.type(screen.getByLabelText(/your name/i), 'Test Player');
-      await user.type(screen.getByLabelText(/game code/i), 'WXYZ');
-      await user.click(screen.getByRole('button', { name: /join the round/i }));
+      await user.type(screen.getByLabelText(/your name/i), "Test Player");
+      await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+      await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       await waitFor(() => {
-        expect(screen.getByText(/couldn't join the round/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/couldn't join the round/i),
+        ).toBeInTheDocument();
       });
     });
   });
 
-  describe('auto-focus behavior', () => {
-    test('should pre-fill game code when in URL', () => {
-      mockSearchParams.set('gameCode', 'ABC123');
+  describe("auto-focus behavior", () => {
+    test("should pre-fill game code when in URL", () => {
+      mockSearchParams.set("gameCode", "ABC123");
 
       render(<JoinGameForm />);
 
       const gameCodeInput = screen.getByLabelText(/game code/i);
-      expect(gameCodeInput).toHaveValue('ABC123');
+      expect(gameCodeInput).toHaveValue("ABC123");
     });
 
-    test('should have ref attached to name input for auto-focus', () => {
-      mockSearchParams.set('gameCode', 'ABC123');
+    test("should have ref attached to name input for auto-focus", () => {
+      mockSearchParams.set("gameCode", "ABC123");
 
       render(<JoinGameForm />);
 
       const nameInput = screen.getByLabelText(/your name/i);
       expect(nameInput).toBeInTheDocument();
-      expect(nameInput).toHaveAttribute('id', 'join-name');
+      expect(nameInput).toHaveAttribute("id", "join-name");
     });
   });
 });

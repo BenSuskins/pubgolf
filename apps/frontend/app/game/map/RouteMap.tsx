@@ -1,44 +1,62 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { roundLabels } from '@/lib/roundLanguage';
-import { getRoute } from '@/lib/api';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { RouteData } from '@/lib/types';
-import dynamic from 'next/dynamic';
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { roundLabels } from "@/lib/roundLanguage";
+import { getRoute } from "@/lib/api";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { RouteData } from "@/lib/types";
+import dynamic from "next/dynamic";
 
-const GameMap = dynamic(() => import('@/components/GameMap'), {
+const GameMap = dynamic(() => import("@/components/GameMap"), {
   ssr: false,
-  loading: () => <div className="h-full grid place-items-center" role="status">Loading map…</div>,
+  loading: () => (
+    <div className="h-full grid place-items-center" role="status">
+      Loading map…
+    </div>
+  ),
 });
 
-export default function RouteMap({ initialRoute }: { initialRoute: RouteData | null }) {
+export default function RouteMap({
+  initialRoute,
+}: {
+  initialRoute: RouteData | null;
+}) {
   const [routeData, setRouteData] = useState(initialRoute);
-  const [userLocation, setUserLocation] = useState<[number, number] | undefined>();
+  const [userLocation, setUserLocation] = useState<
+    [number, number] | undefined
+  >();
   const [loading, setLoading] = useState(!initialRoute);
-  const [error, setError] = useState(initialRoute?.pubs.length === 0 ? 'The host has not added a pub route yet.' : '');
+  const [error, setError] = useState(
+    initialRoute?.pubs.length === 0
+      ? "The host has not added a pub route yet."
+      : "",
+  );
   const router = useRouter();
   const { getGameCode } = useLocalStorage();
 
   const fetchRouteData = useCallback(async () => {
     const gameCode = getGameCode();
     if (!gameCode) {
-      router.push('/play');
+      router.push("/play");
       return;
     }
 
     try {
       const data = await getRoute(gameCode);
-      setError('');
+      setError("");
       if (data.pubs.length === 0) {
-        setError('The host has not added a pub route yet.');
+        setError("The host has not added a pub route yet.");
         return;
       }
       setRouteData(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't load the pub route. Try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't load the pub route. Try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -51,14 +69,17 @@ export default function RouteMap({ initialRoute }: { initialRoute: RouteData | n
       fetchRouteData();
     }
 
-    if ('geolocation' in navigator) {
+    if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setUserLocation([position.coords.longitude, position.coords.latitude]);
+          setUserLocation([
+            position.coords.longitude,
+            position.coords.latitude,
+          ]);
         },
         (err) => {
-          console.log('Geolocation permission denied or unavailable:', err);
-        }
+          console.log("Geolocation permission denied or unavailable:", err);
+        },
       );
     }
   }, [fetchRouteData, initialRoute]);
@@ -75,13 +96,15 @@ export default function RouteMap({ initialRoute }: { initialRoute: RouteData | n
   }
 
   if (error || !routeData) {
-    const isTransient = error !== 'The host has not added a pub route yet.';
+    const isTransient = error !== "The host has not added a pub route yet.";
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] p-4">
         <div className="max-w-md w-full text-center space-y-4">
           <div className="text-4xl">🗺️</div>
           <h1 className="round-title">Map unavailable</h1>
-          <p className="text-[var(--color-text-secondary)]">{error || "Couldn't load the map. Try again."}</p>
+          <p className="text-[var(--color-text-secondary)]">
+            {error || "Couldn't load the map. Try again."}
+          </p>
           <div className="flex flex-col gap-3">
             {isTransient && (
               <button
@@ -109,17 +132,20 @@ export default function RouteMap({ initialRoute }: { initialRoute: RouteData | n
   return (
     <div className="h-[calc(100dvh-5rem)] min-h-[28rem] flex flex-col bg-[var(--color-bg)]">
       <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-        <Link
-          href="/game"
-          className="round-back"
-        >
+        <Link href="/game" className="round-back">
           ← Back to Leaderboard
         </Link>
         <h1 className="round-title">{roundLabels.route}</h1>
       </header>
 
       <div className="min-h-0 flex-1">
-        <noscript><ol>{routeData.pubs.map(pub => <li key={pub.hole}>{pub.name}</li>)}</ol></noscript>
+        <noscript>
+          <ol>
+            {routeData.pubs.map((pub) => (
+              <li key={pub.hole}>{pub.name}</li>
+            ))}
+          </ol>
+        </noscript>
         <GameMap routeData={routeData} userLocation={userLocation} />
       </div>
     </div>

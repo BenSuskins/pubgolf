@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
-import { drinkTrackLabel } from '@/lib/roundLanguage';
-import type { RouteHole } from '@/lib/types';
-import { AddRouteSheet } from './AddRouteSheet';
-import { ErrorMessage } from './ui/ErrorMessage';
+import { useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { drinkTrackLabel } from "@/lib/roundLanguage";
+import type { RouteHole } from "@/lib/types";
+import { AddRouteSheet } from "./AddRouteSheet";
+import { ErrorMessage } from "./ui/ErrorMessage";
 
 const MIN_PAR = 1;
 const MAX_PAR = 10;
@@ -41,7 +41,7 @@ function toDraft(holes: RouteHole[]): Draft {
     holes: holes.map((hole) => ({
       hole: hole.hole,
       par: hole.par,
-      drinks: trackNames.map((name) => hole.drinks[name] ?? ''),
+      drinks: trackNames.map((name) => hole.drinks[name] ?? ""),
     })),
   };
 }
@@ -51,7 +51,10 @@ function toRouteHoles(draft: Draft): RouteHole[] {
     hole: hole.hole,
     par: hole.par,
     drinks: Object.fromEntries(
-      draft.trackNames.map((name, index) => [name.trim(), hole.drinks[index].trim()])
+      draft.trackNames.map((name, index) => [
+        name.trim(),
+        hole.drinks[index].trim(),
+      ]),
     ),
   }));
 }
@@ -61,13 +64,13 @@ function toRouteHoles(draft: Draft): RouteHole[] {
 function validate(draft: Draft): string | null {
   const names = draft.trackNames.map((name) => name.trim());
   if (names.length === 0) {
-    return 'Add at least one track';
+    return "Add at least one track";
   }
   if (names.some((name) => name.length === 0)) {
-    return 'Every track needs a name';
+    return "Every track needs a name";
   }
   if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) {
-    return 'Track names must be unique';
+    return "Track names must be unique";
   }
   for (const hole of draft.holes) {
     if (hole.par < MIN_PAR || hole.par > MAX_PAR) {
@@ -82,7 +85,14 @@ function validate(draft: Draft): string | null {
 
 function PencilIcon() {
   return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="opacity-85">
+    <svg
+      width="11"
+      height="11"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className="opacity-85"
+    >
       <path
         d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"
         stroke="currentColor"
@@ -108,10 +118,14 @@ interface ParStepperProps {
  */
 function ParStepper({ hole, par, onChange, disabled }: ParStepperProps) {
   const buttonClasses =
-    'flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg)] text-sm leading-none text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] disabled:opacity-40';
+    "flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg)] text-sm leading-none text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] disabled:opacity-40";
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label={`Hole ${hole} par`}>
+    <div
+      className="flex items-center gap-1"
+      role="group"
+      aria-label={`Hole ${hole} par`}
+    >
       <button
         type="button"
         onClick={() => onChange(par - 1)}
@@ -140,13 +154,17 @@ function ParStepper({ hole, par, onChange, disabled }: ParStepperProps) {
   );
 }
 
-export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorProps) {
+export function CourseEditor({
+  holes,
+  onSave,
+  disabled = false,
+}: CourseEditorProps) {
   const initial = useMemo(() => toDraft(holes), [holes]);
   // The draft deliberately survives incoming game-state updates so an edit in
   // progress is never wiped; Reset pulls the latest saved course back in.
   const [draft, setDraft] = useState<Draft>(initial);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   // Which track's drink column the table is showing. Par never changes with it.
   const [selectedTrack, setSelectedTrack] = useState(0);
@@ -155,18 +173,23 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const busy = saving || disabled;
-  const selectedTrackName = drinkTrackLabel(draft.trackNames[selectedTrack] ?? '', draft.trackNames);
+  const selectedTrackName = drinkTrackLabel(
+    draft.trackNames[selectedTrack] ?? "",
+    draft.trackNames,
+  );
 
   const update = (next: Draft) => {
     setDraft(next);
     setSaved(false);
-    setError('');
+    setError("");
   };
 
   const renameTrack = (index: number, name: string) => {
     update({
       ...draft,
-      trackNames: draft.trackNames.map((existing, i) => (i === index ? name : existing)),
+      trackNames: draft.trackNames.map((existing, i) =>
+        i === index ? name : existing,
+      ),
     });
   };
 
@@ -175,7 +198,7 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
       trackNames: [...draft.trackNames, name],
       holes: draft.holes.map((hole, index) => ({
         ...hole,
-        drinks: [...hole.drinks, drinks[index] ?? ''],
+        drinks: [...hole.drinks, drinks[index] ?? ""],
       })),
     });
     setSelectedTrack(draft.trackNames.length);
@@ -193,14 +216,18 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
     setRenamingTrack(null);
     // Keep pointing at the same track where possible, and never past the new end.
     const lastIndex = draft.trackNames.length - 2;
-    setSelectedTrack((current) => Math.min(current > index ? current - 1 : current, lastIndex));
+    setSelectedTrack((current) =>
+      Math.min(current > index ? current - 1 : current, lastIndex),
+    );
   };
 
   const setPar = (holeIndex: number, par: number) => {
     const clamped = Math.min(MAX_PAR, Math.max(MIN_PAR, par));
     update({
       ...draft,
-      holes: draft.holes.map((hole, i) => (i === holeIndex ? { ...hole, par: clamped } : hole)),
+      holes: draft.holes.map((hole, i) =>
+        i === holeIndex ? { ...hole, par: clamped } : hole,
+      ),
     });
   };
 
@@ -209,8 +236,13 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
       ...draft,
       holes: draft.holes.map((hole, i) =>
         i === holeIndex
-          ? { ...hole, drinks: hole.drinks.map((existing, j) => (j === trackIndex ? drink : existing)) }
-          : hole
+          ? {
+              ...hole,
+              drinks: hole.drinks.map((existing, j) =>
+                j === trackIndex ? drink : existing,
+              ),
+            }
+          : hole,
       ),
     });
   };
@@ -232,13 +264,17 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
       return;
     }
 
-    setError('');
+    setError("");
     setSaving(true);
     try {
       await onSave(toRouteHoles(draft));
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save the course. Try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't save the course. Try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -248,7 +284,9 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
     <>
       <div className="glass flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <h2 className="eyebrow text-[var(--color-text-muted)]">Drinks &amp; Pars</h2>
+          <h2 className="eyebrow text-[var(--color-text-muted)]">
+            Drinks &amp; Pars
+          </h2>
           <span className="text-xs text-[var(--color-text-muted)]">
             Par is shared across tracks
           </span>
@@ -271,7 +309,8 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
                   onChange={(e) => renameTrack(index, e.target.value)}
                   onBlur={() => setRenamingTrack(null)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === 'Escape') setRenamingTrack(null);
+                    if (e.key === "Enter" || e.key === "Escape")
+                      setRenamingTrack(null);
                   }}
                   maxLength={MAX_TRACK_NAME_LENGTH}
                   disabled={busy}
@@ -286,8 +325,8 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
                 key={index}
                 className={`flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-bold ${
                   isSelected
-                    ? 'border-[var(--color-border-gold)] bg-[var(--color-chip-active)] pl-2.5 pr-2 text-[var(--color-accent)]'
-                    : 'border-[var(--color-border-subtle)] bg-[var(--color-bg)] px-2.5 text-[var(--color-text-secondary)]'
+                    ? "border-[var(--color-border-gold)] bg-[var(--color-chip-active)] pl-2.5 pr-2 text-[var(--color-accent)]"
+                    : "border-[var(--color-border-subtle)] bg-[var(--color-bg)] px-2.5 text-[var(--color-text-secondary)]"
                 }`}
               >
                 <button
@@ -330,7 +369,9 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
 
         <div className="grid grid-cols-[16px_1fr_88px] gap-x-2.5 border-b border-[var(--color-border)] pb-1.5 text-xs uppercase tracking-[0.05em] text-[var(--color-text-secondary)]">
           <span />
-          <span className="text-[var(--color-accent)]">{selectedTrackName} — drink names</span>
+          <span className="text-[var(--color-accent)]">
+            {selectedTrackName} — drink names
+          </span>
           <span className="text-center text-[var(--color-accent)]">Par</span>
         </div>
 
@@ -340,12 +381,17 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
               key={hole.hole}
               className="grid grid-cols-[16px_1fr_88px] items-center gap-x-2.5 border-b border-[var(--color-border-subtle)]/60 py-1.5 last:border-b-0"
             >
-              <span className="font-display text-xs text-[var(--color-primary)]" aria-hidden="true">
+              <span
+                className="font-display text-xs text-[var(--color-primary)]"
+                aria-hidden="true"
+              >
                 {hole.hole}
               </span>
               <input
-                value={hole.drinks[selectedTrack] ?? ''}
-                onChange={(e) => setDrink(holeIndex, selectedTrack, e.target.value)}
+                value={hole.drinks[selectedTrack] ?? ""}
+                onChange={(e) =>
+                  setDrink(holeIndex, selectedTrack, e.target.value)
+                }
                 maxLength={MAX_DRINK_LENGTH}
                 placeholder="Drink"
                 disabled={busy}
@@ -372,7 +418,7 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
           disabled={disabled || saving || !dirty}
           className="btn-gradient w-full rounded-[14px] py-4 text-base disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
         >
-          {saving ? 'SAVING...' : 'SAVE COURSE'}
+          {saving ? "SAVING..." : "SAVE COURSE"}
         </button>
         {dirty && !saving && (
           <button
@@ -389,7 +435,10 @@ export function CourseEditor({ holes, onSave, disabled = false }: CourseEditorPr
           </button>
         )}
         {saved && !dirty && (
-          <p className="self-center text-[12.5px] text-[var(--color-accent)]" role="status">
+          <p
+            className="self-center text-[12.5px] text-[var(--color-accent)]"
+            role="status"
+          >
             Saved — all players updated
           </p>
         )}

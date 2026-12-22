@@ -1,4 +1,4 @@
-import { forwardRef, useId } from 'react';
+import { forwardRef, useId } from "react";
 
 /**
  * Select component with label, error handling, and size variants.
@@ -30,7 +30,10 @@ export interface SelectOption {
   label: string;
 }
 
-export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
+export interface SelectProps extends Omit<
+  React.SelectHTMLAttributes<HTMLSelectElement>,
+  "size"
+> {
   /** Label text for the select */
   label?: string;
   /** Error message to display */
@@ -40,7 +43,7 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
   /** Options to display in the select */
   options: SelectOption[];
   /** Size variant */
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   /** Make select full width */
   fullWidth?: boolean;
 }
@@ -52,37 +55,42 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       error,
       helperText,
       options,
-      size = 'md',
+      size = "md",
       fullWidth = false,
       id: providedId,
-      className = '',
+      className = "",
       ...rest
     },
-    ref
+    ref,
   ) => {
     const generatedId = useId();
     const id = providedId || generatedId;
     const errorId = error ? `${id}-error` : undefined;
 
     const sizeClasses = {
-      sm: 'py-2 px-3 text-sm',
-      md: 'py-3 px-4 text-base',
-      lg: 'py-4 px-5 text-lg',
+      sm: "py-2 px-3 text-sm",
+      md: "py-3 px-4 text-base",
+      lg: "py-4 px-5 text-lg",
     };
 
-    const baseClasses = 'w-full border rounded-xl bg-[var(--color-bg)] text-[var(--color-text)] focus:outline-none focus:ring-2 transition-all';
+    const baseClasses =
+      "w-full border rounded-xl bg-[var(--color-bg)] text-[var(--color-text)] focus:outline-none focus:ring-2 transition-all";
     const errorClasses = error
-      ? 'border-[var(--color-error)] focus:ring-[var(--color-error)]'
-      : 'border-[var(--color-border-subtle)] focus:ring-[var(--color-primary)] focus:border-transparent';
+      ? "border-[var(--color-error)] focus:ring-[var(--color-error)]"
+      : "border-[var(--color-border-subtle)] focus:ring-[var(--color-primary)] focus:border-transparent";
 
-    const selectClasses = `${baseClasses} ${sizeClasses[size]} ${errorClasses} ${className}`.trim();
+    const selectClasses =
+      `${baseClasses} ${sizeClasses[size]} ${errorClasses} ${className}`.trim();
 
-    const wrapperClasses = fullWidth ? 'w-full' : '';
+    const wrapperClasses = fullWidth ? "w-full" : "";
 
     return (
       <div className={wrapperClasses}>
         {label && (
-          <label htmlFor={id} className="eyebrow block mb-2 text-[var(--color-text-secondary)]">
+          <label
+            htmlFor={id}
+            className="eyebrow block mb-2 text-[var(--color-text-secondary)]"
+          >
             {label}
           </label>
         )}
@@ -90,7 +98,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           id={id}
           className={selectClasses}
-          aria-invalid={error ? 'true' : 'false'}
+          aria-invalid={error ? "true" : "false"}
           aria-describedby={errorId}
           {...rest}
         >
@@ -101,7 +109,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {error && (
-          <p id={errorId} className="mt-1 text-sm text-[var(--color-error)]" role="alert">
+          <p
+            id={errorId}
+            className="mt-1 text-sm text-[var(--color-error)]"
+            role="alert"
+          >
             {error}
           </p>
         )}
@@ -112,7 +124,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
-Select.displayName = 'Select';
+Select.displayName = "Select";

@@ -1,20 +1,33 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { AnimatePresence } from 'motion/react';
-import { activateEvent, activateCustomEvent, endEvent, completeGame, setHoles } from '@/lib/api';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { HostEventsTab } from '@/components/HostEventsTab';
-import { HostCourseTab } from '@/components/HostCourseTab';
-import { CustomEventSheet } from '@/components/CustomEventSheet';
-import { ConfirmModal } from '@/components/ConfirmModal';
-import { ErrorMessage } from '@/components/ui/ErrorMessage';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { GameEvent, GameState, ActiveEvent, RouteHole, PubLocation, PlayerCapabilities } from '@/lib/types';
+import { useState } from "react";
+import { AnimatePresence } from "motion/react";
+import {
+  activateEvent,
+  activateCustomEvent,
+  endEvent,
+  completeGame,
+  setHoles,
+} from "@/lib/api";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { HostEventsTab } from "@/components/HostEventsTab";
+import { HostCourseTab } from "@/components/HostCourseTab";
+import { CustomEventSheet } from "@/components/CustomEventSheet";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import {
+  GameEvent,
+  GameState,
+  ActiveEvent,
+  RouteHole,
+  PubLocation,
+  PlayerCapabilities,
+} from "@/lib/types";
 
-type HostTab = 'events' | 'course';
+type HostTab = "events" | "course";
 
-const TAB_PANEL_ID = 'host-panel-tabpanel';
+const TAB_PANEL_ID = "host-panel-tabpanel";
 
 type Props = {
   actions: PlayerCapabilities;
@@ -31,43 +44,66 @@ type Props = {
 };
 
 export function HostControls({
-  actions, gameCode, events, activeEvent, course, pubs, onChange, onComplete,
-  embeddedTab, courseOpened, loadingEvents,
+  actions,
+  gameCode,
+  events,
+  activeEvent,
+  course,
+  pubs,
+  onChange,
+  onComplete,
+  embeddedTab,
+  courseOpened,
+  loadingEvents,
 }: Props) {
   const { getPlayerId } = useLocalStorage();
-  const [error, setError] = useState('');
-  const [activatingEventId, setActivatingEventId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [activatingEventId, setActivatingEventId] = useState<string | null>(
+    null,
+  );
   const [endingEvent, setEndingEvent] = useState(false);
   const [confirmEvent, setConfirmEvent] = useState<GameEvent | null>(null);
   const [customEventSheetOpen, setCustomEventSheetOpen] = useState(false);
   const [showEndGameModal, setShowEndGameModal] = useState(false);
   const [completing, setCompleting] = useState(false);
   // Events is what a host needs mid-round; course setup is a one-time job before it.
-  const [standaloneTab, setTab] = useState<HostTab>('events');
+  const [standaloneTab, setTab] = useState<HostTab>("events");
   const tab = embeddedTab ?? standaloneTab;
   const handleActivateEvent = async (event: GameEvent) => {
     const playerId = getPlayerId();
     if (!playerId || !gameCode || !actions.canTriggerEvent) return;
 
-    setError('');
+    setError("");
     setActivatingEventId(event.id);
     setConfirmEvent(null);
     try {
       const state = await activateEvent(gameCode, event.id, playerId);
       onChange(state);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't start the event. Try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't start the event. Try again.",
+      );
     } finally {
       setActivatingEventId(null);
     }
   };
 
-  const handleActivateCustomEvent = async (title: string, description: string) => {
+  const handleActivateCustomEvent = async (
+    title: string,
+    description: string,
+  ) => {
     const playerId = getPlayerId();
     if (!playerId || !gameCode) return;
 
-    setError('');
-    const state = await activateCustomEvent(gameCode, title, description, playerId);
+    setError("");
+    const state = await activateCustomEvent(
+      gameCode,
+      title,
+      description,
+      playerId,
+    );
     onChange(state);
   };
 
@@ -75,13 +111,17 @@ export function HostControls({
     const playerId = getPlayerId();
     if (!playerId || !gameCode) return;
 
-    setError('');
+    setError("");
     setEndingEvent(true);
     try {
       const state = await endEvent(gameCode, playerId);
       onChange(state);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't end the event. Try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't end the event. Try again.",
+      );
     } finally {
       setEndingEvent(false);
     }
@@ -99,14 +139,18 @@ export function HostControls({
     const playerId = getPlayerId();
     if (!playerId || !gameCode) return;
 
-    setError('');
+    setError("");
     setCompleting(true);
     try {
       const state = await completeGame(gameCode, playerId);
       setShowEndGameModal(false);
       onComplete(state);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't end the round. Try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't end the round. Try again.",
+      );
     } finally {
       setCompleting(false);
     }
@@ -123,39 +167,59 @@ export function HostControls({
 
   return (
     <>
-      {!embeddedTab && <>
-        <header className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-1.5 mb-1">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-5Z"
-                  stroke="var(--color-accent)"
-                  strokeWidth="1.8"
-                />
-              </svg>
-              <span className="eyebrow text-[var(--color-accent)]">Host Mode</span>
+      {!embeddedTab && (
+        <>
+          <header className="flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-1.5 mb-1">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-5Z"
+                    stroke="var(--color-accent)"
+                    strokeWidth="1.8"
+                  />
+                </svg>
+                <span className="eyebrow text-[var(--color-accent)]">
+                  Host Mode
+                </span>
+              </div>
+              <h1 className="font-display text-2xl text-[var(--color-text)]">
+                {gameCode.toUpperCase()}
+              </h1>
             </div>
-            <h1 className="font-display text-2xl text-[var(--color-text)]">
-              {gameCode.toUpperCase()}
-            </h1>
-          </div>
-          {endRound}
-        </header>
+            {endRound}
+          </header>
 
-        <div className="w-full md:max-w-md">
-          <SegmentedControl<HostTab>
-            size="sm"
-            ariaLabel="Host panel section"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'events', label: 'Events', badge: '1', controls: TAB_PANEL_ID },
-              { value: 'course', label: 'Course', badge: '2', controls: TAB_PANEL_ID },
-            ]}
-          />
-        </div>
-      </>}
+          <div className="w-full md:max-w-md">
+            <SegmentedControl<HostTab>
+              size="sm"
+              ariaLabel="Host panel section"
+              value={tab}
+              onChange={setTab}
+              options={[
+                {
+                  value: "events",
+                  label: "Events",
+                  badge: "1",
+                  controls: TAB_PANEL_ID,
+                },
+                {
+                  value: "course",
+                  label: "Course",
+                  badge: "2",
+                  controls: TAB_PANEL_ID,
+                },
+              ]}
+            />
+          </div>
+        </>
+      )}
 
       {/* The active event is game-wide state, so it renders the same on both tabs. */}
       {activeEvent && (
@@ -164,7 +228,9 @@ export function HostControls({
             📣
           </span>
           <div className="flex-1 min-w-0">
-            <p className="eyebrow text-[10px] text-[var(--color-text-muted)]">Active Event</p>
+            <p className="eyebrow text-[10px] text-[var(--color-text-muted)]">
+              Active Event
+            </p>
             <h3 className="text-[var(--color-accent)] font-bold text-sm mt-0.5 wrap-anywhere">
               {activeEvent.title}
             </h3>
@@ -179,15 +245,18 @@ export function HostControls({
             disabled={endingEvent}
             className="min-h-[40px] px-3.5 surface-danger rounded-[9px] text-[var(--color-error)] font-bold text-[12.5px] whitespace-nowrap shrink-0 disabled:opacity-50 hover:bg-[var(--color-danger-border)]/40 transition-colors"
           >
-            {endingEvent ? 'Ending...' : 'End Event'}
+            {endingEvent ? "Ending..." : "End Event"}
           </button>
         </div>
       )}
 
       {error && <ErrorMessage message={error} variant="inline" />}
 
-      <div id={TAB_PANEL_ID} className={embeddedTab ? 'menu-tools' : 'flex min-h-0 flex-1 flex-col'}>
-        {tab === 'events' && (
+      <div
+        id={TAB_PANEL_ID}
+        className={embeddedTab ? "menu-tools" : "flex min-h-0 flex-1 flex-col"}
+      >
+        {tab === "events" && (
           <HostEventsTab
             canTrigger={actions.canTriggerEvent}
             compact={!!embeddedTab}
@@ -200,9 +269,13 @@ export function HostControls({
           />
         )}
         {/* Keep an opened editor mounted so changing sections preserves unsaved edits. */}
-        {(courseOpened || (!embeddedTab && tab === 'course')) && (
-          <div className="min-w-0" hidden={tab !== 'course'}>
-            <HostCourseTab pubs={pubs} course={course} onSaveCourse={handleSaveCourse} />
+        {(courseOpened || (!embeddedTab && tab === "course")) && (
+          <div className="min-w-0" hidden={tab !== "course"}>
+            <HostCourseTab
+              pubs={pubs}
+              course={course}
+              onSaveCourse={handleSaveCourse}
+            />
           </div>
         )}
       </div>

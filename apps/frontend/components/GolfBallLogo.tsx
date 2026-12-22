@@ -3,7 +3,7 @@ export interface GolfBallLogoProps {
   className?: string;
 }
 
-export function GolfBallLogo({ size = 72, className = '' }: GolfBallLogoProps) {
+export function GolfBallLogo({ size = 72, className = "" }: GolfBallLogoProps) {
   return (
     <svg
       width={size}
@@ -13,7 +13,14 @@ export function GolfBallLogo({ size = 72, className = '' }: GolfBallLogoProps) {
       role="img"
       aria-label="Pub Golf logo"
     >
-      <circle cx="36" cy="36" r="34" fill="var(--color-text)" stroke="var(--color-primary)" strokeWidth="2" />
+      <circle
+        cx="36"
+        cy="36"
+        r="34"
+        fill="var(--color-text)"
+        stroke="var(--color-primary)"
+        strokeWidth="2"
+      />
       <g fill="var(--color-bg)" opacity="0.55">
         <circle cx="26" cy="24" r="2.4" />
         <circle cx="40" cy="20" r="2.4" />

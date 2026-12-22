@@ -1,5 +1,5 @@
-import { Button } from './Button';
-import { Card } from './Card';
+import { Button } from "./Button";
+import { Card } from "./Card";
 
 export interface EmptyStateProps {
   /** Emoji icon to display */
@@ -34,12 +34,21 @@ export interface EmptyStateProps {
  *   action={{ label: "Learn More", onClick: () => {} }}
  * />
  */
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: EmptyStateProps) {
   return (
     <Card variant="glass" padding="lg" className="text-center">
       <div className="flex flex-col items-center justify-center gap-3 py-4">
         {icon && (
-          <div className="text-5xl" role="img" aria-label={title || 'Empty state icon'}>
+          <div
+            className="text-5xl"
+            role="img"
+            aria-label={title || "Empty state icon"}
+          >
             {icon}
           </div>
         )}

@@ -1,6 +1,6 @@
-import { Window } from 'happy-dom';
+import { Window } from "happy-dom";
 
-const window = new Window({ url: 'http://localhost:3000' });
+const window = new Window({ url: "http://localhost:3000" });
 
 // happy-dom ≥20.8.9 references this.window.SyntaxError inside SelectorParser
 if (!window.SyntaxError) {

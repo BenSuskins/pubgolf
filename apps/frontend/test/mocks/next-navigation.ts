@@ -1,4 +1,4 @@
-import { mock } from 'bun:test';
+import { mock } from "bun:test";
 
 export const mockPush = mock(() => {});
 export const mockReplace = mock(() => {});
@@ -24,7 +24,7 @@ export const setMockSearchParams = (params: URLSearchParams) => {
 
 export const useSearchParams = () => searchParamsStore;
 
-export const usePathname = () => '/';
+export const usePathname = () => "/";
 
 export const resetMocks = () => {
   mockPush.mockClear();

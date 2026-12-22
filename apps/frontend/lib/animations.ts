@@ -1,12 +1,11 @@
-import { Variants, Transition } from 'motion/react';
-
+import { Variants, Transition } from "motion/react";
 
 export const transitions = {
-  fast: { duration: 0.2, ease: 'easeOut' } as Transition,
-  standard: { duration: 0.3, ease: 'easeInOut' } as Transition,
-  smooth: { duration: 0.4, ease: 'easeInOut' } as Transition,
-  spring: { type: 'spring', stiffness: 300, damping: 30 } as Transition,
-  springBouncy: { type: 'spring', stiffness: 400, damping: 20 } as Transition,
+  fast: { duration: 0.2, ease: "easeOut" } as Transition,
+  standard: { duration: 0.3, ease: "easeInOut" } as Transition,
+  smooth: { duration: 0.4, ease: "easeInOut" } as Transition,
+  spring: { type: "spring", stiffness: 300, damping: 30 } as Transition,
+  springBouncy: { type: "spring", stiffness: 400, damping: 20 } as Transition,
 };
 
 export const pageVariants: Variants = {
@@ -58,14 +57,17 @@ export const slideFromTopVariants: Variants = {
 };
 
 export const slideFromBottomVariants: Variants = {
-  initial: { y: '100%', opacity: 0 },
+  initial: { y: "100%", opacity: 0 },
   animate: {
-    y: '0%',
+    y: "0%",
     opacity: 1,
-    transition: { y: { type: 'tween', duration: 0.32, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.12 } },
+    transition: {
+      y: { type: "tween", duration: 0.32, ease: [0.22, 1, 0.36, 1] },
+      opacity: { duration: 0.12 },
+    },
   },
   exit: {
-    y: '100%',
+    y: "100%",
     opacity: 0,
     transition: { duration: 0.24, ease: [0.32, 0, 0.67, 0] },
   },
@@ -134,7 +136,7 @@ export const celebrationVariants: Variants = {
     rotate: 0,
     opacity: 1,
     transition: {
-      type: 'spring',
+      type: "spring",
       stiffness: 200,
       damping: 15,
       duration: 0.6,
@@ -167,12 +169,18 @@ export const pulseVariants: Variants = {
   },
 };
 
-export const getStaggerDelay = (index: number, delay: number = 0.05): number => {
+export const getStaggerDelay = (
+  index: number,
+  delay: number = 0.05,
+): number => {
   return index * delay;
 };
 
-export const createSpring = (stiffness: number = 300, damping: number = 30): Transition => ({
-  type: 'spring',
+export const createSpring = (
+  stiffness: number = 300,
+  damping: number = 30,
+): Transition => ({
+  type: "spring",
   stiffness,
   damping,
 });

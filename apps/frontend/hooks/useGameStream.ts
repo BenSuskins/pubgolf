@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { GameState } from '@/lib/types';
-import { API_BASE_URL, gamePath } from '@/lib/apiLocation';
+import { useEffect, useRef, useState } from "react";
+import { GameState } from "@/lib/types";
+import { API_BASE_URL, gamePath } from "@/lib/apiLocation";
 
 interface UseGameStreamOptions {
   gameCode: string | null;
@@ -27,7 +27,7 @@ export function useGameStream({
 
     let disposed = false;
     const stream = new EventSource(
-      `${API_BASE_URL}${gamePath(gameCode.toLowerCase(), '/stream')}`
+      `${API_BASE_URL}${gamePath(gameCode.toLowerCase(), "/stream")}`,
     );
     stream.onopen = () => {
       if (disposed) return;
@@ -39,24 +39,27 @@ export function useGameStream({
     const receiveSnapshot = (event: Event) => {
       if (disposed) return;
       try {
-        const state: GameState = JSON.parse((event as MessageEvent<string>).data);
+        const state: GameState = JSON.parse(
+          (event as MessageEvent<string>).data,
+        );
         updateRef.current(state);
       } catch (error) {
-        console.error('Failed to parse game state:', error);
+        console.error("Failed to parse game state:", error);
       }
     };
-    stream.addEventListener('game-state', receiveSnapshot);
+    stream.addEventListener("game-state", receiveSnapshot);
 
     return () => {
       disposed = true;
-      stream.removeEventListener('game-state', receiveSnapshot);
+      stream.removeEventListener("game-state", receiveSnapshot);
       stream.close();
     };
   }, [gameCode, enabled]);
 
   return {
-    connectionError: enabled && gameCode && disconnectedGame === gameCode
-      ? 'Reconnecting — live updates may be delayed.'
-      : null,
+    connectionError:
+      enabled && gameCode && disconnectedGame === gameCode
+        ? "Reconnecting — live updates may be delayed."
+        : null,
   };
 }

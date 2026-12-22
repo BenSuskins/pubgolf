@@ -1,18 +1,23 @@
-'use client';
+"use client";
 
-import { defaultLimits, type ScoreLimits } from '@/lib/roundRules';
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { submitScore, getPenaltyOptions, getRoute, PenaltyOption } from '@/lib/api';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { GameState, Player, PenaltyType, PubLocation } from '@/lib/types';
-import { Card } from '@/components/ui/Card';
-import { Counter } from '@/components/ui/Counter';
-import { DrinkChoices } from '@/components/DrinkChoices';
-import { HoleChips } from '@/components/HoleChips';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { ErrorMessage } from '@/components/ui/ErrorMessage';
+import { defaultLimits, type ScoreLimits } from "@/lib/roundRules";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  submitScore,
+  getPenaltyOptions,
+  getRoute,
+  PenaltyOption,
+} from "@/lib/api";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { GameState, Player, PenaltyType, PubLocation } from "@/lib/types";
+import { Card } from "@/components/ui/Card";
+import { Counter } from "@/components/ui/Counter";
+import { DrinkChoices } from "@/components/DrinkChoices";
+import { HoleChips } from "@/components/HoleChips";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 
 type Props = {
   limits?: ScoreLimits;
@@ -22,15 +27,27 @@ type Props = {
   initialPlayer: Player;
 };
 
-export default function ScoreForm({ limits = defaultLimits, initialPubs, initialPenalties, initialGame, initialPlayer }: Props) {
+export default function ScoreForm({
+  limits = defaultLimits,
+  initialPubs,
+  initialPenalties,
+  initialGame,
+  initialPlayer,
+}: Props) {
   const [hole, setHole] = useState(() => initialPlayer.currentHole);
-  const [score, setScore] = useState(() => initialPlayer.scores[initialPlayer.currentHole - 1] ?? 0);
+  const [score, setScore] = useState(
+    () => initialPlayer.scores[initialPlayer.currentHole - 1] ?? 0,
+  );
   const [penaltyType, setPenaltyType] = useState<PenaltyType | null>(null);
-  const [penaltyOptions, setPenaltyOptions] = useState<PenaltyOption[]>(initialPenalties ?? []);
-  const [pars] = useState<number[]>(() => initialGame.holes.map((hole) => hole.par));
+  const [penaltyOptions, setPenaltyOptions] = useState<PenaltyOption[]>(
+    initialPenalties ?? [],
+  );
+  const [pars] = useState<number[]>(() =>
+    initialGame.holes.map((hole) => hole.par),
+  );
   const [playerScores] = useState<(number | null)[]>(initialPlayer.scores);
   const [pubs, setPubs] = useState<PubLocation[]>(initialPubs ?? []);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
   const { getGameCode, getPlayerId } = useLocalStorage();
@@ -39,18 +56,23 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
     const code = getGameCode();
     const playerId = getPlayerId();
     if (!code || !playerId) {
-      router.push('/play');
+      router.push("/play");
     }
   }, [getGameCode, getPlayerId, router]);
 
   useEffect(() => {
     if (initialPenalties !== null) return;
-    getPenaltyOptions().then((result) => setPenaltyOptions(result.penalties)).catch(() => {});
+    getPenaltyOptions()
+      .then((result) => setPenaltyOptions(result.penalties))
+      .catch(() => {});
   }, [initialPenalties]);
 
   useEffect(() => {
     const gameCode = getGameCode();
-    if (!initialPubs && gameCode) getRoute(gameCode).then((route) => setPubs(route.pubs)).catch(() => {});
+    if (!initialPubs && gameCode)
+      getRoute(gameCode)
+        .then((route) => setPubs(route.pubs))
+        .catch(() => {});
   }, [getGameCode, initialPubs]);
 
   const handleHoleSelect = (selectedHole: number) => {
@@ -61,15 +83,16 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
 
     const selectedPenalty = penaltyOptions.find((p) => p.type === penaltyType);
-    const scoreNum = penaltyType && selectedPenalty ? selectedPenalty.points : score;
+    const scoreNum =
+      penaltyType && selectedPenalty ? selectedPenalty.points : score;
 
     const gameCode = getGameCode();
     const playerId = getPlayerId();
     if (!gameCode || !playerId) {
-      router.push('/play');
+      router.push("/play");
       return;
     }
 
@@ -78,10 +101,14 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
       await submitScore(gameCode, playerId, hole, scoreNum, penaltyType);
 
       // Redirect immediately - SSE will update the scoreboard
-      router.push('/game');
+      router.push("/game");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't log your score. Try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't log your score. Try again.",
+      );
       setSubmitting(false);
     }
   };
@@ -92,8 +119,11 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
 
   const selectedPenalty = penaltyOptions.find((p) => p.type === penaltyType);
   const currentPar = pars[hole - 1];
-  const currentPubName = pubs.find((pub) => pub.hole === hole)?.name?.split(',')[0];
-  const displayedScore = penaltyType && selectedPenalty ? selectedPenalty.points : score;
+  const currentPubName = pubs
+    .find((pub) => pub.hole === hole)
+    ?.name?.split(",")[0];
+  const displayedScore =
+    penaltyType && selectedPenalty ? selectedPenalty.points : score;
 
   const parReadout = () => {
     if (currentPar === undefined || penaltyType || score === 0) return null;
@@ -118,19 +148,21 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
     <main className="min-h-full flex flex-col p-5 md:p-8 max-w-5xl mx-auto w-full">
       <div className="space-y-5 flex-1">
         <div>
-          <Link
-            href="/game"
-            className="round-back"
-          >
+          <Link href="/game" className="round-back">
             ← Back to Leaderboard
           </Link>
           <div className="current-stop mt-3">
-            <p className="eyebrow">{currentPar !== undefined ? `Par ${currentPar} · ` : ''}how many did it take?</p>
+            <p className="eyebrow">
+              {currentPar !== undefined ? `Par ${currentPar} · ` : ""}how many
+              did it take?
+            </p>
             <h1 className="font-display">
               HOLE {hole}
-              {currentPubName ? ` · ${currentPubName}` : ''}
+              {currentPubName ? ` · ${currentPubName}` : ""}
             </h1>
-            {initialGame.holes[hole - 1] && <DrinkChoices hole={initialGame.holes[hole - 1]} />}
+            {initialGame.holes[hole - 1] && (
+              <DrinkChoices hole={initialGame.holes[hole - 1]} />
+            )}
           </div>
         </div>
 
@@ -142,10 +174,13 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
           disabled={submitting}
         />
 
-        <form onSubmit={handleSubmit} className="grid items-start gap-5 md:grid-cols-2">
+        <form
+          onSubmit={handleSubmit}
+          className="grid items-start gap-5 md:grid-cols-2"
+        >
           <Card padding="lg" className="flex flex-col items-center">
             <Counter
-              label={penaltyType ? 'Penalty score' : 'Sips taken'}
+              label={penaltyType ? "Penalty score" : "Sips taken"}
               value={displayedScore}
               onChange={setScore}
               min={limits.minScore}
@@ -165,7 +200,10 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
             </legend>
             {penaltyOptions.length === 0 && currentPar === undefined ? (
               <div className="py-2">
-                <EmptyState icon="✅" description="No quick actions available" />
+                <EmptyState
+                  icon="✅"
+                  description="No quick actions available"
+                />
               </div>
             ) : (
               <div className="grid grid-cols-2 min-[360px]:grid-cols-3 gap-2.5">
@@ -173,18 +211,20 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
                   <button
                     type="button"
                     onClick={() => setScore(currentPar)}
-                    aria-label={`Set score to par (${currentPar} ${currentPar === 1 ? 'stroke' : 'strokes'})`}
+                    aria-label={`Set score to par (${currentPar} ${currentPar === 1 ? "stroke" : "strokes"})`}
                     disabled={submitting || !!penaltyType}
                     className={`rounded-[14px] py-3.5 px-2 text-center transition-all ${
                       score === currentPar && !penaltyType
-                        ? 'bg-[rgba(201,162,75,0.1)] border-[1.5px] border-[var(--color-accent)]'
-                        : 'glass hover:bg-[var(--color-surface-hover)]'
+                        ? "bg-[rgba(201,162,75,0.1)] border-[1.5px] border-[var(--color-accent)]"
+                        : "glass hover:bg-[var(--color-surface-hover)]"
                     } disabled:opacity-50 disabled:cursor-not-allowed`}
                   >
                     <span className="font-display text-xl text-[var(--color-accent)] block">
                       {currentPar}
                     </span>
-                    <span className="text-xs text-[var(--color-text-secondary)] block mt-1">Par</span>
+                    <span className="text-xs text-[var(--color-text-secondary)] block mt-1">
+                      Par
+                    </span>
                   </button>
                 )}
                 {penaltyOptions.map((option) => (
@@ -196,8 +236,8 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
                     disabled={submitting}
                     className={`rounded-[14px] py-3.5 px-2 text-center transition-all ${
                       penaltyType === option.type
-                        ? 'surface-danger ring-1 ring-[var(--color-error)]'
-                        : 'glass hover:bg-[var(--color-surface-hover)] border-[var(--color-danger-border-strong)]'
+                        ? "surface-danger ring-1 ring-[var(--color-error)]"
+                        : "glass hover:bg-[var(--color-surface-hover)] border-[var(--color-danger-border-strong)]"
                     }`}
                   >
                     <span className="font-display text-xl text-[var(--color-error)] block">
@@ -223,7 +263,7 @@ export default function ScoreForm({ limits = defaultLimits, initialPubs, initial
             disabled={submitting}
             className="w-full md:col-span-2 md:max-w-md md:justify-self-end py-[19px] px-4 btn-gradient rounded-2xl text-[19px] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
           >
-            {submitting ? 'Saving…' : 'Log it'}
+            {submitting ? "Saving…" : "Log it"}
           </button>
         </form>
       </div>

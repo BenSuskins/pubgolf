@@ -1,17 +1,24 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { motion } from 'motion/react';
-import { ActiveEvent } from '@/lib/types';
-import { Typography } from './ui/Typography';
-import { overlayVariants, slideFromTopVariants, fadeInVariants } from '@/lib/animations';
+import { useEffect } from "react";
+import { motion } from "motion/react";
+import { ActiveEvent } from "@/lib/types";
+import { Typography } from "./ui/Typography";
+import {
+  overlayVariants,
+  slideFromTopVariants,
+  fadeInVariants,
+} from "@/lib/animations";
 
 interface EventNotificationOverlayProps {
   event: ActiveEvent;
   onDismiss: () => void;
 }
 
-export function EventNotificationOverlay({ event, onDismiss }: EventNotificationOverlayProps) {
+export function EventNotificationOverlay({
+  event,
+  onDismiss,
+}: EventNotificationOverlayProps) {
   useEffect(() => {
     const timer = setTimeout(() => {
       onDismiss();
@@ -25,7 +32,7 @@ export function EventNotificationOverlay({ event, onDismiss }: EventNotification
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+    if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
       onDismiss();
     }
   };
@@ -54,13 +61,18 @@ export function EventNotificationOverlay({ event, onDismiss }: EventNotification
           className="text-6xl"
           initial={{ scale: 0, rotate: -180 }}
           animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+          transition={{ type: "spring", stiffness: 200, damping: 15 }}
         >
           📣
         </motion.div>
 
         <div className="space-y-2">
-          <Typography variant="display" as="h1" color="accent" className="text-3xl">
+          <Typography
+            variant="display"
+            as="h1"
+            color="accent"
+            className="text-3xl"
+          >
             {event.title}
           </Typography>
           <Typography variant="subheading" color="secondary">
@@ -74,7 +86,11 @@ export function EventNotificationOverlay({ event, onDismiss }: EventNotification
           animate="animate"
           transition={{ delay: 0.3 }}
         >
-          <Typography variant="small" color="secondary" className="animate-pulse">
+          <Typography
+            variant="small"
+            color="secondary"
+            className="animate-pulse"
+          >
             Tap anywhere to dismiss
           </Typography>
         </motion.div>
