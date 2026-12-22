@@ -39,3 +39,64 @@ updates:
           - "minor"
           - "patch"
 
+  - package-ecosystem: "bun"
+    directory: "/e2e"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps-e2e)"
+    labels:
+      - "dependencies"
+    groups:
+      e2e-minor:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "docker"
+    directory: "/apps/backend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps-backend-container)"
+    labels:
+      - "dependencies"
+      - "backend"
+    groups:
+      backend-container-minor:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "docker"
+    directory: "/apps/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps-frontend-container)"
+    labels:
+      - "dependencies"
+      - "frontend"
+    groups:
+      frontend-container-minor:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps-actions)"
+    labels:
+      - "dependencies"
+    groups:
+      actions-minor:
+        update-types:
+          - "minor"
+          - "patch"

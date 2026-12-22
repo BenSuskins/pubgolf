@@ -111,8 +111,8 @@ revalidates permission, and saves with a version check. A routing failure saves 
   `5533f17`. The OpenAPI contract corrects the old generated spec's nullable fields and scalar
   score representation. It uses OpenAPI 3.0.3 for validator compatibility.
 - **Workflow reuse.** Pub Golf is public and `repo-templates` is private. GitHub does not allow
-  this caller to use those private reusable workflows. Local copies of the canonical Go,
-  OpenAPI, security, and container workflows keep CI runnable without changing repository access.
+  this caller to use those private reusable workflows. `ci.yml` calls local copies of the
+  canonical workflows. Edit them in `repo-templates`, then copy them here.
 - **Identity compatibility.** Game reads and streams remain public. Player IDs identify mutation
   actors. Rejoin remains claim-by-name. This rewrite does not introduce account authentication.
 

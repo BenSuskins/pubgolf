@@ -2,6 +2,7 @@
   "name": "pubgolf-e2e",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "bun@1.4.4",
   "scripts": {
     "test": "playwright test",
     "test:ui": "playwright test --ui",
