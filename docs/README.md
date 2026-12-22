@@ -26,7 +26,7 @@ scores come in.
 
 ## Tech Stack
 
-- Go 1.27.3 / net/http (backend)
+- Go 1.27.5 / net/http (backend)
 - Next.js (App Router) / React / TypeScript / Tailwind CSS (frontend)
 - Bun (frontend/e2e package manager + test runner)
 - SQLite with sqlx and Goose migrations (storage)
@@ -49,7 +49,7 @@ pubgolf/
 
 ### Prerequisites
 
-- [Go 1.27.3+](https://go.dev/)
+- [Go 1.27.5+](https://go.dev/)
 - [Node.js](https://nodejs.org/) compatible with the pinned Next.js release
 - [Bun](https://bun.sh/)
 - [Make](https://www.gnu.org/software/make/)
