@@ -12,14 +12,20 @@ import (
 
 func TestScrapePreservesCommittedGameMetricNamesAndHoleLabels(t *testing.T) {
 	adapter := metrics.New()
-	hole, _ := domain.NewHoleNumber(2)
-	adapter.PublishDomainEvents(context.Background(), []domain.DomainEvent{
+	hole, err := domain.NewHoleNumber(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = adapter.PublishDomainEvents(context.Background(), []domain.DomainEvent{
 		domain.RoundCreated{},
 		domain.PlayerJoined{},
 		domain.ScoreSubmitted{Hole: hole},
 		domain.WildcardUsed{},
 		domain.RoundCompleted{},
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	response := httptest.NewRecorder()
 	adapter.Handler().ServeHTTP(response, httptest.NewRequest("GET", "/actuator/prometheus", nil))
 	text := response.Body.String()

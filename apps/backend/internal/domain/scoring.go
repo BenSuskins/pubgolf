@@ -7,7 +7,7 @@ func (round Round) SubmitScore(
 	hole HoleNumber,
 	score Score,
 	penalty string,
-	at time.Time,
+	playedAt time.Time,
 ) (Round, []DomainEvent, error) {
 	if _, err := NewHoleNumber(hole.Value()); err != nil {
 		return round, nil, err
@@ -31,7 +31,7 @@ func (round Round) SubmitScore(
 	round = round.copy()
 	for index := range round.state.Players {
 		if round.state.Players[index].ID == actor {
-			round.state.Players[index] = scoredPlayer(round.state.Players[index], hole, score, penalty, at)
+			round.state.Players[index] = scoredPlayer(round.state.Players[index], hole, score, penalty, playedAt)
 		}
 	}
 	return round, []DomainEvent{ScoreSubmitted{round.metadata(), actor, hole, score, penalty}}, nil

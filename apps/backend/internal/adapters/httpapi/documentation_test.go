@@ -17,7 +17,7 @@ func servedSpecification(t *testing.T) (*openapi3.T, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer response.Body.Close()
+	defer closeResource(t, response.Body)
 	contents, err := io.ReadAll(response.Body)
 	if err != nil {
 		t.Fatal(err)

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"embed"
 	"io"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -56,15 +57,23 @@ func (server *server) registerOperations(router *http.ServeMux) {
 		router.Handle("GET /actuator/prometheus", server.options.Metrics)
 	}
 	router.HandleFunc("GET /v3/api-docs", func(writer http.ResponseWriter, request *http.Request) {
-		data, _ := specification.ReadFile("openapi.json")
+		data, err := specification.ReadFile("openapi.json")
+		if err != nil {
+			failure(writer, err)
+			return
+		}
 		writer.Header().Set("Content-Type", "application/json")
-		writer.Write(data)
+		if _, err := writer.Write(data); err != nil {
+			slog.Debug("Response interrupted", "error", err)
+		}
 	})
 	router.HandleFunc("GET /swagger-ui/index.html", func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(
+		if _, err := io.WriteString(
 			writer,
 			`<!doctype html><html><head><title>Pub Golf API</title><link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"></head><body><div id="swagger-ui"></div><script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script><script>SwaggerUIBundle({url:'/v3/api-docs',dom_id:'#swagger-ui'});</script></body></html>`,
-		)
+		); err != nil {
+			slog.Debug("Response interrupted", "error", err)
+		}
 	})
 }

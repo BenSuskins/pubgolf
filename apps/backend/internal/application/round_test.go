@@ -111,7 +111,10 @@ func TestRetryExhaustionAndCommandTimeIsStable(t *testing.T) {
 	if _, err := fixture.app.Commands.SubmitScore(context.Background(), game.Code(), "host", 1, 1, ""); err == nil {
 		t.Fatal("retry limit ignored")
 	}
-	loaded, _ := fixture.app.Queries.GetRound(context.Background(), game.Code())
+	loaded, err := fixture.app.Queries.GetRound(context.Background(), game.Code())
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(loaded.Players[0].Scores) != 0 || len(fixture.events.Events) != 1 || len(fixture.states.Snapshots) != 1 {
 		t.Fatal("failed update produced effects")
 	}
@@ -134,7 +137,10 @@ func TestPublisherFailuresAreIndependentAndDoNotUndoCommit(t *testing.T) {
 	if _, err := fixture.app.Commands.SubmitScore(context.Background(), game.Code(), "host", 1, 3, ""); err != nil {
 		t.Fatal(err)
 	}
-	loaded, _ := fixture.app.Queries.GetRound(context.Background(), game.Code())
+	loaded, err := fixture.app.Queries.GetRound(context.Background(), game.Code())
+	if err != nil {
+		t.Fatal(err)
+	}
 	if loaded.Players[0].Scores[1].Value != 3 || len(fixture.events.Events) != 3 {
 		t.Fatal("committed state or facts lost")
 	}
