@@ -32,7 +32,7 @@ func server(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { repository.Close() })
+	t.Cleanup(func() { closeResource(t, repository) })
 	newIdentifier := func() string { counter++; return fmt.Sprintf("00000000-0000-4000-8000-%012d", counter) }
 	games := application.NewRoundApplication(repository, application.RoundDependencies{
 		NewRoundID:            newIdentifier,
@@ -105,18 +105,21 @@ func TestStreamSendsInitialAndCommittedSnapshotsAndRecoversOnReconnect(t *testin
 		t.Fatal(err)
 	}
 	var identity map[string]string
-	json.NewDecoder(response.Body).Decode(&identity)
-	response.Body.Close()
+	if err := json.NewDecoder(response.Body).Decode(&identity); err != nil {
+		t.Fatal(err)
+	}
+	closeResource(t, response.Body)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	stream := connectStream(t, ctx, server, identity["gameCode"])
-	defer stream.Body.Close()
+	defer closeResource(t, stream.Body)
 	reader := bufio.NewReader(stream.Body)
 	initial := readSnapshot(t, reader)
 	if initial["gameCode"] != "PAR001" {
 		t.Fatal(initial)
 	}
-	request, _ := http.NewRequest(
+	request := newRequest(
+		t,
 		"POST",
 		server.URL+"/api/v1/games/PAR001/scores",
 		strings.NewReader(`{"hole":1,"score":3}`),
@@ -126,7 +129,7 @@ func TestStreamSendsInitialAndCommittedSnapshotsAndRecoversOnReconnect(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	result.Body.Close()
+	closeResource(t, result.Body)
 	if result.StatusCode != 204 {
 		t.Fatal(result.StatusCode)
 	}
@@ -139,9 +142,9 @@ func TestStreamSendsInitialAndCommittedSnapshotsAndRecoversOnReconnect(t *testin
 	if players[0].(map[string]any)["totalScore"] != float64(3) {
 		t.Fatal(changed)
 	}
-	stream.Body.Close()
+	closeResource(t, stream.Body)
 	reconnected := connectStream(t, ctx, server, identity["gameCode"])
-	defer reconnected.Body.Close()
+	defer closeResource(t, reconnected.Body)
 	latest := readSnapshot(t, bufio.NewReader(reconnected.Body))
 	if !reflect.DeepEqual(changed, latest) {
 		t.Fatal("reconnect missed committed state")
@@ -150,7 +153,10 @@ func TestStreamSendsInitialAndCommittedSnapshotsAndRecoversOnReconnect(t *testin
 
 func TestSSEFlushesThroughHTTP2ReverseProxy(t *testing.T) {
 	backend := server(t)
-	target, _ := url.Parse(backend.URL)
+	target, err := url.Parse(backend.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
 	reverse := httputil.NewSingleHostReverseProxy(target)
 	reverse.FlushInterval = -1
 	proxy := httptest.NewUnstartedServer(reverse)
@@ -162,15 +168,15 @@ func TestSSEFlushesThroughHTTP2ReverseProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response.Body.Close()
+	closeResource(t, response.Body)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	request, _ := http.NewRequestWithContext(ctx, "GET", proxy.URL+"/api/v1/games/PAR001/stream", nil)
+	request := newRequest(t, "GET", proxy.URL+"/api/v1/games/PAR001/stream", nil).WithContext(ctx)
 	response, err = proxy.Client().Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer response.Body.Close()
+	defer closeResource(t, response.Body)
 	if response.ProtoMajor != 2 {
 		t.Fatal("proxy did not use HTTP/2")
 	}
@@ -195,24 +201,26 @@ func TestPlaceSearchHTTPWithRealProviderAdapter(t *testing.T) {
 		if request.URL.Query().Get("q") != "Pub & Wine" {
 			t.Error(request.URL)
 		}
-		fmt.Fprint(writer, `[{"display_name":"Test Pub","lat":"51.5","lon":"-0.1"}]`)
+		if _, err := fmt.Fprint(writer, `[{"display_name":"Test Pub","lat":"51.5","lon":"-0.1"}]`); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer provider.Close()
 	repository, err := sqlite.Open(filepath.Join(t.TempDir(), "games.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer repository.Close()
+	defer closeResource(t, repository)
 	games := application.NewRoundApplication(repository, application.RoundDependencies{})
 	places := application.NewPlaceSearch(nominatim.NewPlaceSearcher(provider.URL, provider.Client(), time.Millisecond))
 	api := httptest.NewServer(httpapi.New(games, places, httpapi.Options{}))
 	defer api.Close()
-	request, _ := http.NewRequest("GET", api.URL+"/api/v1/places/search?q=Pub%20%26%20Wine", nil)
+	request := newRequest(t, "GET", api.URL+"/api/v1/places/search?q=Pub%20%26%20Wine", nil)
 	response, err := api.Client().Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer response.Body.Close()
+	defer closeResource(t, response.Body)
 	contents, err := io.ReadAll(response.Body)
 	if err != nil {
 		t.Fatal(err)
@@ -234,8 +242,9 @@ func TestRoundStateReportsPlayerProgress(t *testing.T) {
 	if err := json.NewDecoder(response.Body).Decode(&identity); err != nil {
 		t.Fatal(err)
 	}
-	response.Body.Close()
-	request, _ := http.NewRequest(
+	closeResource(t, response.Body)
+	request := newRequest(
+		t,
 		http.MethodPost,
 		server.URL+"/api/v1/games/"+identity["gameCode"]+"/scores",
 		strings.NewReader(`{"hole":1,"score":0}`),
@@ -250,7 +259,7 @@ func TestRoundStateReportsPlayerProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer response.Body.Close()
+	defer closeResource(t, response.Body)
 	var state struct {
 		Players []struct {
 			CurrentHole int `json:"currentHole"`

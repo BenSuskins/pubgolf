@@ -24,7 +24,9 @@ func TestBroadcasterIsolatesGamesAndDisconnectsSlowConsumers(t *testing.T) {
 		t.Fatal("received another game's state")
 	default:
 	}
-	broadcaster.PublishRoundState(context.Background(), game)
+	if err := broadcaster.PublishRoundState(context.Background(), game); err != nil {
+		t.Fatal(err)
+	}
 	<-first.Updates
 	if _, open := <-first.Updates; open {
 		t.Fatal("slow subscriber remained connected")

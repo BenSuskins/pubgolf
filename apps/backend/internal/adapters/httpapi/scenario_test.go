@@ -102,7 +102,7 @@ func perform(t *testing.T, server *httptest.Server, request *http.Request) (*htt
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer response.Body.Close()
+	defer closeResource(t, response.Body)
 	contents, err := io.ReadAll(response.Body)
 	if err != nil {
 		t.Fatal(err)

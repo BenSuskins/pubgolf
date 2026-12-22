@@ -3,6 +3,8 @@ package sqlite_test
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,13 +15,20 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
+func closeResource(t *testing.T, resource io.Closer) {
+	t.Helper()
+	if err := resource.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestGameRepositoryContract(t *testing.T) {
 	contract.RoundRepository(t, func(t *testing.T) application.RoundRepository {
 		repository, err := sqlite.Open(filepath.Join(t.TempDir(), "games.db"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { repository.Close() })
+		t.Cleanup(func() { closeResource(t, repository) })
 		return repository
 	})
 }
@@ -34,12 +43,12 @@ func TestPersistenceSurvivesRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repository.Close()
+	closeResource(t, repository)
 	repository, err = sqlite.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer repository.Close()
+	defer closeResource(t, repository)
 	loaded, err := repository.FindByCode(context.Background(), "PAR001")
 	if err != nil || loaded.ID() != saved.ID() || loaded.Version() != 1 {
 		t.Fatal(loaded, err)
@@ -52,7 +61,7 @@ func TestFailedChildWriteRollsBackTheWholeGame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer repository.Close()
+	defer closeResource(t, repository)
 	ctx := context.Background()
 	original, err := repository.Save(ctx, contract.Aggregate(t), 0)
 	if err != nil {
@@ -62,7 +71,7 @@ func TestFailedChildWriteRollsBackTheWholeGame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer database.Close()
+	defer closeResource(t, database)
 	_, err = database.Exec(
 		"CREATE TRIGGER reject_scores BEFORE INSERT ON scores BEGIN SELECT RAISE(ABORT,'injected storage failure'); END;",
 	)
@@ -98,7 +107,7 @@ func TestPreRefactorDatabaseCanBeReadAndUpdated(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = database.Exec(string(fixture))
-	database.Close()
+	closeResource(t, database)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +115,7 @@ func TestPreRefactorDatabaseCanBeReadAndUpdated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer repository.Close()
+	defer closeResource(t, repository)
 	game, err := repository.FindByCode(context.Background(), "par123")
 	if err != nil {
 		t.Fatal(err)
@@ -137,5 +146,31 @@ func assertLegacyState(t *testing.T, state domain.RoundSnapshot) {
 	}
 	if len(state.PubRoute.Pubs) != 9 || state.PubRoute.Geometry.Coordinates[1][0] != -0.2 {
 		t.Fatal("pub route changed")
+	}
+}
+
+func TestCorruptStoredGameIsNotReportedAsADomainFailure(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "games.db")
+	repository, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeResource(t, repository)
+	saved, err := repository.Save(context.Background(), contract.Aggregate(t), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	database, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeResource(t, database)
+	if _, err = database.Exec("UPDATE players SET name=''"); err != nil {
+		t.Fatal(err)
+	}
+	_, err = repository.FindByCode(context.Background(), saved.Code())
+	var failure *domain.Failure
+	if err == nil || errors.As(err, &failure) {
+		t.Fatalf("want an internal error, got %v", err)
 	}
 }

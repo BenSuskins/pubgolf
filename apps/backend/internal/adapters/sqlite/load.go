@@ -49,7 +49,8 @@ func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (domain.Ro
 	}
 	restored, err := domain.RestoreRound(game)
 	if err != nil {
-		return domain.Round{}, fmt.Errorf("restore persisted game %q: %v", record.Code, err)
+		// Do not wrap: a domain failure from stored data must not reach clients as a bad request.
+		return domain.Round{}, fmt.Errorf("restore persisted game %q: %s", record.Code, err.Error())
 	}
 	return restored, nil
 }

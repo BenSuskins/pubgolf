@@ -21,7 +21,7 @@ func connectStream(t *testing.T, ctx context.Context, server *httptest.Server, c
 		t.Fatal(err)
 	}
 	if response.Header.Get("Content-Type") != "text/event-stream" {
-		response.Body.Close()
+		closeResource(t, response.Body)
 		t.Fatal(response.Header)
 	}
 	return response

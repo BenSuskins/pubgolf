@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -26,7 +27,11 @@ func Run(ctx context.Context, configuration Configuration) error {
 	if err != nil {
 		return err
 	}
-	defer repository.Close()
+	defer func() {
+		if err := repository.Close(); err != nil {
+			slog.Error("Database close failed", "error", err)
+		}
+	}()
 	broadcaster := roundupdates.New(16)
 	defer broadcaster.Close()
 	measurements := metrics.New()

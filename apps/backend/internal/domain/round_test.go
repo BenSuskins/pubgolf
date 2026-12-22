@@ -7,12 +7,36 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func newGame(t *testing.T) domain.Round {
+func newPlayerName(t *testing.T, value string) domain.PlayerName {
 	t.Helper()
-	name, err := domain.NewPlayerName("Alice")
+	name, err := domain.NewPlayerName(value)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return name
+}
+
+func newHoleNumber(t *testing.T, value int) domain.HoleNumber {
+	t.Helper()
+	hole, err := domain.NewHoleNumber(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hole
+}
+
+func newScore(t *testing.T, value int) domain.Score {
+	t.Helper()
+	score, err := domain.NewScore(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return score
+}
+
+func newGame(t *testing.T) domain.Round {
+	t.Helper()
+	name := newPlayerName(t, "Alice")
 	game, events, err := domain.NewRound("game", "PAR001", "host", name)
 	if err != nil || len(events) != 1 {
 		t.Fatal(events, err)
@@ -22,8 +46,8 @@ func newGame(t *testing.T) domain.Round {
 
 func submit(t *testing.T, game domain.Round, score int, penalty string) (domain.Round, []domain.DomainEvent) {
 	t.Helper()
-	hole, _ := domain.NewHoleNumber(1)
-	value, _ := domain.NewScore(score)
+	hole := newHoleNumber(t, 1)
+	value := newScore(t, score)
 	updated, events, err := game.SubmitScore("host", hole, value, penalty, time.Unix(42, 0).UTC())
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +89,7 @@ func TestSnapshotCannotChangeAggregateState(t *testing.T) {
 
 func TestGameLifecycleAndHostRules(t *testing.T) {
 	game := newGame(t)
-	name, _ := domain.NewPlayerName("Bob")
+	name := newPlayerName(t, "Bob")
 	joined, _, err := game.Join(name, "bob", false)
 	if err != nil {
 		t.Fatal(err)
@@ -80,8 +104,8 @@ func TestGameLifecycleAndHostRules(t *testing.T) {
 	if _, _, err = completed.Join(name, "other", false); err == nil {
 		t.Fatal("joined completed game")
 	}
-	hole, _ := domain.NewHoleNumber(1)
-	score, _ := domain.NewScore(1)
+	hole := newHoleNumber(t, 1)
+	score := newScore(t, 1)
 	if _, _, err = completed.SubmitScore("host", hole, score, "", time.Now()); err == nil {
 		t.Fatal("scored completed game")
 	}
@@ -120,7 +144,10 @@ func TestCourseAndGameplayEventRules(t *testing.T) {
 	if _, _, err = changed.ActivateGameplayEvent("host", "speed-round", time.Now()); err == nil {
 		t.Fatal("replaced active event")
 	}
-	completed, _, _ := changed.Complete("host")
+	completed, _, err := changed.Complete("host")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if completed.Snapshot().ActiveGameplayEvent != nil {
 		t.Fatal("retained event")
 	}
@@ -240,7 +267,7 @@ func TestStandingsKeepTiedPlayersTogetherAndOrderByHolesPlayed(t *testing.T) {
 }
 
 func TestConfiguredRoundRules(t *testing.T) {
-	name, _ := domain.NewPlayerName("Sam")
+	name := newPlayerName(t, "Sam")
 	game, _, err := domain.NewConfiguredRound("game", "PAR001", "host", name, domain.RoundOptions{
 		SingleTrack: true, PenaltiesDisabled: true, WildcardsDisabled: true,
 	})
@@ -256,8 +283,8 @@ func TestConfiguredRoundRules(t *testing.T) {
 			t.Fatalf("unexpected tracks on hole %d", h.Hole)
 		}
 	}
-	hole, _ := domain.NewHoleNumber(1)
-	score, _ := domain.NewScore(2)
+	hole := newHoleNumber(t, 1)
+	score := newScore(t, 2)
 	if _, _, err = game.SubmitScore("host", hole, score, "SKIP", time.Now()); err == nil {
 		t.Fatal("disabled penalty accepted")
 	}

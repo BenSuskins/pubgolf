@@ -59,19 +59,24 @@ func (stream snapshotStream) run(
 			if !open {
 				return
 			}
-			if updated.Version <= game.Version {
-				continue
-			}
-			if err := stream.sendSnapshot(updated); err != nil {
+			latest, err := stream.sendNewer(updated, game)
+			if err != nil {
 				return
 			}
-			game = updated
+			game = latest
 		case <-heartbeat.C:
 			if err := stream.sendHeartbeat(); err != nil {
 				return
 			}
 		}
 	}
+}
+
+func (stream snapshotStream) sendNewer(updated, current domain.RoundSnapshot) (domain.RoundSnapshot, error) {
+	if updated.Version <= current.Version {
+		return current, nil
+	}
+	return updated, stream.sendSnapshot(updated)
 }
 
 func (stream snapshotStream) sendSnapshot(game domain.RoundSnapshot) error {

@@ -1,29 +1,89 @@
 version: "2"
+
 run:
   timeout: 5m
+
 linters:
   default: none
   enable:
     - cyclop
+    - depguard
+    - dupl
+    - errcheck
+    - errorlint
+    - exhaustive
     - funlen
+    - gocognit
+    - gocritic
     - govet
     - ineffassign
+    - nestif
+    - nilerr
+    - noctx
+    - nolintlint
+    - revive
     - staticcheck
+    - unparam
     - unused
+    - varnamelen
   settings:
     cyclop:
       max-complexity: 10
-    funlen:
-      lines: 60
-      statements: 40
-      ignore-comments: true
+    depguard:
+      # Tests are exempt.
+      rules:
+        domain:
+          files:
+            - "**/internal/domain/**"
+            - "!$test"
+          deny:
+            - pkg: database/sql
+              desc: Domain code must not know about storage.
+            - pkg: net/http
+              desc: Domain code must not know about transport.
+            - pkg: encoding/json
+              desc: Keep JSON encoding in adapters.
+            - pkg: github.com/BenSuskins/pubgolf/backend/internal/application
+              desc: Dependencies point inwards. Domain code must not import use cases.
+            - pkg: github.com/BenSuskins/pubgolf/backend/internal/adapters
+              desc: Dependencies point inwards. Domain code must not import adapters.
+        application:
+          files:
+            - "**/internal/application/**"
+            - "!$test"
+          deny:
+            - pkg: database/sql
+              desc: Use an outbound port for storage.
+            - pkg: net/http
+              desc: Use an inbound or outbound port for transport.
+            - pkg: encoding/json
+              desc: Keep JSON encoding in adapters.
+            - pkg: github.com/BenSuskins/pubgolf/backend/internal/adapters
+              desc: Depend on a port and connect the adapter at startup.
+    errcheck:
+      check-blank: true
+    gocognit:
+      min-complexity: 15
+    nestif:
+      min-complexity: 3
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      enable-default-rules: false
+      rules:
+        - name: max-control-nesting
+          arguments: [3]
   exclusions:
-    presets: []
-    rules: []
+    rules:
+      - path: _test\.go
+        linters:
+          - noctx
+
 formatters:
   enable:
-    - goimports
     - gofumpt
+    - goimports
     - golines
   settings:
     golines:

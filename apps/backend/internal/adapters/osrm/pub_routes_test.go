@@ -33,7 +33,9 @@ func TestRoutingUsesLongitudeFirstAndReturnsNoGeometryOnNoMatch(t *testing.T) {
 		if !strings.Contains(request.URL.Path, "/foot/0.1,51;0.2,52") {
 			t.Error(request.URL.Path)
 		}
-		fmt.Fprint(writer, `{"code":"NoRoute","routes":[]}`)
+		if _, err := fmt.Fprint(writer, `{"code":"NoRoute","routes":[]}`); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 	adapter := osrm.PubRouteCalculator{BaseURL: server.URL, Profile: "foot", Client: server.Client()}
@@ -58,10 +60,12 @@ func TestProviderTimeoutDoesNotBlockIndefinitely(t *testing.T) {
 
 func TestCalculatedGeometryPreservesPubOrder(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		fmt.Fprint(
+		if _, err := fmt.Fprint(
 			writer,
 			`{"code":"Ok","routes":[{"geometry":{"type":"LineString","coordinates":[[0.1,51],[0.2,52]]}}]}`,
-		)
+		); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 	adapter := osrm.PubRouteCalculator{BaseURL: server.URL, Profile: "foot", Client: server.Client()}
