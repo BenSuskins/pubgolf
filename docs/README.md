@@ -97,8 +97,9 @@ Verify: visit `http://localhost:3000` — you should see the Pub Golf home page 
 
 ## Testing
 
-`make backend-lint` runs pinned golangci-lint v2.15.0. Cyclomatic complexity must be at most 10.
+`make backend-lint` runs pinned golangci-lint v2.16.0. Cyclomatic complexity must be at most 10.
 Functions must have at most 60 lines and 40 statements. The same limits apply to tests.
+The linter also rejects ignored errors and imports that break the dependency direction.
 
 - **Backend:** Pure domain rules, fake-based application tests, shared fake/SQLite contracts,
   real HTTP/SQLite contract checks, external adapter tests, and SSE tests. Run one package with

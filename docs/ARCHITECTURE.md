@@ -77,7 +77,7 @@ revalidates permission, and saves with a version check. A routing failure saves 
   per-browser queues. `sqlx` maps SQL rows, Goose runs migrations, `google/uuid` handles UUIDs,
   and `errgroup` coordinates server goroutines. Go rate and semaphore packages schedule place searches.
   These libraries stay in adapters or bootstrap.
-- **Complexity limits.** Pinned golangci-lint v2.15.0 runs locally and in CI. Functions have
+- **Complexity limits.** Pinned golangci-lint v2.16.0 runs locally and in CI. Functions have
   cyclomatic complexity at most 10, at most 60 lines, and at most 40 statements, including tests.
 - **Protected aggregate.** `Round` keeps state private. Its immutable methods validate rules and
   return a new round, distinct domain facts, and a typed failure. Validated values cover hole numbers,

@@ -129,18 +129,16 @@ func customizeModelSchema(_ string, modelType reflect.Type, tag reflect.StructTa
 }
 
 func applySchemaTags(tag reflect.StructTag, schema *openapi3.Schema) error {
-	for _, name := range []string{"minimum", "maximum"} {
-		if raw, present := tag.Lookup(name); present {
-			value, err := strconv.ParseFloat(raw, 64)
-			if err != nil {
-				return fmt.Errorf("invalid %s tag: %w", name, err)
-			}
-			if name == "minimum" {
-				schema.Min = &value
-			} else {
-				schema.Max = &value
-			}
+	for name, bound := range map[string]**float64{"minimum": &schema.Min, "maximum": &schema.Max} {
+		raw, present := tag.Lookup(name)
+		if !present {
+			continue
 		}
+		value, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			return fmt.Errorf("invalid %s tag: %w", name, err)
+		}
+		*bound = &value
 	}
 	if values, present := tag.Lookup("enum"); present {
 		for _, value := range strings.Split(values, ",") {

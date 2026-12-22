@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 )
 
@@ -18,7 +19,11 @@ func Get(ctx context.Context, client *http.Client, address string, destination a
 	if err != nil {
 		return err
 	}
-	defer response.Body.Close()
+	defer func() {
+		if err := response.Body.Close(); err != nil {
+			slog.Warn("Upstream response close failed", "error", err)
+		}
+	}()
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("upstream returned HTTP %d", response.StatusCode)
 	}

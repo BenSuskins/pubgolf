@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 
 	"github.com/jmoiron/sqlx"
@@ -28,8 +29,7 @@ func Open(path string) (*RoundRepository, error) {
 	database.SetMaxOpenConns(1)
 	repository := &RoundRepository{database: database}
 	if err = repository.migrate(); err != nil {
-		database.Close()
-		return nil, err
+		return nil, errors.Join(err, database.Close())
 	}
 	return repository, nil
 }
@@ -41,7 +41,7 @@ func (repository *RoundRepository) FindByCode(ctx context.Context, code string) 
 	if err != nil {
 		return domain.Round{}, err
 	}
-	defer transaction.Rollback()
+	defer rollback(transaction)
 	game, err := loadGame(ctx, transaction, code)
 	if err != nil {
 		return domain.Round{}, err
@@ -57,7 +57,7 @@ func (repository *RoundRepository) Save(ctx context.Context, game domain.Round, 
 	if err != nil {
 		return domain.Round{}, err
 	}
-	defer transaction.Rollback()
+	defer rollback(transaction)
 	if err = saveGame(ctx, transaction, game.Snapshot(), expected); err != nil {
 		return domain.Round{}, err
 	}
@@ -68,6 +68,12 @@ func (repository *RoundRepository) Save(ctx context.Context, game domain.Round, 
 		return domain.Round{}, err
 	}
 	return game.WithVersion(expected + 1)
+}
+
+func rollback(transaction *sqlx.Tx) {
+	if err := transaction.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
+		slog.Error("Transaction rollback failed", "error", err)
+	}
 }
 
 func encode(value any) (sql.NullString, error) {

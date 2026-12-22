@@ -18,7 +18,9 @@ func TestPlaceSearchEncodesQueryAndBiasesResults(t *testing.T) {
 			request.URL.Query().Get("viewbox") == "" {
 			t.Error(request.URL, request.Header)
 		}
-		fmt.Fprint(writer, `[{"display_name":"Pub","lat":"51.5","lon":"-0.1"}]`)
+		if _, err := fmt.Fprint(writer, `[{"display_name":"Pub","lat":"51.5","lon":"-0.1"}]`); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 	adapter := nominatim.NewPlaceSearcher(server.URL, server.Client(), time.Millisecond)
@@ -52,7 +54,9 @@ func TestPlaceSearchSerialisesRequestsAndHonoursSpacing(t *testing.T) {
 		mutex.Lock()
 		starts = append(starts, time.Now())
 		mutex.Unlock()
-		fmt.Fprint(writer, `[]`)
+		if _, err := fmt.Fprint(writer, `[]`); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 	adapter := nominatim.NewPlaceSearcher(server.URL, server.Client(), 30*time.Millisecond)

@@ -39,6 +39,7 @@ Keep real integration and browser tests alongside fake-based tests.
 
 Prefer maintained libraries over custom infrastructure. Keep vendor types in adapters.
 `make backend-lint` enforces cyclomatic complexity at most 10 and functions at most 60 lines or 40 statements.
+It also rejects ignored errors, and domain or application code that imports HTTP, SQL, JSON, or adapters.
 Apply these limits to tests too. Refactor instead of adding exclusions.
 
 ## Public contracts

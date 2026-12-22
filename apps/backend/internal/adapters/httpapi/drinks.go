@@ -17,8 +17,14 @@ func (values drinks) MarshalJSON() ([]byte, error) {
 		if index > 0 {
 			buffer.WriteByte(',')
 		}
-		key, _ := json.Marshal(value.TrackName)
-		name, _ := json.Marshal(value.Name)
+		key, err := json.Marshal(value.TrackName)
+		if err != nil {
+			return nil, err
+		}
+		name, err := json.Marshal(value.Name)
+		if err != nil {
+			return nil, err
+		}
 		buffer.Write(key)
 		buffer.WriteByte(':')
 		buffer.Write(name)
