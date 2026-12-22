@@ -1,4 +1,4 @@
-# Copied from BenSuskins/repo-templates for use by this public repository.
+# Canonical copy: BenSuskins/repo-templates. Edit it there, then run scripts/copy-workflows.sh.
 name: Publish container image (reusable)
 
 on:
@@ -46,6 +46,13 @@ on:
         required: false
         type: boolean
         default: true
+      smoke-test-command:
+        description: |
+          Shell command run from the repository root against the built image
+          before it is pushed. The image name is in `$IMAGE`. Empty to skip.
+        required: false
+        type: string
+        default: ''
       registry:
         description: Container registry to log in to.
         required: false
@@ -65,14 +72,14 @@ jobs:
     steps:
       - name: Checkout
         if: ${{ !startsWith(inputs.context, 'http') && !startsWith(inputs.context, 'git@') }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to ${{ inputs.registry }}
         if: ${{ inputs.push }}
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ inputs.registry }}
           username: ${{ github.actor }}
@@ -105,8 +112,28 @@ jobs:
             echo "scope=${IMAGE##*/}" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Build for smoke test
+        if: inputs.smoke-test-command != ''
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          load: true
+          build-args: ${{ inputs.build-args }}
+          tags: smoke-test:ci
+          cache-from: type=gha,scope=${{ steps.scope.outputs.scope }}
+
+      - name: Smoke test
+        if: inputs.smoke-test-command != ''
+        env:
+          IMAGE: smoke-test:ci
+          SMOKE_TEST_COMMAND: ${{ inputs.smoke-test-command }}
+        run: |
+          # shellcheck disable=SC2086
+          eval "$SMOKE_TEST_COMMAND"
+
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
@@ -114,5 +141,8 @@ jobs:
           platforms: ${{ inputs.platforms }}
           build-args: ${{ inputs.build-args }}
           tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ steps.scope.outputs.scope }}
           cache-to: type=gha,mode=max,scope=${{ steps.scope.outputs.scope }}

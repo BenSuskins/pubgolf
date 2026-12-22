@@ -1,4 +1,4 @@
-# Copied from BenSuskins/repo-templates for use by this public repository.
+# Canonical copy: BenSuskins/repo-templates. Edit it there, then run scripts/copy-workflows.sh.
 name: Security scan (reusable)
 
 on:
@@ -55,13 +55,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Go
         if: matrix.language == 'go' && inputs.go-version != ''
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
+          check-latest: true
           cache-dependency-path: ${{ inputs.go-cache-dependency-path }}
 
       - name: Initialize CodeQL

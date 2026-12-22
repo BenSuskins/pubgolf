@@ -1,4 +1,4 @@
-# Copied from BenSuskins/repo-templates for use by this public repository.
+# Canonical copy: BenSuskins/repo-templates. Edit it there, then run scripts/copy-workflows.sh.
 name: Verify OpenAPI spec (reusable)
 
 on:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Lint OpenAPI spec
         env:

@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run it replaces. Runs on main never
+# cancel each other, because a cancelled run could leave an image unpublished.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/detect-changes.yml
+    with:
+      areas: |
+        backend: apps/backend makefile .github/workflows
+        frontend: apps/frontend .github/workflows
+        e2e: apps e2e makefile .github/workflows
+
+  backend:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.changed), 'backend')
+    uses: ./.github/workflows/verify-go.yml
+    with:
+      working-directory: apps/backend
+      lint: true
+      test-command: go test -race ./...
+      pre-test-commands: |
+        go run ./cmd/openapi -check
+        test -z "$(gofmt -l cmd internal)"
+
+  openapi:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.changed), 'backend')
+    uses: ./.github/workflows/verify-openapi.yml
+    with:
+      spec-path: apps/backend/internal/adapters/httpapi/openapi.json
+
+  frontend:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.changed), 'frontend')
+    uses: ./.github/workflows/verify-js.yml
+    with:
+      working-directory: apps/frontend
+      scripts: |
+        bun run lint
+        bun run build
+        bun run test
+
+  e2e:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.changed), 'e2e')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: e2e/package.json
+      - name: Install frontend dependencies
+        working-directory: apps/frontend
+        run: bun install --frozen-lockfile
+      - name: Install E2E dependencies
+        working-directory: e2e
+        run: bun install --frozen-lockfile
+      - name: Install Playwright browsers
+        working-directory: e2e
+        run: bunx playwright install --with-deps chromium
+      - name: Build backend
+        run: make backend-build
+      - name: Run E2E tests
+        working-directory: e2e
+        run: bun run test
+        env:
+          CI: true
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+
+  backend-image:
+    needs: [backend, openapi, e2e]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-container.yml
+    with:
+      image: ghcr.io/bensuskins/pubgolf-backend
+      context: ./apps/backend
+      push: ${{ github.ref == 'refs/heads/main' }}
+      tags: |
+        latest
+        ${{ github.sha }}
+
+  frontend-image:
+    needs: [frontend, e2e]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-container.yml
+    with:
+      image: ghcr.io/bensuskins/pubgolf-frontend
+      context: ./apps/frontend
+      push: ${{ github.ref == 'refs/heads/main' }}
+      tags: |
+        latest
+        ${{ github.sha }}
+
+  # Always reports, so this is the one check to require before merging.
+  test:
+    if: always()
+    needs: [changes, backend, openapi, frontend, e2e, backend-image, frontend-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
