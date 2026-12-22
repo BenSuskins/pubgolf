@@ -6,52 +6,50 @@ import (
 	"time"
 )
 
-func (round Round) ActivateGameplayEvent(actor, identifier string, at time.Time) (Round, []DomainEvent, error) {
+func (round *Round) ActivateGameplayEvent(actor, identifier string, at time.Time) ([]DomainEvent, error) {
 	return round.activateGameplayEvent(actor, ActiveGameplayEvent{ID: identifier, ActivatedAt: at})
 }
 
-func (round Round) ActivateCustomGameplayEvent(
+func (round *Round) ActivateCustomGameplayEvent(
 	actor, title, description string,
 	at time.Time,
-) (Round, []DomainEvent, error) {
+) ([]DomainEvent, error) {
 	return round.activateGameplayEvent(
 		actor,
 		ActiveGameplayEvent{ID: "custom", Title: title, Description: description, ActivatedAt: at},
 	)
 }
 
-func (round Round) activateGameplayEvent(actor string, event ActiveGameplayEvent) (Round, []DomainEvent, error) {
+func (round *Round) activateGameplayEvent(actor string, event ActiveGameplayEvent) ([]DomainEvent, error) {
 	if err := round.requireHost(actor, "activate events"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	if err := round.requireActive("Cannot activate event on completed game"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	if round.state.ActiveGameplayEvent != nil {
-		return round, nil, Fail(
+		return nil, Fail(
 			Conflict,
 			"An event is already active. End the current event before activating a new one.",
 		)
 	}
 	event, err := normaliseGameplayEvent(event)
 	if err != nil {
-		return round, nil, err
+		return nil, err
 	}
-	round = round.copy()
 	round.state.ActiveGameplayEvent = &event
-	return round, []DomainEvent{GameplayEventActivated{round.metadata(), event.ID}}, nil
+	return []DomainEvent{GameplayEventActivated{round.metadata(), event.ID}}, nil
 }
 
-func (round Round) EndGameplayEvent(actor string) (Round, []DomainEvent, error) {
+func (round *Round) EndGameplayEvent(actor string) ([]DomainEvent, error) {
 	if err := round.requireHost(actor, "end events"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	if round.state.ActiveGameplayEvent == nil {
-		return round, nil, nil
+		return nil, nil
 	}
-	round = round.copy()
 	round.state.ActiveGameplayEvent = nil
-	return round, []DomainEvent{GameplayEventEnded{round.metadata()}}, nil
+	return []DomainEvent{GameplayEventEnded{round.metadata()}}, nil
 }
 
 func normaliseGameplayEvent(event ActiveGameplayEvent) (ActiveGameplayEvent, error) {

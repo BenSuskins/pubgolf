@@ -39,8 +39,8 @@ func TestPersistenceSurvivesRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved, err := repository.Save(context.Background(), contract.Aggregate(t), 0)
-	if err != nil {
+	saved := contract.Aggregate(t)
+	if err = repository.Save(context.Background(), saved); err != nil {
 		t.Fatal(err)
 	}
 	closeResource(t, repository)
@@ -63,8 +63,8 @@ func TestFailedChildWriteRollsBackTheWholeGame(t *testing.T) {
 	}
 	defer closeResource(t, repository)
 	ctx := context.Background()
-	original, err := repository.Save(ctx, contract.Aggregate(t), 0)
-	if err != nil {
+	original := contract.Aggregate(t)
+	if err = repository.Save(ctx, original); err != nil {
 		t.Fatal(err)
 	}
 	database, err := sql.Open("sqlite", path)
@@ -84,7 +84,7 @@ func TestFailedChildWriteRollsBackTheWholeGame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = repository.Save(ctx, updated, original.Version()); err == nil {
+	if err = repository.Save(ctx, updated); err == nil {
 		t.Fatal("child write did not fail")
 	}
 	loaded, err := repository.FindByCode(ctx, original.Code())
@@ -121,11 +121,10 @@ func TestPreRefactorDatabaseCanBeReadAndUpdated(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertLegacyState(t, game.Snapshot())
-	saved, err := repository.Save(context.Background(), game, game.Version())
-	if err != nil {
+	if err = repository.Save(context.Background(), game); err != nil {
 		t.Fatal(err)
 	}
-	restored, err := repository.FindByCode(context.Background(), saved.Code())
+	restored, err := repository.FindByCode(context.Background(), game.Code())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,8 +155,8 @@ func TestCorruptStoredGameIsNotReportedAsADomainFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer closeResource(t, repository)
-	saved, err := repository.Save(context.Background(), contract.Aggregate(t), 0)
-	if err != nil {
+	saved := contract.Aggregate(t)
+	if err = repository.Save(context.Background(), saved); err != nil {
 		t.Fatal(err)
 	}
 	database, err := sql.Open("sqlite", path)

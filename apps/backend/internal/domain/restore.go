@@ -1,30 +1,30 @@
 package domain
 
-func RestoreRound(snapshot RoundSnapshot) (Round, error) {
+func RestoreRound(snapshot RoundSnapshot) (*Round, error) {
 	snapshot = snapshot.Clone()
 	if snapshot.Status != "ACTIVE" && snapshot.Status != "COMPLETED" {
-		return Round{}, Fail(Invalid, "Invalid game status")
+		return nil, Fail(Invalid, "Invalid game status")
 	}
 	if snapshot.Version < 0 {
-		return Round{}, Fail(Invalid, "Invalid game version")
+		return nil, Fail(Invalid, "Invalid game version")
 	}
 	if err := restorePlayers(&snapshot); err != nil {
-		return Round{}, err
+		return nil, err
 	}
 	if err := restoreCourse(&snapshot); err != nil {
-		return Round{}, err
+		return nil, err
 	}
 	if err := restorePubRoute(&snapshot); err != nil {
-		return Round{}, err
+		return nil, err
 	}
 	if snapshot.ActiveGameplayEvent != nil {
 		event, err := normaliseGameplayEvent(*snapshot.ActiveGameplayEvent)
 		if err != nil {
-			return Round{}, err
+			return nil, err
 		}
 		snapshot.ActiveGameplayEvent = &event
 	}
-	return Round{snapshot}, nil
+	return &Round{snapshot}, nil
 }
 
 func restorePlayers(snapshot *RoundSnapshot) error {

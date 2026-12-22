@@ -11,12 +11,12 @@ func (s *Service) SetCourse(
 	ctx context.Context,
 	code, actor string,
 	holes []domain.CourseHoleSnapshot,
-) (domain.Round, error) {
+) (*domain.Round, error) {
 	course, err := domain.NewCourse(holes)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
-	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+	return s.update(ctx, code, func(round *domain.Round) ([]domain.DomainEvent, error) {
 		return round.SetCourse(actor, course)
 	})
 }
@@ -25,23 +25,24 @@ func (s *Service) SetPubRoute(
 	ctx context.Context,
 	code, actor string,
 	pubs []domain.PubSnapshot,
-) (domain.Round, error) {
+) (*domain.Round, error) {
 	route, err := domain.NewPubRoute(pubs, nil)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
-	original, err := s.repository.FindByCode(ctx, code)
+	// Check the change on a throwaway copy first, so a rejected request never calls the routing provider.
+	draft, err := s.repository.FindByCode(ctx, code)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
-	if _, _, err = original.SetPubRoute(actor, route); err != nil {
-		return domain.Round{}, err
+	if _, err = draft.SetPubRoute(actor, route); err != nil {
+		return nil, err
 	}
 	route = s.calculatePubRoute(ctx, route)
 	if err = ctx.Err(); err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
-	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+	return s.update(ctx, code, func(round *domain.Round) ([]domain.DomainEvent, error) {
 		return round.SetPubRoute(actor, route)
 	})
 }

@@ -36,38 +36,40 @@ func Open(path string) (*RoundRepository, error) {
 
 func (repository *RoundRepository) Close() error { return repository.database.Close() }
 
-func (repository *RoundRepository) FindByCode(ctx context.Context, code string) (domain.Round, error) {
+func (repository *RoundRepository) FindByCode(ctx context.Context, code string) (*domain.Round, error) {
 	transaction, err := repository.database.BeginTxx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	defer rollback(transaction)
 	game, err := loadGame(ctx, transaction, code)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	if err = transaction.Commit(); err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	return game, nil
 }
 
-func (repository *RoundRepository) Save(ctx context.Context, game domain.Round, expected int64) (domain.Round, error) {
+func (repository *RoundRepository) Save(ctx context.Context, game *domain.Round) error {
 	transaction, err := repository.database.BeginTxx(ctx, nil)
 	if err != nil {
-		return domain.Round{}, err
+		return err
 	}
 	defer rollback(transaction)
-	if err = saveGame(ctx, transaction, game.Snapshot(), expected); err != nil {
-		return domain.Round{}, err
+	snapshot := game.Snapshot()
+	if err = saveGame(ctx, transaction, snapshot); err != nil {
+		return err
 	}
-	if err = replaceChildren(ctx, transaction, game.Snapshot()); err != nil {
-		return domain.Round{}, err
+	if err = replaceChildren(ctx, transaction, snapshot); err != nil {
+		return err
 	}
 	if err = transaction.Commit(); err != nil {
-		return domain.Round{}, err
+		return err
 	}
-	return game.WithVersion(expected + 1)
+	game.AdvanceVersion()
+	return nil
 }
 
 func rollback(transaction *sqlx.Tx) {

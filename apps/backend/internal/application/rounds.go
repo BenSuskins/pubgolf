@@ -7,17 +7,20 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (s *Service) CreateRound(ctx context.Context, name string, options domain.RoundOptions) (domain.Round, error) {
+// maxCodeAttempts limits how many random codes CreateRound tries when one is already taken.
+const maxCodeAttempts = 5
+
+func (s *Service) CreateRound(ctx context.Context, name string, options domain.RoundOptions) (*domain.Round, error) {
 	playerName, err := domain.NewPlayerName(name)
 	if err != nil {
-		return domain.Round{}, domain.Fail(domain.Invalid, "Validation failed: host: Host name must not be blank")
+		return nil, domain.Fail(domain.Invalid, "Validation failed: host: Host name must not be blank")
 	}
 	identifier, actor := s.deps.NewRoundID(), s.deps.NewPlayerID()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for range 5 {
+	for range maxCodeAttempts {
 		if err = ctx.Err(); err != nil {
-			return domain.Round{}, err
+			return nil, err
 		}
 		round, events, failure := domain.NewConfiguredRound(
 			identifier,
@@ -27,37 +30,36 @@ func (s *Service) CreateRound(ctx context.Context, name string, options domain.R
 			options,
 		)
 		if failure != nil {
-			return domain.Round{}, failure
+			return nil, failure
 		}
-		saved, failure := s.repository.Save(ctx, round, 0)
-		err = failure
+		err = s.repository.Save(ctx, round)
 		if err == nil {
-			s.publish(ctx, saved, events)
-			return saved, nil
+			s.publish(ctx, round, events)
+			return round, nil
 		}
 		if !hasKind(err, domain.DuplicateCode) {
-			return domain.Round{}, err
+			return nil, err
 		}
 	}
-	return domain.Round{}, err
+	return nil, err
 }
 
-func (s *Service) JoinRound(ctx context.Context, code, name string, rejoin bool) (domain.Round, error) {
+func (s *Service) JoinRound(ctx context.Context, code, name string, rejoin bool) (*domain.Round, error) {
 	playerName, err := domain.NewPlayerName(name)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	identifier := s.deps.NewPlayerID()
-	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+	return s.update(ctx, code, func(round *domain.Round) ([]domain.DomainEvent, error) {
 		return round.Join(playerName, identifier, rejoin)
 	})
 }
 
-func (s *Service) CompleteRound(ctx context.Context, code, actor string) (domain.Round, error) {
+func (s *Service) CompleteRound(ctx context.Context, code, actor string) (*domain.Round, error) {
 	return s.update(
 		ctx,
 		code,
-		func(round domain.Round) (domain.Round, []domain.DomainEvent, error) { return round.Complete(actor) },
+		func(round *domain.Round) ([]domain.DomainEvent, error) { return round.Complete(actor) },
 	)
 }
 

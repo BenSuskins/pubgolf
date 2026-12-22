@@ -34,7 +34,7 @@ func newScore(t *testing.T, value int) domain.Score {
 	return score
 }
 
-func newGame(t *testing.T) domain.Round {
+func newGame(t *testing.T) *domain.Round {
 	t.Helper()
 	name := newPlayerName(t, "Alice")
 	game, events, err := domain.NewRound("game", "PAR001", "host", name)
@@ -44,28 +44,25 @@ func newGame(t *testing.T) domain.Round {
 	return game
 }
 
-func submit(t *testing.T, game domain.Round, score int, penalty string) (domain.Round, []domain.DomainEvent) {
+func submit(t *testing.T, game *domain.Round, score int, penalty string) []domain.DomainEvent {
 	t.Helper()
 	hole := newHoleNumber(t, 1)
 	value := newScore(t, score)
-	updated, events, err := game.SubmitScore("host", hole, value, penalty, time.Unix(42, 0).UTC())
+	events, err := game.SubmitScore("host", hole, value, penalty, time.Unix(42, 0).UTC())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return updated, events
+	return events
 }
 
-func TestScoreReplacesPenaltyWithoutChangingOriginalGame(t *testing.T) {
+func TestScoreReplacesPenalty(t *testing.T) {
 	game := newGame(t)
-	penalised, _ := submit(t, game, 2, "SKIP")
-	updated, events := submit(t, penalised, 0, "")
-	if len(game.Snapshot().Players[0].Scores) != 0 {
-		t.Fatal("original changed")
-	}
-	if penalised.Snapshot().Players[0].Scores[1].Value != 5 {
+	submit(t, game, 2, "SKIP")
+	if game.Snapshot().Players[0].Scores[1].Value != 5 {
 		t.Fatal("skip must score five")
 	}
-	state := updated.Snapshot()
+	events := submit(t, game, 0, "")
+	state := game.Snapshot()
 	if state.Players[0].Scores[1].Value != 0 || len(state.Players[0].Penalties) != 0 {
 		t.Fatal("zero is played and removes penalty")
 	}
@@ -76,7 +73,8 @@ func TestScoreReplacesPenaltyWithoutChangingOriginalGame(t *testing.T) {
 }
 
 func TestSnapshotCannotChangeAggregateState(t *testing.T) {
-	game, _ := submit(t, newGame(t), 2, "")
+	game := newGame(t)
+	submit(t, game, 2, "")
 	snapshot := game.Snapshot()
 	snapshot.Players[0].Name = "Changed"
 	snapshot.Players[0].Scores[1] = domain.RecordedScore{Value: 9}
@@ -90,37 +88,38 @@ func TestSnapshotCannotChangeAggregateState(t *testing.T) {
 func TestGameLifecycleAndHostRules(t *testing.T) {
 	game := newGame(t)
 	name := newPlayerName(t, "Bob")
-	joined, _, err := game.Join(name, "bob", false)
+	_, err := game.Join(name, "bob", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = joined.Complete("bob"); err == nil {
+	if _, err = game.Complete("bob"); err == nil {
 		t.Fatal("non-host completed game")
 	}
-	completed, _, err := joined.Complete("host")
-	if err != nil || completed.Snapshot().Status != "COMPLETED" {
+	_, err = game.Complete("host")
+	if err != nil || game.Snapshot().Status != "COMPLETED" {
 		t.Fatal(err)
 	}
-	if _, _, err = completed.Join(name, "other", false); err == nil {
+	if _, err = game.Join(name, "other", false); err == nil {
 		t.Fatal("joined completed game")
 	}
 	hole := newHoleNumber(t, 1)
 	score := newScore(t, 1)
-	if _, _, err = completed.SubmitScore("host", hole, score, "", time.Now()); err == nil {
+	if _, err = game.SubmitScore("host", hole, score, "", time.Now()); err == nil {
 		t.Fatal("scored completed game")
 	}
 }
 
 func TestRandomiseUsesFirstUnplayedHoleAndOnlyOnce(t *testing.T) {
-	game, _ := submit(t, newGame(t), 0, "")
-	changed, _, err := game.UseWildcard("host", "Tequila")
+	game := newGame(t)
+	submit(t, game, 0, "")
+	_, err := game.UseWildcard("host", "Tequila")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if changed.Snapshot().Players[0].Wildcard.Hole != 2 {
+	if game.Snapshot().Players[0].Wildcard.Hole != 2 {
 		t.Fatal("zero must count as played")
 	}
-	if _, _, err = changed.UseWildcard("host", "Wine"); err == nil {
+	if _, err = game.UseWildcard("host", "Wine"); err == nil {
 		t.Fatal("randomised twice")
 	}
 }
@@ -137,24 +136,25 @@ func TestCourseAndGameplayEventRules(t *testing.T) {
 	if _, err := domain.NewCourse(holes); err == nil {
 		t.Fatal("accepted blank track")
 	}
-	changed, _, err := game.ActivateGameplayEvent("host", "photo-op", time.Now())
+	_, err := game.ActivateGameplayEvent("host", "photo-op", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = changed.ActivateGameplayEvent("host", "speed-round", time.Now()); err == nil {
+	if _, err = game.ActivateGameplayEvent("host", "speed-round", time.Now()); err == nil {
 		t.Fatal("replaced active event")
 	}
-	completed, _, err := changed.Complete("host")
+	_, err = game.Complete("host")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if completed.Snapshot().ActiveGameplayEvent != nil {
+	if game.Snapshot().ActiveGameplayEvent != nil {
 		t.Fatal("retained event")
 	}
 }
 
 func TestRestorationValidatesAndCopiesSnapshot(t *testing.T) {
-	original, _ := submit(t, newGame(t), 0, "")
+	original := newGame(t)
+	submit(t, original, 0, "")
 	snapshot := original.Snapshot()
 	restored, err := domain.RestoreRound(snapshot)
 	if err != nil {
@@ -179,13 +179,13 @@ func TestRestorationValidatesAndCopiesSnapshot(t *testing.T) {
 func TestCourseAndPubRouteAreDefensiveValues(t *testing.T) {
 	game := newGame(t)
 	course := domain.DefaultCourse()
-	changed, _, err := game.SetCourse("host", course)
+	_, err := game.SetCourse("host", course)
 	if err != nil {
 		t.Fatal(err)
 	}
 	holes := course.Holes()
 	holes[0].Drinks[0].Name = "Changed"
-	if changed.Course().Holes()[0].Drinks[0].Name != "Tequila" {
+	if game.Course().Holes()[0].Drinks[0].Name != "Tequila" {
 		t.Fatal("course aliases input")
 	}
 	pubs := make([]domain.PubSnapshot, 9)
@@ -197,15 +197,15 @@ func TestCourseAndPubRouteAreDefensiveValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	routed, _, err := game.SetPubRoute("host", route)
+	_, err = game.SetPubRoute("host", route)
 	if err != nil {
 		t.Fatal(err)
 	}
 	geometry.Coordinates[0][0] = 99
 	pubs[0].Name = "Changed"
-	snapshot := routed.Snapshot()
+	snapshot := game.Snapshot()
 	snapshot.PubRoute.Geometry.Coordinates[1][0] = 99
-	state := routed.Snapshot()
+	state := game.Snapshot()
 	if state.PubRoute.Pubs[0].Name != "Pub" || state.PubRoute.Geometry.Coordinates[0][0] != 0.1 ||
 		state.PubRoute.Geometry.Coordinates[1][0] != 0.2 {
 		t.Fatal("pub route aliases input or snapshot")
@@ -214,17 +214,14 @@ func TestCourseAndPubRouteAreDefensiveValues(t *testing.T) {
 
 func TestAggregateRejectsUninitialisedValues(t *testing.T) {
 	game := newGame(t)
-	if _, _, err := game.SubmitScore("host", domain.HoleNumber{}, domain.Score{}, "", time.Now()); err == nil {
+	if _, err := game.SubmitScore("host", domain.HoleNumber{}, domain.Score{}, "", time.Now()); err == nil {
 		t.Fatal("accepted uninitialised hole")
 	}
-	if _, _, err := game.SetCourse("host", domain.Course{}); err == nil {
+	if _, err := game.SetCourse("host", domain.Course{}); err == nil {
 		t.Fatal("accepted empty course")
 	}
-	if _, _, err := game.SetPubRoute("host", domain.PubRoute{}); err == nil {
+	if _, err := game.SetPubRoute("host", domain.PubRoute{}); err == nil {
 		t.Fatal("accepted empty route")
-	}
-	if _, err := game.WithVersion(-1); err == nil {
-		t.Fatal("accepted invalid version")
 	}
 }
 
@@ -285,13 +282,13 @@ func TestConfiguredRoundRules(t *testing.T) {
 	}
 	hole := newHoleNumber(t, 1)
 	score := newScore(t, 2)
-	if _, _, err = game.SubmitScore("host", hole, score, "SKIP", time.Now()); err == nil {
+	if _, err = game.SubmitScore("host", hole, score, "SKIP", time.Now()); err == nil {
 		t.Fatal("disabled penalty accepted")
 	}
-	if _, _, err = game.UseWildcard("host", "Double Score"); err == nil {
+	if _, err = game.UseWildcard("host", "Double Score"); err == nil {
 		t.Fatal("disabled wildcard accepted")
 	}
-	if _, _, err = game.SubmitScore("host", hole, score, "", time.Now()); err != nil {
+	if _, err = game.SubmitScore("host", hole, score, "", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 }

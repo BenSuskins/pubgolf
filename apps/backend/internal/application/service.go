@@ -53,31 +53,30 @@ func (s *Service) Subscribe(ctx context.Context, code string) (domain.RoundSnaps
 func (s *Service) update(
 	ctx context.Context,
 	code string,
-	change func(domain.Round) (domain.Round, []domain.DomainEvent, error),
-) (domain.Round, error) {
+	change func(*domain.Round) ([]domain.DomainEvent, error),
+) (*domain.Round, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	original, err := s.repository.FindByCode(ctx, code)
+	round, err := s.repository.FindByCode(ctx, code)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
-	updated, events, err := change(original)
+	events, err := change(round)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	if len(events) == 0 {
-		return updated, nil
+		return round, nil
 	}
-	saved, err := s.repository.Save(ctx, updated, original.Version())
-	if err != nil {
-		return domain.Round{}, err
+	if err = s.repository.Save(ctx, round); err != nil {
+		return nil, err
 	}
-	s.publish(ctx, saved, events)
-	return saved, nil
+	s.publish(ctx, round, events)
+	return round, nil
 }
 
 // publish announces a saved round. The save stands even if delivery fails. Callers must hold s.mu.
-func (s *Service) publish(ctx context.Context, round domain.Round, events []domain.DomainEvent) {
+func (s *Service) publish(ctx context.Context, round *domain.Round, events []domain.DomainEvent) {
 	if s.deps.DomainEvents != nil {
 		if err := s.deps.DomainEvents.PublishDomainEvents(ctx, events); err != nil {
 			slog.Error("Committed domain event publication failed", "game", round.Code(), "error", err)

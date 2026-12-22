@@ -9,7 +9,7 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-func saveGame(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapshot, expected int64) error {
+func saveGame(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapshot) error {
 	active, err := encode(storedEvent(game.ActiveGameplayEvent))
 	if err != nil {
 		return err
@@ -18,7 +18,7 @@ func saveGame(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapsh
 	if err != nil {
 		return err
 	}
-	if expected == 0 {
+	if game.Version == 0 {
 		_, err = transaction.ExecContext(
 			ctx,
 			"INSERT INTO games(id,code,status,host_player_id,version,active_event,route,penalties_disabled,wildcards_disabled) VALUES(?,?,?,?,1,?,?,?,?)",
@@ -42,7 +42,7 @@ func saveGame(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapsh
 		route,
 		game.ID,
 		game.Code,
-		expected,
+		game.Version,
 	)
 	if err != nil {
 		return err

@@ -52,7 +52,7 @@ func (fixture *gameFixture) newPlayerID() string {
 	return fmt.Sprintf("player%d", fixture.identifierReads)
 }
 
-func create(t *testing.T, fixture *gameFixture) domain.Round {
+func create(t *testing.T, fixture *gameFixture) *domain.Round {
 	t.Helper()
 	game, err := fixture.service.CreateRound(context.Background(), "Alice", domain.RoundOptions{})
 	if err != nil {

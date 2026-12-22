@@ -67,7 +67,7 @@ func penaltyStateResponse(hole int, penalty string) penaltyResponse {
 	return penaltyResponse{hole, penalty, definition.Points}
 }
 
-func identityResponse(game domain.Round, player domain.PlayerSnapshot) gameIdentityResponse {
+func identityResponse(game *domain.Round, player domain.PlayerSnapshot) gameIdentityResponse {
 	return gameIdentityResponse{GameID: game.ID(), GameCode: game.Code(), PlayerID: player.ID, PlayerName: player.Name}
 }
 
