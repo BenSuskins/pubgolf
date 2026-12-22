@@ -7,7 +7,7 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (commands *RoundCommands) SetCourse(
+func (s *Service) SetCourse(
 	ctx context.Context,
 	code, actor string,
 	holes []domain.CourseHoleSnapshot,
@@ -16,12 +16,12 @@ func (commands *RoundCommands) SetCourse(
 	if err != nil {
 		return domain.Round{}, err
 	}
-	return commands.coordinator.update(ctx, code, func(game domain.Round) (domain.Round, []domain.DomainEvent, error) {
-		return game.SetCourse(actor, course)
+	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+		return round.SetCourse(actor, course)
 	})
 }
 
-func (commands *RoundCommands) SetPubRoute(
+func (s *Service) SetPubRoute(
 	ctx context.Context,
 	code, actor string,
 	pubs []domain.PubSnapshot,
@@ -30,27 +30,27 @@ func (commands *RoundCommands) SetPubRoute(
 	if err != nil {
 		return domain.Round{}, err
 	}
-	original, err := commands.coordinator.repository.FindByCode(ctx, code)
+	original, err := s.repository.FindByCode(ctx, code)
 	if err != nil {
 		return domain.Round{}, err
 	}
 	if _, _, err = original.SetPubRoute(actor, route); err != nil {
 		return domain.Round{}, err
 	}
-	route = commands.calculatePubRoute(ctx, route)
+	route = s.calculatePubRoute(ctx, route)
 	if err = ctx.Err(); err != nil {
 		return domain.Round{}, err
 	}
-	return commands.coordinator.update(ctx, code, func(game domain.Round) (domain.Round, []domain.DomainEvent, error) {
-		return game.SetPubRoute(actor, route)
+	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+		return round.SetPubRoute(actor, route)
 	})
 }
 
-func (commands *RoundCommands) calculatePubRoute(ctx context.Context, route domain.PubRoute) domain.PubRoute {
-	if commands.dependencies.PubRoutes == nil {
+func (s *Service) calculatePubRoute(ctx context.Context, route domain.PubRoute) domain.PubRoute {
+	if s.deps.PubRoutes == nil {
 		return route
 	}
-	calculated, err := commands.dependencies.PubRoutes.CalculatePubRoute(ctx, route)
+	calculated, err := s.deps.PubRoutes.CalculatePubRoute(ctx, route)
 	if err != nil {
 		slog.Warn("Route calculation failed; saving pubs without geometry", "error", err)
 		return route

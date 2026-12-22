@@ -28,7 +28,7 @@ flowchart TD
 | Module | Responsibility | Location |
 |--------|----------------|----------|
 | Domain | Protected Round aggregate, validated values, typed domain facts and failures | `apps/backend/internal/domain` |
-| Application | RoundCommands, RoundQueries, RoundSubscriptions, PlaceSearch, consumer-owned ports | `apps/backend/internal/application` |
+| Application | `Service` for the round use cases, PlaceSearch, consumer-owned ports | `apps/backend/internal/application` |
 | Adapters | HTTP/SSE, SQLite, upstream calls, metrics, fake storage | `apps/backend/internal/adapters` |
 | Bootstrap | Configuration, adapter wiring, server lifecycle | `apps/backend/internal/bootstrap` |
 | Executable | Signals and exit status | `apps/backend/cmd/pubgolf` |
@@ -37,8 +37,8 @@ flowchart TD
 
 Concrete adapters are `sqlite.RoundRepository`, `roundupdates.Broadcaster`,
 `osrm.PubRouteCalculator`, and `nominatim.PlaceSearcher`. Tests use `fakes.RoundRepository`
-and separate fake domain-event and snapshot publishers. `bootstrap` constructs one private
-commit coordinator shared by commands and subscriptions through `NewRoundApplication`.
+and separate fake domain-event and snapshot publishers. `bootstrap` constructs one
+`application.Service`, which owns the lock shared by round changes and subscriptions.
 
 ## Request Flow
 
@@ -84,19 +84,20 @@ revalidates permission, and saves with a version check. A routing failure saves 
   scores, pars, names, and pub locations. Zero remains a valid played score. Readers receive defensive
   snapshots; persistence reconstructs rounds through `RestoreRound`.
 - **Pure rules.** Aggregate methods receive time and outcomes. They do not read clocks, generate
-  random values, encode JSON, or access the database. Commands generate identifiers, timestamps,
-  and random outcomes before retries and reuse them when rules run again.
+  random values, encode JSON, or access the database. `Service` generates identifiers,
+  timestamps, and random outcomes, and passes them in.
 - **Domain language.** One Round bounded context owns players, scores, the course, gameplay events,
   and the pub route. A DrinkTrack groups drink choices across holes. A PubRoute contains ordered pubs
   and optional walking geometry. GameplayEvent definitions and active state describe round modifiers;
   DomainEvent facts such as `ScoreSubmitted` describe completed changes. See [GLOSSARY.md](GLOSSARY.md).
 - **Round consistency.** SQLite saves all game-owned rows in one transaction. Expected versions
-  reject stale writes. The application retries conflicts three times. Game-code creation tries five times.
+  reject stale writes, which return a 409 without a retry. The application lock prevents them within
+  one process. Game-code creation tries five times.
 - **Commit ordering.** One process-wide application mutex orders local mutations, committed
   notifications, and subscription registration with its initial snapshot. External HTTP calls run outside this mutex.
   This suits one small process. Multiple backend processes require a different notification design.
 - **Independent publication.** Domain facts and browser snapshots use separate ports after commit.
-  The coordinator attempts both even if one fails. Delivery errors are logged and do not undo
+  `Service` attempts both even if one fails. Delivery errors are logged and do not undo
   committed actions. There is no outbox or replay store.
 - **Full-state SSE.** Each connection receives a current snapshot before queued updates.
   Snapshots include the existing REST representation. Slow subscribers disconnect when their

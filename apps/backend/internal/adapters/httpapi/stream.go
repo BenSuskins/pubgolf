@@ -14,7 +14,7 @@ import (
 )
 
 func (server *server) stream(writer http.ResponseWriter, request *http.Request) {
-	game, subscription, err := server.subscriptions.SubscribeRound(request.Context(), request.PathValue("code"))
+	game, subscription, err := server.rounds.Subscribe(request.Context(), request.PathValue("code"))
 	if err != nil {
 		failure(writer, err)
 		return

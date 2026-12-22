@@ -20,7 +20,7 @@ func eventOptions() []eventOptionResponse {
 }
 
 func (server *server) activeEvent(writer http.ResponseWriter, request *http.Request) {
-	game, err := server.queries.GetRound(request.Context(), request.PathValue("code"))
+	game, err := server.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
 		failure(writer, err)
 		return
@@ -41,7 +41,7 @@ func (server *server) activateEvent(writer http.ResponseWriter, request *http.Re
 	if !ok {
 		return
 	}
-	game, err := server.commands.ActivateGameplayEvent(
+	game, err := server.rounds.ActivateGameplayEvent(
 		request.Context(),
 		request.PathValue("code"),
 		identifier,
@@ -59,7 +59,7 @@ func (server *server) customEvent(writer http.ResponseWriter, request *http.Requ
 	if !ok {
 		return
 	}
-	game, err := server.commands.ActivateCustomGameplayEvent(
+	game, err := server.rounds.ActivateCustomGameplayEvent(
 		request.Context(),
 		request.PathValue("code"),
 		identifier,
@@ -74,6 +74,6 @@ func (server *server) endEvent(writer http.ResponseWriter, request *http.Request
 	if !ok {
 		return
 	}
-	game, err := server.commands.EndGameplayEvent(request.Context(), request.PathValue("code"), identifier)
+	game, err := server.rounds.EndGameplayEvent(request.Context(), request.PathValue("code"), identifier)
 	respondGame(writer, game, err)
 }

@@ -31,7 +31,7 @@ type (
 	PlaceSearcher interface {
 		SearchPlaces(context.Context, string, *float64, *float64) ([]domain.Place, error)
 	}
-	RoundDependencies struct {
+	Dependencies struct {
 		NewRoundID            func() string
 		NewPlayerID           func() string
 		NewRoundCode          func() string
@@ -43,22 +43,3 @@ type (
 		PubRoutes             PubRouteCalculator
 	}
 )
-
-type RoundApplication struct {
-	Commands      *RoundCommands
-	Queries       *RoundQueries
-	Subscriptions *RoundSubscriptions
-}
-
-func NewRoundApplication(repository RoundRepository, dependencies RoundDependencies) RoundApplication {
-	coordinator := &roundCommitCoordinator{
-		repository: repository,
-		events:     dependencies.DomainEvents,
-		states:     dependencies.RoundStates,
-	}
-	return RoundApplication{
-		Commands:      &RoundCommands{coordinator: coordinator, dependencies: dependencies},
-		Queries:       &RoundQueries{repository: repository},
-		Subscriptions: &RoundSubscriptions{coordinator: coordinator, subscriber: dependencies.Subscriptions},
-	}
-}

@@ -6,32 +6,32 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (commands *RoundCommands) ActivateGameplayEvent(
+func (s *Service) ActivateGameplayEvent(
 	ctx context.Context,
 	code, actor, identifier string,
 ) (domain.Round, error) {
-	at := commands.dependencies.Now()
-	return commands.coordinator.update(ctx, code, func(game domain.Round) (domain.Round, []domain.DomainEvent, error) {
-		return game.ActivateGameplayEvent(actor, identifier, at)
+	at := s.deps.Now()
+	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+		return round.ActivateGameplayEvent(actor, identifier, at)
 	})
 }
 
-func (commands *RoundCommands) ActivateCustomGameplayEvent(
+func (s *Service) ActivateCustomGameplayEvent(
 	ctx context.Context,
 	code, actor, title, description string,
 ) (domain.Round, error) {
-	at := commands.dependencies.Now()
-	return commands.coordinator.update(ctx, code, func(game domain.Round) (domain.Round, []domain.DomainEvent, error) {
-		return game.ActivateCustomGameplayEvent(actor, title, description, at)
+	at := s.deps.Now()
+	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+		return round.ActivateCustomGameplayEvent(actor, title, description, at)
 	})
 }
 
-func (commands *RoundCommands) EndGameplayEvent(ctx context.Context, code, actor string) (domain.Round, error) {
-	return commands.coordinator.update(
+func (s *Service) EndGameplayEvent(ctx context.Context, code, actor string) (domain.Round, error) {
+	return s.update(
 		ctx,
 		code,
-		func(game domain.Round) (domain.Round, []domain.DomainEvent, error) {
-			return game.EndGameplayEvent(actor)
+		func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+			return round.EndGameplayEvent(actor)
 		},
 	)
 }

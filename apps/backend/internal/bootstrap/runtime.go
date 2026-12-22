@@ -59,7 +59,7 @@ func buildHandler(
 		Client:  client,
 	}
 	placeSearcher := nominatim.NewPlaceSearcher(configuration.SearchBaseURL, client, time.Second)
-	games := application.NewRoundApplication(repository, application.RoundDependencies{
+	rounds := application.NewService(repository, application.Dependencies{
 		NewRoundID:            random.NewRoundID,
 		NewPlayerID:           random.NewPlayerID,
 		NewRoundCode:          random.NewRoundCode,
@@ -71,7 +71,7 @@ func buildHandler(
 		PubRoutes:             pubRouteCalculator,
 	})
 	return httpapi.New(
-		games,
+		rounds,
 		application.NewPlaceSearch(placeSearcher),
 		httpapi.Options{Origins: configuration.Origins, Metrics: measurements.Handler()},
 	)

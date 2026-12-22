@@ -26,7 +26,7 @@ func (server *server) course(writer http.ResponseWriter, request *http.Request) 
 			},
 		)
 	}
-	game, err := server.commands.SetCourse(request.Context(), request.PathValue("code"), identifier, course)
+	game, err := server.rounds.SetCourse(request.Context(), request.PathValue("code"), identifier, course)
 	respondGame(writer, game, err)
 }
 
@@ -43,7 +43,7 @@ func (server *server) pubs(writer http.ResponseWriter, request *http.Request) {
 	for _, pub := range input.Pubs {
 		pubs = append(pubs, domain.PubSnapshot{Name: pub.Name, Latitude: pub.Latitude, Longitude: pub.Longitude})
 	}
-	_, err := server.commands.SetPubRoute(request.Context(), request.PathValue("code"), identifier, pubs)
+	_, err := server.rounds.SetPubRoute(request.Context(), request.PathValue("code"), identifier, pubs)
 	if err != nil {
 		failure(writer, err)
 		return
@@ -52,7 +52,7 @@ func (server *server) pubs(writer http.ResponseWriter, request *http.Request) {
 }
 
 func (server *server) route(writer http.ResponseWriter, request *http.Request) {
-	game, err := server.queries.GetRound(request.Context(), request.PathValue("code"))
+	game, err := server.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
 		failure(writer, err)
 		return

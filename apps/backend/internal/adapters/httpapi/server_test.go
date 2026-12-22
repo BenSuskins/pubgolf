@@ -34,7 +34,7 @@ func server(t *testing.T) *httptest.Server {
 	}
 	t.Cleanup(func() { closeResource(t, repository) })
 	newIdentifier := func() string { counter++; return fmt.Sprintf("00000000-0000-4000-8000-%012d", counter) }
-	games := application.NewRoundApplication(repository, application.RoundDependencies{
+	rounds := application.NewService(repository, application.Dependencies{
 		NewRoundID:            newIdentifier,
 		NewPlayerID:           newIdentifier,
 		NewRoundCode:          func() string { return "PAR001" },
@@ -44,7 +44,7 @@ func server(t *testing.T) *httptest.Server {
 		Subscriptions:         broadcaster,
 	})
 	server := httptest.NewServer(
-		httpapi.New(games, application.NewPlaceSearch(nil), httpapi.Options{Heartbeat: 20 * time.Millisecond}),
+		httpapi.New(rounds, application.NewPlaceSearch(nil), httpapi.Options{Heartbeat: 20 * time.Millisecond}),
 	)
 	t.Cleanup(server.Close)
 	return server
@@ -211,9 +211,9 @@ func TestPlaceSearchHTTPWithRealProviderAdapter(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer closeResource(t, repository)
-	games := application.NewRoundApplication(repository, application.RoundDependencies{})
+	rounds := application.NewService(repository, application.Dependencies{})
 	places := application.NewPlaceSearch(nominatim.NewPlaceSearcher(provider.URL, provider.Client(), time.Millisecond))
-	api := httptest.NewServer(httpapi.New(games, places, httpapi.Options{}))
+	api := httptest.NewServer(httpapi.New(rounds, places, httpapi.Options{}))
 	defer api.Close()
 	request := newRequest(t, "GET", api.URL+"/api/v1/places/search?q=Pub%20%26%20Wine", nil)
 	response, err := api.Client().Do(request)

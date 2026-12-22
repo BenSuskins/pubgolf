@@ -19,23 +19,19 @@ type Options struct {
 	Heartbeat time.Duration
 }
 type server struct {
-	commands      *application.RoundCommands
-	queries       *application.RoundQueries
-	subscriptions *application.RoundSubscriptions
-	places        *application.PlaceSearch
-	options       Options
+	rounds  *application.Service
+	places  *application.PlaceSearch
+	options Options
 }
 
-func New(games application.RoundApplication, places *application.PlaceSearch, options Options) http.Handler {
+func New(rounds *application.Service, places *application.PlaceSearch, options Options) http.Handler {
 	if options.Heartbeat == 0 {
 		options.Heartbeat = 15 * time.Second
 	}
 	server := &server{
-		commands:      games.Commands,
-		queries:       games.Queries,
-		subscriptions: games.Subscriptions,
-		places:        places,
-		options:       options,
+		rounds:  rounds,
+		places:  places,
+		options: options,
 	}
 	router := http.NewServeMux()
 	for _, endpoint := range server.endpoints() {
