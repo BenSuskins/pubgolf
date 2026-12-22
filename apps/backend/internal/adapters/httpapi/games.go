@@ -16,7 +16,7 @@ func (server *server) create(writer http.ResponseWriter, request *http.Request) 
 		write(writer, 400, errorResponse{Message: "Malformed request body"})
 		return
 	}
-	game, err := server.commands.CreateConfiguredRound(request.Context(), *input.Host, domain.RoundOptions{
+	game, err := server.rounds.CreateRound(request.Context(), *input.Host, domain.RoundOptions{
 		SingleTrack:       input.SingleTrack,
 		PenaltiesDisabled: input.PenaltiesDisabled,
 		WildcardsDisabled: input.WildcardsDisabled,
@@ -37,7 +37,7 @@ func (server *server) join(writer http.ResponseWriter, request *http.Request) {
 		write(writer, 400, errorResponse{Message: "Malformed request body"})
 		return
 	}
-	game, err := server.commands.JoinRound(request.Context(), request.PathValue("code"), *input.Name, input.Rejoin)
+	game, err := server.rounds.JoinRound(request.Context(), request.PathValue("code"), *input.Name, input.Rejoin)
 	if err != nil {
 		failure(writer, err)
 		return
@@ -51,7 +51,7 @@ func (server *server) join(writer http.ResponseWriter, request *http.Request) {
 }
 
 func (server *server) state(writer http.ResponseWriter, request *http.Request) {
-	game, err := server.queries.GetRound(request.Context(), request.PathValue("code"))
+	game, err := server.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
 		failure(writer, err)
 		return
@@ -72,7 +72,7 @@ func (server *server) score(writer http.ResponseWriter, request *http.Request) {
 	if !ok {
 		return
 	}
-	_, err := server.commands.SubmitScore(
+	_, err := server.rounds.SubmitScore(
 		request.Context(),
 		request.PathValue("code"),
 		identifier,
@@ -92,7 +92,7 @@ func (server *server) randomise(writer http.ResponseWriter, request *http.Reques
 	if !ok {
 		return
 	}
-	game, err := server.commands.UseWildcard(request.Context(), request.PathValue("code"), identifier)
+	game, err := server.rounds.UseWildcard(request.Context(), request.PathValue("code"), identifier)
 	if err != nil {
 		failure(writer, err)
 		return
@@ -118,6 +118,6 @@ func (server *server) complete(writer http.ResponseWriter, request *http.Request
 	if !ok {
 		return
 	}
-	game, err := server.commands.CompleteRound(request.Context(), request.PathValue("code"), identifier)
+	game, err := server.rounds.CompleteRound(request.Context(), request.PathValue("code"), identifier)
 	respondGame(writer, game, err)
 }

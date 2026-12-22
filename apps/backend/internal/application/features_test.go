@@ -14,7 +14,7 @@ func TestGameCommandsPublishFactsForEveryFeature(t *testing.T) {
 	fixture := fixture()
 	game := create(t, fixture)
 	ctx := context.Background()
-	commands := fixture.app.Commands
+	commands := fixture.service
 	actions := gameFeatureActions(ctx, commands, game.Code())
 	for _, action := range actions {
 		t.Run(action.name, func(t *testing.T) {
@@ -42,7 +42,7 @@ type gameCommandCase struct {
 	fact domain.DomainEvent
 }
 
-func gameFeatureActions(ctx context.Context, commands *application.RoundCommands, code string) []gameCommandCase {
+func gameFeatureActions(ctx context.Context, commands *application.Service, code string) []gameCommandCase {
 	return []gameCommandCase{
 		{
 			"join",
@@ -88,17 +88,17 @@ func TestGameCommandsEnforceMembershipAndHostPermissions(t *testing.T) {
 	fixture := fixture()
 	game := create(t, fixture)
 	ctx := context.Background()
-	if _, err := fixture.app.Commands.JoinRound(ctx, game.Code(), "Bob", false); err != nil {
+	if _, err := fixture.service.JoinRound(ctx, game.Code(), "Bob", false); err != nil {
 		t.Fatal(err)
 	}
 	for _, actor := range []string{"outsider", "player2"} {
 		verifyHostCommandsForbidden(t, fixture, game.Code(), actor)
 	}
 	before := len(fixture.events.Events)
-	if _, err := fixture.app.Commands.SubmitScore(ctx, game.Code(), "outsider", 1, 1, ""); err == nil {
+	if _, err := fixture.service.SubmitScore(ctx, game.Code(), "outsider", 1, 1, ""); err == nil {
 		t.Fatal("outsider scored")
 	}
-	if _, err := fixture.app.Commands.UseWildcard(ctx, game.Code(), "outsider"); err == nil {
+	if _, err := fixture.service.UseWildcard(ctx, game.Code(), "outsider"); err == nil {
 		t.Fatal("outsider randomised")
 	}
 	if len(fixture.events.Events) != before {
@@ -109,7 +109,7 @@ func TestGameCommandsEnforceMembershipAndHostPermissions(t *testing.T) {
 func verifyHostCommandsForbidden(t *testing.T, fixture *gameFixture, code, actor string) {
 	t.Helper()
 	ctx := context.Background()
-	commands := fixture.app.Commands
+	commands := fixture.service
 	actions := []func() (domain.Round, error){
 		func() (domain.Round, error) {
 			return commands.SetCourse(ctx, code, actor, domain.DefaultCourse().Holes())

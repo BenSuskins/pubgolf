@@ -18,7 +18,7 @@ Run `make backend-build` for the backend executable and `cd apps/frontend && bun
 The Go module lives in `apps/backend`. Use Go 1.27.5 and Bun for frontend tools.
 
 - `internal/domain` owns the protected Round aggregate, validated values, typed facts, and failures.
-- `internal/application` owns RoundCommands, RoundQueries, RoundSubscriptions, PlaceSearch, and their ports.
+- `internal/application` owns `Service` (the round use cases), PlaceSearch, and their ports.
 - `internal/adapters` owns HTTP/SSE, SQLite, upstream HTTP, metrics, and fakes.
 - `cmd/pubgolf` handles process signals. `internal/bootstrap` wires adapters and owns the server lifecycle.
 
@@ -27,8 +27,8 @@ Pass time, identifiers, and random outcomes into the core.
 Apply rules through immutable Round methods. Keep aggregate state private.
 Use validated reconstruction and defensive snapshots. Treat zero as a played score.
 Keep permission checks inside use cases against the loaded round. Save a whole round atomically.
-Share one private commit coordinator between commands and subscriptions.
-Generate command timestamps, identifiers, and random outcomes once before retries.
+Make every round change through `Service.update`, so one lock covers load, save, and publish.
+Generate timestamps, identifiers, and random outcomes in `Service`, before applying a change.
 Publish domain facts and browser snapshots independently after commit. Record success metrics from committed facts.
 Keep external routing calls outside database transactions.
 
