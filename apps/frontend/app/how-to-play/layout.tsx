@@ -28,6 +28,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HowToPlayLayout({ children }: { children: React.ReactNode }) {
+export default function HowToPlayLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return children;
 }

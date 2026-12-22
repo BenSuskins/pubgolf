@@ -1,30 +1,30 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useRef } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { roundLabels } from '@/lib/roundLanguage';
-import { joinGame } from '@/lib/api';
-import { ApiError } from '@/lib/apiTransport';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { Button } from './ui/Button';
-import { Input } from './ui/Input';
-import { ErrorMessage } from './ui/ErrorMessage';
+import { useState, useEffect, useRef, type RefObject } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { roundLabels } from "@/lib/roundLanguage";
+import { joinGame } from "@/lib/api";
+import { ApiError } from "@/lib/apiTransport";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
+import { ErrorMessage } from "./ui/ErrorMessage";
 
-export function JoinGameForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [name, setName] = useState('');
-  const [gameCode, setGameCode] = useState(
-    () => searchParams.get('gameCode')?.toUpperCase() ?? ''
-  );
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [offerRejoin, setOfferRejoin] = useState(false);
-  const { setGameSession } = useLocalStorage();
-  const nameInputRef = useRef<HTMLInputElement>(null);
+function entryProblem(name: string, gameCode: string): string | null {
+  if (name.trim().length < 2) {
+    return "Enter a name with at least 2 characters.";
+  }
+  if (!gameCode.trim()) return "Enter the game code to join the round.";
+  return null;
+}
 
+/** An invite link fills in the code, so the player only has a name to type. */
+function useFocusWhenInvited(
+  nameInputRef: RefObject<HTMLInputElement | null>,
+  searchParams: { get: (name: string) => string | null },
+) {
   useEffect(() => {
-    const codeFromUrl = searchParams.get('gameCode');
+    const codeFromUrl = searchParams.get("gameCode");
     if (codeFromUrl) {
       // Let the entry transition finish before opening a mobile keyboard.
       const timer = setTimeout(() => {
@@ -33,34 +33,57 @@ export function JoinGameForm() {
 
       return () => clearTimeout(timer);
     }
-  }, [searchParams]);
+  }, [nameInputRef, searchParams]);
+}
+
+export function JoinGameForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [name, setName] = useState("");
+  const [gameCode, setGameCode] = useState(
+    () => searchParams.get("gameCode")?.toUpperCase() ?? "",
+  );
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [offerRejoin, setOfferRejoin] = useState(false);
+  const { setGameSession } = useLocalStorage();
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useFocusWhenInvited(nameInputRef, searchParams);
 
   const join = async (rejoin: boolean) => {
-    setError('');
+    setError("");
     setOfferRejoin(false);
 
-    if (name.trim().length < 2) {
-      setError('Enter a name with at least 2 characters.');
-      return;
-    }
-
-    if (!gameCode.trim()) {
-      setError('Enter the game code to join the round.');
+    const problem = entryProblem(name, gameCode);
+    if (problem) {
+      setError(problem);
       return;
     }
 
     setLoading(true);
     try {
-      const response = await joinGame(gameCode.trim().toUpperCase(), name.trim(), rejoin);
+      const response = await joinGame(
+        gameCode.trim().toUpperCase(),
+        name.trim(),
+        rejoin,
+      );
       setGameSession(response.gameCode, response.playerId);
-      router.push('/game');
+      router.push("/game");
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Couldn't join the round. Try again.";
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Couldn't join the round. Try again.";
       setError(message);
       // A duplicate name usually means the same person on a new device or after
       // cleared storage; offer to reclaim the player instead of dead-ending.
-      if (!rejoin && err instanceof ApiError && err.reason === 'duplicate-name') {
+      if (
+        !rejoin &&
+        err instanceof ApiError &&
+        err.reason === "duplicate-name"
+      ) {
         setOfferRejoin(true);
       }
     } finally {
@@ -68,9 +91,9 @@ export function JoinGameForm() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    await join(false);
+    void join(false);
   };
 
   return (
@@ -101,7 +124,7 @@ export function JoinGameForm() {
       {offerRejoin && (
         <Button
           type="button"
-          onClick={() => join(true)}
+          onClick={() => void join(true)}
           disabled={loading}
           variant="secondary"
           className="w-full"
@@ -116,7 +139,7 @@ export function JoinGameForm() {
         size="lg"
         className="w-full text-xl"
       >
-        {loading ? 'Joining...' : 'Join the round →'}
+        {loading ? "Joining..." : "Join the round →"}
       </Button>
     </form>
   );

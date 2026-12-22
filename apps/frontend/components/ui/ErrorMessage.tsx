@@ -1,11 +1,11 @@
-import { Button } from './Button';
-import { Card } from './Card';
+import { Button } from "./Button";
+import { Card } from "./Card";
 
 export interface ErrorMessageProps {
   /** Error message text */
   message: string;
   /** Display variant - inline for subtle errors, card for prominent errors */
-  variant?: 'inline' | 'card';
+  variant?: "inline" | "card";
   /** Show error icon (default: true) */
   icon?: boolean;
   /** Optional action button (e.g., retry) */
@@ -53,12 +53,11 @@ const ErrorIcon = () => (
  */
 export function ErrorMessage({
   message,
-  variant = 'inline',
+  variant = "inline",
   icon = true,
   action,
 }: ErrorMessageProps) {
-
-  if (variant === 'inline') {
+  if (variant === "inline") {
     return (
       <div
         role="alert"

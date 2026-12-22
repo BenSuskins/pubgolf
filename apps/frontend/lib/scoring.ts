@@ -4,6 +4,6 @@ export function hasPlayedHole(score: number | null): boolean {
 }
 
 export function formatParRelative(parRelative: number): string {
-  if (parRelative === 0) return 'E';
+  if (parRelative === 0) return "E";
   return parRelative > 0 ? `+${parRelative}` : `−${Math.abs(parRelative)}`;
 }

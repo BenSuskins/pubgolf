@@ -3,7 +3,7 @@ export interface Randomise {
   result: string;
 }
 
-export type PenaltyType = 'SKIP' | 'CHUNDER';
+export type PenaltyType = "SKIP" | "CHUNDER";
 
 export interface Penalty {
   hole: number;
@@ -12,8 +12,8 @@ export interface Penalty {
 }
 
 export const PENALTY_EMOJI_MAP: Record<PenaltyType, string> = {
-  SKIP: '🚫',
-  CHUNDER: '🤢',
+  SKIP: "🚫",
+  CHUNDER: "🤢",
 };
 
 export interface PlayerCapabilities {
@@ -41,7 +41,7 @@ export interface Player {
   penalties: Penalty[];
 }
 
-export type GameStatus = 'ACTIVE' | 'COMPLETED';
+export type GameStatus = "ACTIVE" | "COMPLETED";
 
 export interface GameEvent {
   id: string;
@@ -104,7 +104,7 @@ export interface PubLocation extends Pub {
 }
 
 export interface RouteGeometry {
-  type: 'LineString';
+  type: "LineString";
   coordinates: number[][];
 }
 

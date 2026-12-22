@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId } from "react";
 
 /**
  * Counter component with increment and decrement buttons.
@@ -46,6 +46,40 @@ export interface CounterProps {
   centerControls?: boolean;
 }
 
+interface StepButtonProps {
+  label: string;
+  symbol: string;
+  onClick: () => void;
+  disabled: boolean;
+  hasError: boolean;
+}
+
+function StepButton({
+  label,
+  symbol,
+  onClick,
+  disabled,
+  hasError,
+}: StepButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`w-[52px] h-[52px] rounded-full bg-[var(--color-bg)] border text-[var(--color-text-secondary)] hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+        hasError
+          ? "border-[var(--color-error)]"
+          : "border-[var(--color-border-subtle)]"
+      }`}
+      aria-label={label}
+    >
+      <span className="text-2xl" aria-hidden="true">
+        {symbol}
+      </span>
+    </button>
+  );
+}
+
 export function Counter({
   value,
   onChange,
@@ -80,54 +114,55 @@ export function Counter({
   const isAtMin = min !== undefined && value <= min;
   const isAtMax = max !== undefined && value >= max;
 
-  const wrapperClasses = fullWidth ? 'w-full' : '';
+  const wrapperClasses = fullWidth ? "w-full" : "";
 
   return (
-    <div className={wrapperClasses} role="group" aria-label={ariaLabel} aria-describedby={errorId}>
+    <div
+      className={wrapperClasses}
+      role="group"
+      aria-label={ariaLabel}
+      aria-describedby={errorId}
+    >
       {label && (
         <div className="eyebrow block mb-2 text-[var(--color-text-muted)]">
           {label}
         </div>
       )}
-      <div className={centerControls ? 'flex justify-center' : ''}>
+      <div className={centerControls ? "flex justify-center" : ""}>
         <div className="flex items-center gap-3 sm:gap-6">
-          <button
-            type="button"
+          <StepButton
+            label="Decrement"
+            symbol="−"
             onClick={handleDecrement}
             disabled={disabled || isAtMin}
-            className={`w-[52px] h-[52px] rounded-full bg-[var(--color-bg)] border text-[var(--color-text-secondary)] hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-              error ? 'border-[var(--color-error)]' : 'border-[var(--color-border-subtle)]'
-            }`}
-            aria-label="Decrement"
-          >
-            <span className="text-2xl" aria-hidden="true">−</span>
-          </button>
+            hasError={!!error}
+          />
 
           <div
             className={`min-w-[4rem] sm:min-w-[5rem] text-center text-6xl font-display ${
-              error ? 'text-[var(--color-error)]' : 'text-[var(--color-accent)]'
+              error ? "text-[var(--color-error)]" : "text-[var(--color-accent)]"
             }`}
             aria-live="polite"
-            aria-invalid={error ? 'true' : 'false'}
+            aria-invalid={error ? "true" : "false"}
           >
             {value}
           </div>
 
-          <button
-            type="button"
+          <StepButton
+            label="Increment"
+            symbol="+"
             onClick={handleIncrement}
             disabled={disabled || isAtMax}
-            className={`w-[52px] h-[52px] rounded-full bg-[var(--color-bg)] border text-[var(--color-text-secondary)] hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-              error ? 'border-[var(--color-error)]' : 'border-[var(--color-border-subtle)]'
-            }`}
-            aria-label="Increment"
-          >
-            <span className="text-2xl" aria-hidden="true">+</span>
-          </button>
+            hasError={!!error}
+          />
         </div>
       </div>
       {error && (
-        <p id={errorId} className="mt-1 text-sm text-[var(--color-error)]" role="alert">
+        <p
+          id={errorId}
+          className="mt-1 text-sm text-[var(--color-error)]"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -140,4 +175,4 @@ export function Counter({
   );
 }
 
-Counter.displayName = 'Counter';
+Counter.displayName = "Counter";

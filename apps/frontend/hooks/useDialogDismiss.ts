@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from "react";
 
 // Anything that can take focus inside a dialog. Disabled buttons are skipped so a
 // loading confirm button never traps the cycle on itself.
@@ -29,11 +29,57 @@ interface UseDialogDismissResult<Container extends HTMLElement> {
   onBackdropClick: (event: React.MouseEvent) => void;
 }
 
+function focusOnOpen(
+  container: HTMLElement | null,
+  initialFocus: HTMLElement | null | undefined,
+) {
+  const firstFocusable =
+    container?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+
+  if (initialFocus) {
+    initialFocus.focus({ preventScroll: true });
+  } else if (firstFocusable && !firstFocusable.matches(TEXT_ENTRY_SELECTOR)) {
+    firstFocusable.focus({ preventScroll: true });
+  } else {
+    // Needs tabindex="-1" on the surface, which every dialog here sets.
+    container?.focus({ preventScroll: true });
+  }
+}
+
+/** Only the foremost sheet handles keyboard input during a nested confirmation. */
+function isForemostSheet(container: HTMLElement | null): boolean {
+  const panels = document.querySelectorAll(".sheet-panel");
+  return panels.length === 0 || panels[panels.length - 1] === container;
+}
+
+/** Keeps Tab inside the dialog by wrapping from either end to the other. */
+function wrapFocus(event: KeyboardEvent, container: HTMLElement | null) {
+  const elements = Array.from(
+    container?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [],
+  ).filter((element) => !element.closest("[hidden]"));
+  const first = elements.at(0);
+  const last = elements.at(-1);
+
+  // Shift+Tab off the surface itself wraps to the end, same as off the first element.
+  const atStart =
+    document.activeElement === first || document.activeElement === container;
+
+  if (event.shiftKey && atStart) {
+    event.preventDefault();
+    last?.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first?.focus();
+  }
+}
+
 /**
  * Escape-to-dismiss, backdrop-to-dismiss and a Tab focus trap - the behaviour every
  * modal surface in the app needs. Shared by ConfirmModal, ShareModal and BottomSheet.
  */
-export function useDialogDismiss<Container extends HTMLElement = HTMLDivElement>({
+export function useDialogDismiss<
+  Container extends HTMLElement = HTMLDivElement,
+>({
   onDismiss,
   locked = false,
   initialFocusRef,
@@ -44,57 +90,27 @@ export function useDialogDismiss<Container extends HTMLElement = HTMLDivElement>
   // the user is typing in, since callers pass inline `onDismiss` closures.
   useEffect(() => {
     const previous = document.activeElement;
-    const firstFocusable = containerRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-
-    if (initialFocusRef?.current) {
-      initialFocusRef.current.focus({ preventScroll: true });
-    } else if (firstFocusable && !firstFocusable.matches(TEXT_ENTRY_SELECTOR)) {
-      firstFocusable.focus({ preventScroll: true });
-    } else {
-      // Needs tabindex="-1" on the surface, which every dialog here sets.
-      containerRef.current?.focus({ preventScroll: true });
-    }
+    focusOnOpen(containerRef.current, initialFocusRef?.current);
     return () => {
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus moves once, when the dialog opens
   }, []);
 
   useEffect(() => {
-    const focusables = () =>
-      Array.from(containerRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [])
-        .filter(element => !element.closest('[hidden]'));
-
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Only the foremost sheet handles keyboard input during a nested confirmation.
-      const panels = document.querySelectorAll('.sheet-panel');
-      if (panels.length && panels[panels.length - 1] !== containerRef.current) return;
-      if (event.key === 'Escape') {
+      const container = containerRef.current;
+      if (!isForemostSheet(container)) return;
+      if (event.key === "Escape") {
         if (!locked) onDismiss();
         return;
       }
-
-      if (event.key !== 'Tab') return;
-
-      const elements = focusables();
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-
-      // Shift+Tab off the surface itself wraps to the end, same as off the first element.
-      const atStart =
-        document.activeElement === first || document.activeElement === containerRef.current;
-
-      if (event.shiftKey && atStart) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
+      if (event.key === "Tab") wrapFocus(event, container);
     };
 
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onDismiss, locked]);
 
   const onBackdropClick = (event: React.MouseEvent) => {

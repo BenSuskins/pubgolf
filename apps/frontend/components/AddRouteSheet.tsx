@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { BottomSheet } from './ui/BottomSheet';
-import { ErrorMessage } from './ui/ErrorMessage';
+import { useState } from "react";
+import { BottomSheet } from "./ui/BottomSheet";
+import { ErrorMessage } from "./ui/ErrorMessage";
 
 interface AddRouteSheetProps {
   /** The game's shared par, one per hole - shown but never editable here. */
@@ -14,6 +14,45 @@ interface AddRouteSheetProps {
   /** Adds the track to the in-progress course; it is persisted by Save Course. */
   onCreate: (name: string, drinks: string[]) => void;
   onClose: () => void;
+}
+
+function TrackDrink({
+  hole,
+  par,
+  drink,
+  maxLength,
+  onChange,
+}: {
+  hole: number;
+  par: number;
+  drink: string;
+  maxLength: number;
+  onChange: (drink: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[16px_1fr_26px] items-center gap-x-2.5 rounded-lg bg-[var(--color-bg)] px-2.5 py-2">
+      <span
+        className="font-display text-xs text-[var(--color-primary)]"
+        aria-hidden="true"
+      >
+        {hole}
+      </span>
+      <input
+        value={drink}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={maxLength}
+        placeholder={`Drink for hole ${hole}`}
+        aria-label={`New track drink for hole ${hole}`}
+        className="min-w-0 border-none bg-transparent text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none"
+      />
+      <span
+        className="text-right text-xs font-bold text-[var(--color-text-secondary)]"
+        aria-label={`Hole ${hole} par is ${par}, shared across tracks`}
+      >
+        {par}
+      </span>
+    </div>
+  );
 }
 
 /**
@@ -29,18 +68,22 @@ export function AddRouteSheet({
   onCreate,
   onClose,
 }: AddRouteSheetProps) {
-  const [name, setName] = useState('');
-  const [drinks, setDrinks] = useState<string[]>(() => pars.map(() => ''));
-  const [error, setError] = useState('');
+  const [name, setName] = useState("");
+  const [drinks, setDrinks] = useState<string[]>(() => pars.map(() => ""));
+  const [error, setError] = useState("");
 
   const handleCreate = () => {
     const trimmed = name.trim();
     if (trimmed.length === 0) {
-      setError('Give the track a name');
+      setError("Give the track a name");
       return;
     }
-    if (existingNames.some((existing) => existing.trim().toLowerCase() === trimmed.toLowerCase())) {
-      setError('Track names must be unique');
+    if (
+      existingNames.some(
+        (existing) => existing.trim().toLowerCase() === trimmed.toLowerCase(),
+      )
+    ) {
+      setError("Track names must be unique");
       return;
     }
     onCreate(trimmed, drinks);
@@ -48,13 +91,13 @@ export function AddRouteSheet({
 
   const setDrink = (index: number, value: string) => {
     setDrinks(drinks.map((drink, i) => (i === index ? value : drink)));
-    setError('');
+    setError("");
   };
 
   return (
     <BottomSheet
       title="New drink track"
-      description={`Choose a drink for each hole. All drink tracks share the same pars (${pars.join(', ')}).`}
+      description={`Choose a drink for each hole. All drink tracks share the same pars (${pars.join(", ")}).`}
       onClose={onClose}
       footer={
         <>
@@ -86,7 +129,7 @@ export function AddRouteSheet({
         value={name}
         onChange={(e) => {
           setName(e.target.value);
-          setError('');
+          setError("");
         }}
         maxLength={maxNameLength}
         placeholder="e.g. Wine Walk"
@@ -98,28 +141,14 @@ export function AddRouteSheet({
       </p>
       <div className="flex flex-col gap-1.5">
         {pars.map((par, index) => (
-          <div
+          <TrackDrink
             key={index}
-            className="grid grid-cols-[16px_1fr_26px] items-center gap-x-2.5 rounded-lg bg-[var(--color-bg)] px-2.5 py-2"
-          >
-            <span className="font-display text-xs text-[var(--color-primary)]" aria-hidden="true">
-              {index + 1}
-            </span>
-            <input
-              value={drinks[index]}
-              onChange={(e) => setDrink(index, e.target.value)}
-              maxLength={maxDrinkLength}
-              placeholder={`Drink for hole ${index + 1}`}
-              aria-label={`New track drink for hole ${index + 1}`}
-              className="min-w-0 border-none bg-transparent text-xs text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none"
-            />
-            <span
-              className="text-right text-xs font-bold text-[var(--color-text-secondary)]"
-              aria-label={`Hole ${index + 1} par is ${par}, shared across tracks`}
-            >
-              {par}
-            </span>
-          </div>
+            hole={index + 1}
+            par={par}
+            drink={drinks[index]}
+            maxLength={maxDrinkLength}
+            onChange={(drink) => setDrink(index, drink)}
+          />
         ))}
       </div>
 

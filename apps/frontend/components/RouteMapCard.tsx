@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { roundLabels } from '@/lib/roundLanguage';
-import Link from 'next/link';
-import type { PubLocation } from '@/lib/types';
+import { roundLabels } from "@/lib/roundLanguage";
+import Link from "next/link";
+import type { PubLocation } from "@/lib/types";
 
 interface RouteMapCardProps {
   /** The game's mapped pubs, in hole order. Empty when no route has been set up. */
@@ -20,12 +20,14 @@ export function RouteMapCard({ pubs }: RouteMapCardProps) {
   return (
     <div className="glass rounded-2xl p-3.5">
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <h2 className="eyebrow text-[var(--color-text-muted)]">{roundLabels.route}</h2>
+        <h2 className="eyebrow text-[var(--color-text-muted)]">
+          {roundLabels.route}
+        </h2>
         <Link
           href="/game/route"
           className="text-xs font-bold text-[var(--color-accent)] hover:underline"
         >
-          {mapped ? 'Edit →' : 'Set up →'}
+          {mapped ? "Edit →" : "Set up →"}
         </Link>
       </div>
 
@@ -52,13 +54,13 @@ export function RouteMapCard({ pubs }: RouteMapCardProps) {
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold text-[var(--color-text-secondary)]">
             {mapped
-              ? `${pubs.length} ${pubs.length === 1 ? 'pub' : 'pubs'} mapped`
-              : 'No pub route yet'}
+              ? `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} mapped`
+              : "No pub route yet"}
           </p>
           <p className="mt-0.5 wrap-anywhere text-xs text-[var(--color-text-secondary)]">
             {mapped
               ? `${pubs[0].name} → ${pubs[pubs.length - 1].name}`
-              : 'Add pubs so players can find each hole'}
+              : "Add pubs so players can find each hole"}
           </p>
         </div>
       </div>

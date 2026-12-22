@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useRef } from 'react';
-import { BottomSheet } from './ui/BottomSheet';
-import { Button } from './ui/Button';
+import { useRef } from "react";
+import { BottomSheet } from "./ui/BottomSheet";
+import { Button } from "./ui/Button";
 
 interface ConfirmModalProps {
   title: string;
@@ -26,7 +26,12 @@ export function ConfirmModal({
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <BottomSheet title={title} onClose={onCancel} locked={loading} initialFocusRef={cancelButtonRef}>
+    <BottomSheet
+      title={title}
+      onClose={onCancel}
+      locked={loading}
+      initialFocusRef={cancelButtonRef}
+    >
       <p className="mb-5 text-[var(--color-text-secondary)]">{message}</p>
       <div className="space-y-3">
         <Button
@@ -35,7 +40,7 @@ export function ConfirmModal({
           loading={loading}
           className="w-full"
         >
-          {loading ? 'Processing...' : confirmText}
+          {loading ? "Processing..." : confirmText}
         </Button>
         <Button
           ref={cancelButtonRef}

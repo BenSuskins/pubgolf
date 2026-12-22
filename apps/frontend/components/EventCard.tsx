@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { GameEvent } from '@/lib/types';
+import type { GameEvent } from "@/lib/types";
 
 interface EventCardProps {
   event: GameEvent;
@@ -23,13 +23,17 @@ export function EventCard({
     <div
       className={`flex items-center justify-between gap-3 rounded-[14px] px-4 py-3.5 ${
         isActive
-          ? 'bg-[rgba(201,162,75,0.1)] border-[1.5px] border-[var(--color-accent)]'
-          : 'glass'
+          ? "bg-[rgba(201,162,75,0.1)] border-[1.5px] border-[var(--color-accent)]"
+          : "glass"
       }`}
     >
       <div className="min-w-0 wrap-anywhere">
-        <h3 className="text-[var(--color-text)] font-semibold text-[14.5px]">{event.title}</h3>
-        <p className="text-[var(--color-text-outline)] text-sm mt-0.5">{event.description}</p>
+        <h3 className="text-[var(--color-text)] font-semibold text-[14.5px]">
+          {event.title}
+        </h3>
+        <p className="text-[var(--color-text-outline)] text-sm mt-0.5">
+          {event.description}
+        </p>
       </div>
 
       {isActive ? (
@@ -42,11 +46,11 @@ export function EventCard({
           disabled={isDisabled}
           className={`shrink-0 min-h-[44px] px-[18px] rounded-[10px] font-bold text-[13px] whitespace-nowrap transition-all ${
             isDisabled
-              ? 'bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] text-[var(--color-text-faint)] cursor-not-allowed opacity-60'
-              : 'bg-[var(--color-surface-inset)] border border-[var(--color-border-gold)] text-[var(--color-accent)] hover:bg-[var(--color-surface-hover)]'
+              ? "bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] text-[var(--color-text-faint)] cursor-not-allowed opacity-60"
+              : "bg-[var(--color-surface-inset)] border border-[var(--color-border-gold)] text-[var(--color-accent)] hover:bg-[var(--color-surface-hover)]"
           }`}
         >
-          {isLoading ? 'Activating...' : 'Activate'}
+          {isLoading ? "Activating..." : "Activate"}
         </button>
       )}
     </div>

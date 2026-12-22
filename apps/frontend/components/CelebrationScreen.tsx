@@ -1,27 +1,34 @@
-'use client';
+"use client";
 
-import { motion } from 'motion/react';
-import { Player } from '@/lib/types';
-import { Typography } from './ui/Typography';
-import { overlayVariants, celebrationVariants, fadeInVariants } from '@/lib/animations';
+import { motion } from "motion/react";
+import type { Player } from "@/lib/types";
+import { Typography } from "./ui/Typography";
+import {
+  overlayVariants,
+  celebrationVariants,
+  fadeInVariants,
+} from "@/lib/animations";
 
 interface CelebrationScreenProps {
   winners: Player[];
   onDismiss: () => void;
 }
 
-export function CelebrationScreen({ winners, onDismiss }: CelebrationScreenProps) {
+export function CelebrationScreen({
+  winners,
+  onDismiss,
+}: CelebrationScreenProps) {
   const handleClick = () => {
     onDismiss();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === "Enter" || e.key === " ") {
       onDismiss();
     }
   };
 
-  const winnerNames = winners.map(w => w.name).join(' & ');
+  const winnerNames = winners.map((w) => w.name).join(" & ");
   const isTie = winners.length > 1;
 
   return (
@@ -55,14 +62,20 @@ export function CelebrationScreen({ winners, onDismiss }: CelebrationScreenProps
           transition={{ delay: 0.3 }}
         >
           <Typography variant="subheading" color="secondary">
-            {isTie ? 'Winners' : 'Winner'}
+            {isTie ? "Winners" : "Winner"}
           </Typography>
-          <Typography variant="display" as="h1" color="accent" className="text-4xl">
+          <Typography
+            variant="display"
+            as="h1"
+            color="accent"
+            className="text-4xl"
+          >
             {winnerNames}
           </Typography>
           {winners.length > 0 && (
             <Typography variant="title" className="text-2xl">
-              {winners[0].totalScore} {winners[0].totalScore === 1 ? 'stroke' : 'strokes'}
+              {winners[0].totalScore}{" "}
+              {winners[0].totalScore === 1 ? "stroke" : "strokes"}
             </Typography>
           )}
         </motion.div>
@@ -73,7 +86,11 @@ export function CelebrationScreen({ winners, onDismiss }: CelebrationScreenProps
           animate="animate"
           transition={{ delay: 0.5 }}
         >
-          <Typography variant="small" color="secondary" className="animate-pulse">
+          <Typography
+            variant="small"
+            color="secondary"
+            className="animate-pulse"
+          >
             Tap anywhere to view results
           </Typography>
         </motion.div>

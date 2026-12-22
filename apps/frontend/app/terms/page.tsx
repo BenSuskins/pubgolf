@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from 'next/link';
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
@@ -35,39 +35,44 @@ export default function TermsPage() {
               <li>Attempt to disrupt or abuse the service</li>
             </ul>
             <p className="text-[var(--color-text-secondary)]">
-              We reserve the right to remove content or restrict access at our discretion.
+              We reserve the right to remove content or restrict access at our
+              discretion.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">2. User Submissions</h2>
             <p className="text-[var(--color-text-secondary)]">
-              You retain ownership of the names you submit. By submitting a name, you grant us
-              permission to display it publicly in games and scorecards.
+              You retain ownership of the names you submit. By submitting a
+              name, you grant us permission to display it publicly in games and
+              scorecards.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">3. No Accounts or Login</h2>
             <p className="text-[var(--color-text-secondary)]">
-              This site does not require or support user accounts. All data is ephemeral and
-              public by design.
+              This site does not require or support user accounts. All data is
+              ephemeral and public by design.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">4. Monetisation</h2>
             <p className="text-[var(--color-text-secondary)]">
-              We may display ads or offer paid features in the future. Your continued use of
-              the service implies acceptance of these practices.
+              We may display ads or offer paid features in the future. Your
+              continued use of the service implies acceptance of these
+              practices.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold">5. Limitation of Liability</h2>
+            <h2 className="text-lg font-semibold">
+              5. Limitation of Liability
+            </h2>
             <p className="text-[var(--color-text-secondary)]">
-              pubgolf.me is provided &quot;as is&quot;. We are not liable for damages or data loss
-              resulting from the use of this site.
+              pubgolf.me is provided &quot;as is&quot;. We are not liable for
+              damages or data loss resulting from the use of this site.
             </p>
           </section>
 

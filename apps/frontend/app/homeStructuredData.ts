@@ -5,38 +5,38 @@
 //
 // Both belong on the homepage specifically, which is why this lives here rather
 // than in the root layout.
-const SITE_URL = 'https://pubgolf.me';
+const SITE_URL = "https://pubgolf.me";
 
 export const homeStructuredData = {
-  '@context': 'https://schema.org',
-  '@graph': [
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      '@type': 'WebSite',
-      '@id': `${SITE_URL}/#website`,
-      name: 'Pub Golf',
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "Pub Golf",
       description:
-        'Free pub golf score tracker. Host a round, share the game code, and track every sip on a live leaderboard across nine holes.',
+        "Free pub golf score tracker. Host a round, share the game code, and track every sip on a live leaderboard across nine holes.",
       url: SITE_URL,
-      inLanguage: 'en-GB',
+      inLanguage: "en-GB",
     },
     {
-      '@type': 'WebApplication',
-      '@id': `${SITE_URL}/#webapp`,
-      name: 'Pub Golf',
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#webapp`,
+      name: "Pub Golf",
       description:
-        'Free pub golf score tracker. Host a round, share the game code, and track every sip on a live leaderboard across nine holes.',
+        "Free pub golf score tracker. Host a round, share the game code, and track every sip on a live leaderboard across nine holes.",
       url: `${SITE_URL}/play`,
-      isPartOf: { '@id': `${SITE_URL}/#website` },
-      applicationCategory: 'GameApplication',
-      operatingSystem: 'Any',
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      applicationCategory: "GameApplication",
+      operatingSystem: "Any",
       offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'GBP',
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "GBP",
       },
       author: {
-        '@type': 'Person',
-        name: 'Ben Suskins',
+        "@type": "Person",
+        name: "Ben Suskins",
       },
     },
   ],
@@ -44,7 +44,6 @@ export const homeStructuredData = {
 
 // Static, compile-time content; "<" is escaped as recommended for JSON-LD so the
 // payload can never terminate the script element early.
-export const homeStructuredDataJson = JSON.stringify(homeStructuredData).replace(
-  /</g,
-  '\\u003c'
-);
+export const homeStructuredDataJson = JSON.stringify(
+  homeStructuredData,
+).replace(/</g, "\\u003c");

@@ -1,5 +1,5 @@
-import Link from 'next/link';
-import { Typography } from '@/components/ui/Typography';
+import Link from "next/link";
+import { Typography } from "@/components/ui/Typography";
 
 export default function NotFound() {
   return (
@@ -8,7 +8,8 @@ export default function NotFound() {
         Out of Bounds
       </Typography>
       <p className="text-[13.5px] leading-relaxed text-[var(--color-text-secondary)] mb-6 max-w-md">
-        That page doesn&apos;t exist. Head back to Pub Golf to host or join a round.
+        That page doesn&apos;t exist. Head back to Pub Golf to host or join a
+        round.
       </p>
       <Link
         href="/play"

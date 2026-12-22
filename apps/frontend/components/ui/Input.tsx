@@ -1,4 +1,4 @@
-import { forwardRef, useId } from 'react';
+import { forwardRef, useId } from "react";
 
 /**
  * Input component with label, error handling, and size variants.
@@ -19,7 +19,10 @@ import { forwardRef, useId } from 'react';
  * // Full width input
  * <Input label="Full Name" fullWidth />
  */
-export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
+export interface InputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "size"
+> {
   /** Label text for the input */
   label?: string;
   /** Error message to display */
@@ -27,7 +30,7 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   /** Helper text to display below input */
   helperText?: string;
   /** Size variant */
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   /** Make input full width */
   fullWidth?: boolean;
 }
@@ -38,37 +41,42 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       label,
       error,
       helperText,
-      size = 'md',
+      size = "md",
       fullWidth = false,
       id: providedId,
-      className = '',
+      className = "",
       ...rest
     },
-    ref
+    ref,
   ) => {
     const generatedId = useId();
     const id = providedId || generatedId;
     const errorId = error ? `${id}-error` : undefined;
 
     const sizeClasses = {
-      sm: 'py-2 px-3 text-sm',
-      md: 'py-3 px-4 text-base',
-      lg: 'py-4 px-5 text-lg',
+      sm: "py-2 px-3 text-sm",
+      md: "py-3 px-4 text-base",
+      lg: "py-4 px-5 text-lg",
     };
 
-    const baseClasses = 'w-full border rounded-xl bg-[var(--color-bg)] text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] focus:outline-none focus:ring-2 transition-all';
+    const baseClasses =
+      "w-full border rounded-xl bg-[var(--color-bg)] text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] focus:outline-none focus:ring-2 transition-all";
     const errorClasses = error
-      ? 'border-[var(--color-error)] focus:ring-[var(--color-error)]'
-      : 'border-[var(--color-border-subtle)] focus:ring-[var(--color-primary)] focus:border-transparent';
+      ? "border-[var(--color-error)] focus:ring-[var(--color-error)]"
+      : "border-[var(--color-border-subtle)] focus:ring-[var(--color-primary)] focus:border-transparent";
 
-    const inputClasses = `${baseClasses} ${sizeClasses[size]} ${errorClasses} ${className}`.trim();
+    const inputClasses =
+      `${baseClasses} ${sizeClasses[size]} ${errorClasses} ${className}`.trim();
 
-    const wrapperClasses = fullWidth ? 'w-full' : '';
+    const wrapperClasses = fullWidth ? "w-full" : "";
 
     return (
       <div className={wrapperClasses}>
         {label && (
-          <label htmlFor={id} className="eyebrow block mb-2 text-[var(--color-text-secondary)]">
+          <label
+            htmlFor={id}
+            className="eyebrow block mb-2 text-[var(--color-text-secondary)]"
+          >
             {label}
           </label>
         )}
@@ -76,12 +84,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={id}
           className={inputClasses}
-          aria-invalid={error ? 'true' : 'false'}
+          aria-invalid={error ? "true" : "false"}
           aria-describedby={errorId}
           {...rest}
         />
         {error && (
-          <p id={errorId} className="mt-1 text-sm text-[var(--color-error)]" role="alert">
+          <p
+            id={errorId}
+            className="mt-1 text-sm text-[var(--color-error)]"
+            role="alert"
+          >
             {error}
           </p>
         )}
@@ -92,7 +104,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
-Input.displayName = 'Input';
+Input.displayName = "Input";

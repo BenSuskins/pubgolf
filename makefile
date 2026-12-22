@@ -25,7 +25,7 @@ frontend-test:
 	cd apps/frontend && bun run test
 
 frontend-lint:
-	cd apps/frontend && bun run lint
+	cd apps/frontend && bun run lint && bun run format:check
 
 lint: backend-lint frontend-lint
 

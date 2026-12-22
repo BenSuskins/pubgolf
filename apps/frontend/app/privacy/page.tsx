@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from 'next/link';
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -33,8 +33,8 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside space-y-1 text-[var(--color-text-secondary)]">
               <li>A nickname or name, submitted voluntarily when playing.</li>
               <li>
-                Your IP address, which may be logged by our servers for traffic and security
-                monitoring.
+                Your IP address, which may be logged by our servers for traffic
+                and security monitoring.
               </li>
             </ul>
             <p className="text-[var(--color-text-secondary)]">
@@ -45,7 +45,9 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">How We Use This Data</h2>
             <ul className="list-disc list-inside space-y-1 text-[var(--color-text-secondary)]">
-              <li>To display your submitted name in scorecards and leaderboards.</li>
+              <li>
+                To display your submitted name in scorecards and leaderboards.
+              </li>
               <li>To detect and prevent abuse (IP address only).</li>
             </ul>
           </section>
@@ -53,8 +55,8 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Cookies</h2>
             <p className="text-[var(--color-text-secondary)]">
-              Only essential cookies are used to support gameplay functionality. We do not use
-              third-party tracking or analytics cookies.
+              Only essential cookies are used to support gameplay functionality.
+              We do not use third-party tracking or analytics cookies.
             </p>
           </section>
 
@@ -67,19 +69,21 @@ export default function PrivacyPage() {
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Your Rights</h2>
-            <p className="text-[var(--color-text-secondary)]">Under the UK GDPR, you may request to:</p>
+            <p className="text-[var(--color-text-secondary)]">
+              Under the UK GDPR, you may request to:
+            </p>
             <ul className="list-disc list-inside space-y-1 text-[var(--color-text-secondary)]">
               <li>View the information we store (if any)</li>
               <li>Have your submitted name removed</li>
             </ul>
             <p className="text-[var(--color-text-secondary)]">
-              Contact us at{' '}
+              Contact us at{" "}
               <a
                 href="mailto:development@suskins.co.uk"
                 className="text-[var(--color-primary)] hover:underline"
               >
                 development@suskins.co.uk
-              </a>{' '}
+              </a>{" "}
               to make a request.
             </p>
           </section>
@@ -87,8 +91,8 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Changes</h2>
             <p className="text-[var(--color-text-secondary)]">
-              We may update this policy. The latest version will always be available on this
-              page.
+              We may update this policy. The latest version will always be
+              available on this page.
             </p>
           </section>
         </article>

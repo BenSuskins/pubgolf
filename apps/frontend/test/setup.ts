@@ -1,35 +1,52 @@
-import { afterEach, beforeEach, mock } from 'bun:test';
-import { cleanup } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import React from 'react';
+import { afterEach, beforeEach, mock } from "bun:test";
+import { cleanup } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import React from "react";
 
 // Mock Motion to avoid animation complexity in tests.
 // Components are cached per tag: returning a fresh component type on every property
 // access would give React a new element type each render, remounting the subtree and
 // dropping focus mid-keystroke inside modals and sheets.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const motionComponents = new Map<string, any>();
+const motionComponents = new Map<
+  string,
+  ReturnType<typeof createMotionComponent>
+>();
 
-mock.module('motion/react', () => ({
+const MOTION_PROPS = new Set([
+  "variants",
+  "initial",
+  "animate",
+  "exit",
+  "transition",
+]);
+
+// Forwards everything except the animation props to the native HTML element.
+function createMotionComponent(tag: string) {
+  const MotionComponent = React.forwardRef<unknown, Record<string, unknown>>(
+    (props, ref) =>
+      React.createElement(tag, {
+        ...Object.fromEntries(
+          Object.entries(props).filter(([name]) => !MOTION_PROPS.has(name)),
+        ),
+        ref,
+      }),
+  );
+  MotionComponent.displayName = `motion.${tag}`;
+  return MotionComponent;
+}
+
+void mock.module("motion/react", () => ({
   motion: new Proxy(
     {},
     {
       get: (_, prop) => {
         const tag = prop as string;
-        if (!motionComponents.has(tag)) {
-          // Forward all props to the native HTML element
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const MotionComponent = React.forwardRef<any, any>((props, ref) => {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { variants: _variants, initial: _initial, animate: _animate, exit: _exit, transition: _transition, ...rest } = props;
-            return React.createElement(tag, { ...rest, ref });
-          });
-          MotionComponent.displayName = `motion.${tag}`;
-          motionComponents.set(tag, MotionComponent);
-        }
-        return motionComponents.get(tag);
+        const component =
+          motionComponents.get(tag) ?? createMotionComponent(tag);
+        motionComponents.set(tag, component);
+        return component;
       },
-    }
+    },
   ),
   useReducedMotion: () => false,
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
@@ -42,37 +59,31 @@ afterEach(() => {
 
 // Clear localStorage before each test
 beforeEach(() => {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    window.localStorage.clear();
-  }
+  window.localStorage.clear();
 });
 
 // Mock window.matchMedia (not fully implemented in happy-dom)
-if (typeof window !== 'undefined') {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    configurable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  });
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  configurable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }),
+});
 
-  // Mock navigator.clipboard (not fully implemented in happy-dom)
-  if (navigator) {
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        writeText: async () => {},
-        readText: async () => '',
-      },
-      writable: true,
-      configurable: true,
-    });
-  }
-}
+// Mock navigator.clipboard (not fully implemented in happy-dom)
+Object.defineProperty(navigator, "clipboard", {
+  value: {
+    writeText: async () => {},
+    readText: async () => "",
+  },
+  writable: true,
+  configurable: true,
+});
