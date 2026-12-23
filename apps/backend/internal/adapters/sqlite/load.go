@@ -9,7 +9,7 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (domain.Round, error) {
+func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (*domain.Round, error) {
 	var record gameRecord
 	err := transaction.GetContext(
 		ctx,
@@ -18,7 +18,7 @@ func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (domain.Ro
 		code,
 	)
 	if err != nil {
-		return domain.Round{}, gameNotFound(code, err)
+		return nil, gameNotFound(code, err)
 	}
 	game := domain.RoundSnapshot{
 		ID:                record.ID,
@@ -30,27 +30,27 @@ func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (domain.Ro
 		WildcardsDisabled: record.WildcardsDisabled,
 	}
 	if err = loadStoredEvent(record.ActiveEvent, &game.ActiveGameplayEvent); err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	if err = loadStoredGeometry(record.Route, &game.PubRoute.Geometry); err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	game.Players, err = loadPlayers(ctx, transaction, game.ID)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	game.Holes, err = loadHoles(ctx, transaction, game.ID)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	game.PubRoute.Pubs, err = loadPubs(ctx, transaction, game.ID)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	restored, err := domain.RestoreRound(game)
 	if err != nil {
 		// Do not wrap: a domain failure from stored data must not reach clients as a bad request.
-		return domain.Round{}, fmt.Errorf("restore persisted game %q: %s", record.Code, err.Error())
+		return nil, fmt.Errorf("restore persisted game %q: %s", record.Code, err.Error())
 	}
 	return restored, nil
 }

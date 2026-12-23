@@ -8,8 +8,10 @@ import (
 )
 
 type RoundRepository interface {
-	FindByCode(context.Context, string) (domain.Round, error)
-	Save(context.Context, domain.Round, int64) (domain.Round, error)
+	FindByCode(context.Context, string) (*domain.Round, error)
+	// Save stores a round and advances its version. A version of zero means the round is new.
+	// It fails with StaleVersion if another writer has saved the round since it was loaded.
+	Save(context.Context, *domain.Round) error
 }
 type (
 	DomainEventPublisher interface {

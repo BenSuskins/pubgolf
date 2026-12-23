@@ -5,18 +5,14 @@ import (
 	"slices"
 )
 
-func (round Round) Snapshot() RoundSnapshot { return round.state.Clone() }
-func (round Round) ID() string              { return round.state.ID }
-func (round Round) Code() string            { return round.state.Code }
-func (round Round) Version() int64          { return round.state.Version }
-func (round Round) WithVersion(version int64) (Round, error) {
-	if version < 1 {
-		return Round{}, Fail(Invalid, "Invalid game version")
-	}
-	round.state.Version = version
-	return round, nil
-}
-func (round Round) copy() Round { return Round{state: round.state.Clone()} }
+func (round *Round) Snapshot() RoundSnapshot { return round.state.Clone() }
+func (round *Round) ID() string              { return round.state.ID }
+func (round *Round) Code() string            { return round.state.Code }
+func (round *Round) Version() int64          { return round.state.Version }
+
+// AdvanceVersion records that a repository has saved the round.
+func (round *Round) AdvanceVersion() { round.state.Version++ }
+
 func (state RoundSnapshot) Clone() RoundSnapshot {
 	state.Players = slices.Clone(state.Players)
 	for index, player := range state.Players {

@@ -17,6 +17,7 @@ func RoundRepository(t *testing.T, newRepository func(*testing.T) application.Ro
 	cases := map[string]func(*testing.T, application.RoundRepository){
 		"aggregate round trip":                aggregateRoundTrip,
 		"reject stale writes":                 rejectStaleWrites,
+		"loaded rounds are independent":       loadedRoundsAreIndependent,
 		"duplicate codes and missing games":   duplicateAndMissingGames,
 		"cancelled saves":                     cancelledSaves,
 		"one writer wins an expected version": concurrentWriters,
@@ -26,7 +27,7 @@ func RoundRepository(t *testing.T, newRepository func(*testing.T) application.Ro
 	}
 }
 
-func Aggregate(t *testing.T) domain.Round {
+func Aggregate(t *testing.T) *domain.Round {
 	t.Helper()
 	name, err := domain.NewPlayerName("Alice")
 	if err != nil {
@@ -61,11 +62,11 @@ func Aggregate(t *testing.T) domain.Round {
 }
 
 func aggregateRoundTrip(t *testing.T, repository application.RoundRepository) {
-	assertStored(t, repository, save(t, repository, Aggregate(t), 0))
+	assertStored(t, repository, save(t, repository, Aggregate(t)))
 }
 
 func rejectStaleWrites(t *testing.T, repository application.RoundRepository) {
-	original := save(t, repository, Aggregate(t), 0)
+	original := save(t, repository, Aggregate(t))
 	state := original.Snapshot()
 	state.Players[0].Name = "Updated"
 	state.PubRoute = domain.PubRouteSnapshot{}
@@ -75,36 +76,56 @@ func rejectStaleWrites(t *testing.T, repository application.RoundRepository) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	updated = save(t, repository, updated, original.Version())
-	_, err = repository.Save(context.Background(), original, original.Version())
-	kind(t, err, domain.StaleVersion)
+	save(t, repository, updated)
+	if updated.Version() != original.Version()+1 {
+		t.Fatal("save did not advance the version")
+	}
+	version := original.Version()
+	kind(t, repository.Save(context.Background(), original), domain.StaleVersion)
+	if original.Version() != version {
+		t.Fatal("failed save advanced the version")
+	}
 	assertStored(t, repository, updated)
 }
 
+func loadedRoundsAreIndependent(t *testing.T, repository application.RoundRepository) {
+	original := save(t, repository, Aggregate(t))
+	stored := original.Snapshot()
+	loaded := find(t, repository)
+	for _, round := range []*domain.Round{original, loaded} {
+		if _, err := round.Complete("host"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !reflect.DeepEqual(find(t, repository).Snapshot(), stored) {
+		t.Fatal("unsaved changes reached the repository")
+	}
+}
+
 func duplicateAndMissingGames(t *testing.T, repository application.RoundRepository) {
-	original := save(t, repository, Aggregate(t), 0)
-	_, err := repository.Save(context.Background(), original, 0)
-	kind(t, err, domain.DuplicateCode)
-	_, err = repository.FindByCode(context.Background(), "missing")
+	save(t, repository, Aggregate(t))
+	kind(t, repository.Save(context.Background(), Aggregate(t)), domain.DuplicateCode)
+	_, err := repository.FindByCode(context.Background(), "missing")
 	kind(t, err, domain.NotFound)
 }
 
 func cancelledSaves(t *testing.T, repository application.RoundRepository) {
-	original := save(t, repository, Aggregate(t), 0)
+	original := save(t, repository, Aggregate(t))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := repository.Save(ctx, original, original.Version()); err == nil {
+	if err := repository.Save(ctx, original); err == nil {
 		t.Fatal("cancelled save succeeded")
 	}
 	assertStored(t, repository, original)
 }
 
 func concurrentWriters(t *testing.T, repository application.RoundRepository) {
-	game := save(t, repository, Aggregate(t), 0)
-	results := make([]error, 2)
+	save(t, repository, Aggregate(t))
+	rounds := []*domain.Round{find(t, repository), find(t, repository)}
+	results := make([]error, len(rounds))
 	var workers sync.WaitGroup
 	for index := range results {
-		workers.Go(func() { _, results[index] = repository.Save(context.Background(), game, game.Version()) })
+		workers.Go(func() { results[index] = repository.Save(context.Background(), rounds[index]) })
 	}
 	workers.Wait()
 	successes := 0
@@ -120,20 +141,28 @@ func concurrentWriters(t *testing.T, repository application.RoundRepository) {
 	}
 }
 
-func save(t *testing.T, repository application.RoundRepository, game domain.Round, version int64) domain.Round {
+func save(t *testing.T, repository application.RoundRepository, round *domain.Round) *domain.Round {
 	t.Helper()
-	saved, err := repository.Save(context.Background(), game, version)
+	if err := repository.Save(context.Background(), round); err != nil {
+		t.Fatal(err)
+	}
+	return round
+}
+
+func find(t *testing.T, repository application.RoundRepository) *domain.Round {
+	t.Helper()
+	round, err := repository.FindByCode(context.Background(), "par001")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return saved
+	return round
 }
 
-func assertStored(t *testing.T, repository application.RoundRepository, expected domain.Round) {
+func assertStored(t *testing.T, repository application.RoundRepository, expected *domain.Round) {
 	t.Helper()
-	actual, err := repository.FindByCode(context.Background(), "par001")
-	if err != nil || !reflect.DeepEqual(actual.Snapshot(), expected.Snapshot()) {
-		t.Fatalf("round trip: %v\n%#v\n%#v", err, expected.Snapshot(), actual.Snapshot())
+	actual := find(t, repository)
+	if !reflect.DeepEqual(actual.Snapshot(), expected.Snapshot()) {
+		t.Fatalf("round trip:\n%#v\n%#v", expected.Snapshot(), actual.Snapshot())
 	}
 }
 

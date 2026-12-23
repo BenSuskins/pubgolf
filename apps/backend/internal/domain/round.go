@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-func NewRound(identifier, code, playerID string, name PlayerName) (Round, []DomainEvent, error) {
+func NewRound(identifier, code, playerID string, name PlayerName) (*Round, []DomainEvent, error) {
 	return NewConfiguredRound(identifier, code, playerID, name, RoundOptions{})
 }
 
@@ -20,11 +20,11 @@ func NewConfiguredRound(
 	identifier, code, playerID string,
 	name PlayerName,
 	options RoundOptions,
-) (Round, []DomainEvent, error) {
+) (*Round, []DomainEvent, error) {
 	if _, err := NewPlayerName(name.Value()); err != nil {
-		return Round{}, nil, err
+		return nil, nil, err
 	}
-	game := Round{
+	game := &Round{
 		state: RoundSnapshot{
 			ID:                identifier,
 			PenaltiesDisabled: options.PenaltiesDisabled,
@@ -53,14 +53,14 @@ func newPlayer(identifier string, name PlayerName) PlayerSnapshot {
 	}
 }
 
-func (round Round) RequirePlayer(actor string) error {
+func (round *Round) RequirePlayer(actor string) error {
 	if slices.ContainsFunc(round.state.Players, func(player PlayerSnapshot) bool { return player.ID == actor }) {
 		return nil
 	}
 	return Fail(Forbidden, fmt.Sprintf("Player `%s` does not belong to game `%s`.", actor, round.state.Code))
 }
 
-func (round Round) requireHost(actor, action string) error {
+func (round *Round) requireHost(actor, action string) error {
 	if err := round.RequirePlayer(actor); err != nil {
 		return err
 	}
@@ -70,45 +70,43 @@ func (round Round) requireHost(actor, action string) error {
 	return nil
 }
 
-func (round Round) requireActive(message string) error {
+func (round *Round) requireActive(message string) error {
 	if round.state.Status == "COMPLETED" {
 		return Fail(Conflict, message)
 	}
 	return nil
 }
 
-func (round Round) Join(name PlayerName, identifier string, rejoin bool) (Round, []DomainEvent, error) {
+func (round *Round) Join(name PlayerName, identifier string, rejoin bool) ([]DomainEvent, error) {
 	if _, err := NewPlayerName(name.Value()); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	if err := round.requireActive("This game has ended"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	for _, player := range round.state.Players {
 		if strings.EqualFold(player.Name, name.Value()) {
 			if rejoin {
-				return round, nil, nil
+				return nil, nil
 			}
-			return round, nil, Fail(
+			return nil, Fail(
 				Invalid,
 				fmt.Sprintf("Player `%s` already exists for game `%s`.", name.Value(), round.state.Code),
 			)
 		}
 	}
-	round = round.copy()
 	round.state.Players = append(round.state.Players, newPlayer(identifier, name))
-	return round, []DomainEvent{PlayerJoined{round.metadata(), identifier}}, nil
+	return []DomainEvent{PlayerJoined{round.metadata(), identifier}}, nil
 }
 
-func (round Round) Complete(actor string) (Round, []DomainEvent, error) {
+func (round *Round) Complete(actor string) ([]DomainEvent, error) {
 	if err := round.requireHost(actor, "complete this game"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	if err := round.requireActive("Game is already completed"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
-	round = round.copy()
 	round.state.Status = "COMPLETED"
 	round.state.ActiveGameplayEvent = nil
-	return round, []DomainEvent{RoundCompleted{round.metadata()}}, nil
+	return []DomainEvent{RoundCompleted{round.metadata()}}, nil
 }

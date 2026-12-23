@@ -11,24 +11,24 @@ func (s *Service) SubmitScore(
 	code, actor string,
 	hole, score int,
 	penalty string,
-) (domain.Round, error) {
+) (*domain.Round, error) {
 	number, err := domain.NewHoleNumber(hole)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	value, err := domain.NewScore(score)
 	if err != nil {
-		return domain.Round{}, err
+		return nil, err
 	}
 	at := s.deps.Now()
-	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+	return s.update(ctx, code, func(round *domain.Round) ([]domain.DomainEvent, error) {
 		return round.SubmitScore(actor, number, value, penalty, at)
 	})
 }
 
-func (s *Service) UseWildcard(ctx context.Context, code, actor string) (domain.Round, error) {
+func (s *Service) UseWildcard(ctx context.Context, code, actor string) (*domain.Round, error) {
 	outcome := s.deps.ChooseWildcardOutcome()
-	return s.update(ctx, code, func(round domain.Round) (domain.Round, []domain.DomainEvent, error) {
+	return s.update(ctx, code, func(round *domain.Round) ([]domain.DomainEvent, error) {
 		return round.UseWildcard(actor, outcome)
 	})
 }

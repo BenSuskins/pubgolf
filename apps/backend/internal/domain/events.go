@@ -42,4 +42,4 @@ type (
 	PubRouteChanged    struct{ eventMetadata }
 )
 
-func (round Round) metadata() eventMetadata { return eventMetadata{round.state.ID, round.state.Code} }
+func (round *Round) metadata() eventMetadata { return eventMetadata{round.state.ID, round.state.Code} }

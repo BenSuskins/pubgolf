@@ -24,15 +24,14 @@ func NewPubRoute(pubs []PubSnapshot, geometry *PubRouteGeometry) (PubRoute, erro
 	return PubRoute{state}, nil
 }
 func (route PubRoute) Snapshot() PubRouteSnapshot { return clonePubRoute(route.state) }
-func (round Round) SetPubRoute(actor string, route PubRoute) (Round, []DomainEvent, error) {
+func (round *Round) SetPubRoute(actor string, route PubRoute) ([]DomainEvent, error) {
 	if err := round.requireHost(actor, "set pubs for this game"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	validated, err := NewPubRoute(route.state.Pubs, route.state.Geometry)
 	if err != nil {
-		return round, nil, err
+		return nil, err
 	}
-	round = round.copy()
 	round.state.PubRoute = validated.Snapshot()
-	return round, []DomainEvent{PubRouteChanged{round.metadata()}}, nil
+	return []DomainEvent{PubRouteChanged{round.metadata()}}, nil
 }

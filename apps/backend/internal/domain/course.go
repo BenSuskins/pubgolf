@@ -103,25 +103,24 @@ func NewCourse(holes []CourseHoleSnapshot) (Course, error) {
 	return Course{normalised}, err
 }
 func (course Course) Holes() []CourseHoleSnapshot { return cloneHoles(course.holes) }
-func (round Round) Course() Course {
+func (round *Round) Course() Course {
 	if len(round.state.Holes) == 0 {
 		return DefaultCourse()
 	}
 	return Course{cloneHoles(round.state.Holes)}
 }
 
-func (round Round) SetCourse(actor string, course Course) (Round, []DomainEvent, error) {
+func (round *Round) SetCourse(actor string, course Course) ([]DomainEvent, error) {
 	course, err := NewCourse(course.holes)
 	if err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	if err = round.requireHost(actor, "change drinks and pars"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
 	if err = round.requireActive("Cannot change the course of a completed game"); err != nil {
-		return round, nil, err
+		return nil, err
 	}
-	round = round.copy()
 	round.state.Holes = course.Holes()
-	return round, []DomainEvent{CourseChanged{round.metadata()}}, nil
+	return []DomainEvent{CourseChanged{round.metadata()}}, nil
 }

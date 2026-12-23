@@ -24,7 +24,7 @@ The Go module lives in `apps/backend`. Use Go 1.27.5 and Bun for frontend tools.
 
 Dependencies point inward. Keep HTTP, SQL, JSON encoding, and vendor clients in adapters.
 Pass time, identifiers, and random outcomes into the core.
-Apply rules through immutable Round methods. Keep aggregate state private.
+Apply rules through `*Round` methods that check everything before changing anything. Keep aggregate state private.
 Use validated reconstruction and defensive snapshots. Treat zero as a played score.
 Keep permission checks inside use cases against the loaded round. Save a whole round atomically.
 Make every round change through `Service.update`, so one lock covers load, save, and publish.
