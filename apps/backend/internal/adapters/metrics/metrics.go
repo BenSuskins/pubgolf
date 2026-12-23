@@ -65,7 +65,7 @@ func (m *Metrics) PublishDomainEvents(_ context.Context, events []domain.DomainE
 		case domain.PlayerJoined:
 			m.joined.Inc()
 		case domain.ScoreSubmitted:
-			m.scores.WithLabelValues(strconv.Itoa(event.Hole.Value())).Inc()
+			m.scores.WithLabelValues(strconv.Itoa(event.Hole)).Inc()
 		case domain.WildcardUsed:
 			m.randomised.Inc()
 		case domain.RoundCompleted:

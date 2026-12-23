@@ -4,12 +4,11 @@ import "time"
 
 func (r *Round) SubmitScore(
 	actor string,
-	hole HoleNumber,
-	score Score,
+	hole, score int,
 	penalty string,
 	playedAt time.Time,
 ) ([]DomainEvent, error) {
-	if _, err := NewHoleNumber(hole.Value()); err != nil {
+	if err := validateScore(hole, score); err != nil {
 		return nil, err
 	}
 	definition, found := FindPenalty(penalty)
@@ -26,7 +25,7 @@ func (r *Round) SubmitScore(
 		if r.state.PenaltiesDisabled {
 			return nil, Fail(Conflict, "Penalties are off for this round")
 		}
-		score = Score{definition.Points}
+		score = definition.Points
 	}
 	for index := range r.state.Players {
 		if r.state.Players[index].ID == actor {
@@ -36,11 +35,11 @@ func (r *Round) SubmitScore(
 	return []DomainEvent{ScoreSubmitted{r.metadata(), actor, hole, score, penalty}}, nil
 }
 
-func scoredPlayer(player PlayerSnapshot, hole HoleNumber, score Score, penalty string, at time.Time) PlayerSnapshot {
-	player.Scores[hole.Value()] = RecordedScore{score.Value(), at}
-	delete(player.Penalties, hole.Value())
+func scoredPlayer(player PlayerSnapshot, hole, score int, penalty string, at time.Time) PlayerSnapshot {
+	player.Scores[hole] = RecordedScore{score, at}
+	delete(player.Penalties, hole)
 	if penalty != "" {
-		player.Penalties[hole.Value()] = penalty
+		player.Penalties[hole] = penalty
 	}
 	return player
 }
@@ -63,7 +62,7 @@ func (r *Round) UseWildcard(actor, outcome string) ([]DomainEvent, error) {
 		if err != nil {
 			return nil, err
 		}
-		r.state.Players[index].Wildcard = &WildcardResult{hole.Value(), outcome}
+		r.state.Players[index].Wildcard = &WildcardResult{hole, outcome}
 		return []DomainEvent{WildcardUsed{r.metadata(), actor, hole, outcome}}, nil
 	}
 	return nil, Fail(Conflict, "No more holes left")
@@ -85,12 +84,12 @@ func (p PlayerSnapshot) nextUnplayedHole() (int, bool) {
 	return 0, false
 }
 
-func firstUnplayedHole(player PlayerSnapshot) (HoleNumber, error) {
+func firstUnplayedHole(player PlayerSnapshot) (int, error) {
 	if player.Wildcard != nil {
-		return HoleNumber{}, Fail(Conflict, "Randomise already used")
+		return 0, Fail(Conflict, "Randomise already used")
 	}
 	if hole, found := player.nextUnplayedHole(); found {
-		return NewHoleNumber(hole)
+		return hole, nil
 	}
-	return HoleNumber{}, Fail(Conflict, "No more holes left")
+	return 0, Fail(Conflict, "No more holes left")
 }

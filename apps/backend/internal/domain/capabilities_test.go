@@ -11,7 +11,7 @@ func TestRoundActions(t *testing.T) {
 	guest := domain.PlayerSnapshot{ID: "guest", Scores: map[int]domain.RecordedScore{}}
 	round := domain.RoundSnapshot{
 		HostPlayerID: host.ID,
-		Status:       "ACTIVE",
+		Status:       domain.StatusActive,
 		Players:      []domain.PlayerSnapshot{host, guest},
 	}
 	if got := round.CapabilitiesFor(host); !got.CanEditCourse || !got.CanTriggerEvent || !got.CanEndRound {
@@ -32,7 +32,7 @@ func TestWildcardActions(t *testing.T) {
 	guest := domain.PlayerSnapshot{ID: "guest", Scores: map[int]domain.RecordedScore{}}
 	round := domain.RoundSnapshot{
 		HostPlayerID: host.ID,
-		Status:       "ACTIVE",
+		Status:       domain.StatusActive,
 		Players:      []domain.PlayerSnapshot{host, guest},
 	}
 	round.WildcardsDisabled = true
@@ -50,7 +50,7 @@ func TestWildcardActions(t *testing.T) {
 	if got := round.CapabilitiesFor(guest); got.CanDrawWildcard || !got.CanSubmitScore {
 		t.Fatal(got)
 	}
-	round.Status = "COMPLETED"
+	round.Status = domain.StatusCompleted
 	if got := round.CapabilitiesFor(host); got != (domain.PlayerCapabilities{}) {
 		t.Fatal(got)
 	}

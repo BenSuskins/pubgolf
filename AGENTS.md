@@ -17,7 +17,7 @@ Run `make backend-build` for the backend executable and `cd apps/frontend && bun
 
 The Go module lives in `apps/backend`. Use Go 1.27.5 and Bun for frontend tools.
 
-- `internal/domain` owns the protected Round aggregate, validated values, typed facts, and failures.
+- `internal/domain` owns the protected Round aggregate, its rules, typed facts, and failures.
 - `internal/application` owns `Service` (the round use cases), PlaceSearch, and their ports.
 - `internal/adapters` owns HTTP/SSE, SQLite, upstream HTTP, metrics, and fakes.
 - `cmd/pubgolf` handles process signals. `internal/bootstrap` wires adapters and owns the server lifecycle.
@@ -37,6 +37,7 @@ Run shared repository contracts against the fake and SQLite adapters.
 The HTTP suite replays captured Kotlin responses and validates OpenAPI against real SQLite.
 Keep real integration and browser tests alongside fake-based tests.
 
+Take plain Go values and validate them in the domain. Do not add single-value wrapper types.
 Use one-letter receivers. Longer names elsewhere, as `varnamelen` requires. Use `http.Status` constants and `domain.HoleCount`, and name any number whose meaning is not obvious.
 Prefer maintained libraries over custom infrastructure. Keep vendor types in adapters.
 `make backend-lint` enforces cyclomatic complexity at most 10 and functions at most 60 lines or 40 statements.

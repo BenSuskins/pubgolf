@@ -7,32 +7,36 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
+// RoundRepository stores rounds. Codes match in any letter case.
 type RoundRepository interface {
-	FindByCode(context.Context, string) (*domain.Round, error)
+	FindByCode(ctx context.Context, code string) (*domain.Round, error)
 	// Save stores a round and advances its version. A version of zero means the round is new.
 	// It fails with StaleVersion if another writer has saved the round since it was loaded.
-	Save(context.Context, *domain.Round) error
+	Save(ctx context.Context, round *domain.Round) error
 }
 type (
 	DomainEventPublisher interface {
-		PublishDomainEvents(context.Context, []domain.DomainEvent) error
+		PublishDomainEvents(ctx context.Context, events []domain.DomainEvent) error
 	}
 	RoundStatePublisher interface {
-		PublishRoundState(context.Context, domain.RoundSnapshot) error
+		PublishRoundState(ctx context.Context, round domain.RoundSnapshot) error
 	}
 	RoundStateSubscriber interface {
-		SubscribeRoundState(string) RoundStateSubscription
+		SubscribeRoundState(code string) RoundStateSubscription
 	}
+	// RoundStateSubscription delivers every later state of a round until Cancel is called.
+	// Updates closes early if the subscriber falls too far behind.
 	RoundStateSubscription struct {
 		Updates <-chan domain.RoundSnapshot
 		Cancel  func()
 	}
 	PubRouteCalculator interface {
-		CalculatePubRoute(context.Context, domain.PubRoute) (domain.PubRoute, error)
+		CalculatePubRoute(ctx context.Context, route domain.PubRoute) (domain.PubRoute, error)
 	}
 	PlaceSearcher interface {
-		SearchPlaces(context.Context, string, *float64, *float64) ([]domain.Place, error)
+		SearchPlaces(ctx context.Context, query string, latitude, longitude *float64) ([]domain.Place, error)
 	}
+	// Dependencies are what Service needs from outside, including the clock and random values.
 	Dependencies struct {
 		NewRoundID            func() string
 		NewPlayerID           func() string

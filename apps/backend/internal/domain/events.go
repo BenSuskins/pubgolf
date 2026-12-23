@@ -1,6 +1,7 @@
 package domain
 
 type (
+	// DomainEvent records a completed change to a round. It is not an in-game event; see GameplayEvent.
 	DomainEvent   interface{ isDomainEvent() }
 	eventMetadata struct{ RoundID, RoundCode string }
 )
@@ -18,14 +19,14 @@ type (
 type ScoreSubmitted struct {
 	eventMetadata
 	PlayerID string
-	Hole     HoleNumber
-	Score    Score
+	Hole     int
+	Score    int
 	Penalty  string
 }
 type WildcardUsed struct {
 	eventMetadata
 	PlayerID string
-	Hole     HoleNumber
+	Hole     int
 	Outcome  string
 }
 type (

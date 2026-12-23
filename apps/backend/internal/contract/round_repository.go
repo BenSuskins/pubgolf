@@ -29,11 +29,7 @@ func RoundRepository(t *testing.T, newRepository func(*testing.T) application.Ro
 
 func Aggregate(t *testing.T) *domain.Round {
 	t.Helper()
-	name, err := domain.NewPlayerName("Alice")
-	if err != nil {
-		t.Fatal(err)
-	}
-	game, _, err := domain.NewRound("game", "PAR001", "host", name)
+	game, _, err := domain.NewRound("game", "PAR001", "host", "Alice", domain.RoundOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}

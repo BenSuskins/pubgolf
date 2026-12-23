@@ -21,7 +21,7 @@ func stateResponse(game domain.RoundSnapshot) gameResponse {
 	response := gameResponse{
 		GameID:            game.ID,
 		GameCode:          game.Code,
-		Status:            game.Status,
+		Status:            string(game.Status),
 		HostPlayerID:      game.HostPlayerID,
 		PenaltiesDisabled: game.PenaltiesDisabled,
 		WildcardsDisabled: game.WildcardsDisabled,

@@ -12,17 +12,9 @@ func (s *Service) SubmitScore(
 	hole, score int,
 	penalty string,
 ) (*domain.Round, error) {
-	number, err := domain.NewHoleNumber(hole)
-	if err != nil {
-		return nil, err
-	}
-	value, err := domain.NewScore(score)
-	if err != nil {
-		return nil, err
-	}
 	at := s.deps.Now()
 	return s.update(ctx, code, func(round *domain.Round) ([]domain.DomainEvent, error) {
-		return round.SubmitScore(actor, number, value, penalty, at)
+		return round.SubmitScore(actor, hole, score, penalty, at)
 	})
 }
 

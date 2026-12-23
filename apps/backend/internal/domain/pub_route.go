@@ -16,7 +16,7 @@ func NewPubRoute(pubs []PubSnapshot, geometry *PubRouteGeometry) (PubRoute, erro
 		if strings.TrimSpace(pub.Name) == "" {
 			return PubRoute{}, Fail(Invalid, "Invalid pub name or coordinates")
 		}
-		if _, err := NewPubLocation(pub.Latitude, pub.Longitude); err != nil {
+		if err := validateLocation(pub.Latitude, pub.Longitude); err != nil {
 			return PubRoute{}, err
 		}
 		state.Pubs[index].Hole = index + 1

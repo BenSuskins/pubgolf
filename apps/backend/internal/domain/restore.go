@@ -1,8 +1,9 @@
 package domain
 
+// RestoreRound rebuilds a round from stored state, and fails if that state breaks the rules.
 func RestoreRound(snapshot RoundSnapshot) (*Round, error) {
 	snapshot = snapshot.Clone()
-	if snapshot.Status != "ACTIVE" && snapshot.Status != "COMPLETED" {
+	if snapshot.Status != StatusActive && snapshot.Status != StatusCompleted {
 		return nil, Fail(Invalid, "Invalid game status")
 	}
 	if snapshot.Version < 0 {
@@ -34,7 +35,7 @@ func restorePlayers(snapshot *RoundSnapshot) error {
 			return Fail(Invalid, "Duplicate player identity")
 		}
 		identifiers[player.ID] = true
-		if _, err := NewPlayerName(player.Name); err != nil {
+		if err := validatePlayerName(player.Name); err != nil {
 			return err
 		}
 		if err := validateRecordedScores(player); err != nil {
@@ -56,10 +57,7 @@ func restorePlayers(snapshot *RoundSnapshot) error {
 
 func validateRecordedScores(player PlayerSnapshot) error {
 	for hole, score := range player.Scores {
-		if _, err := NewHoleNumber(hole); err != nil {
-			return err
-		}
-		if _, err := NewScore(score.Value); err != nil {
+		if err := validateScore(hole, score.Value); err != nil {
 			return err
 		}
 	}
@@ -72,8 +70,7 @@ func validateRecordedScores(player PlayerSnapshot) error {
 		}
 	}
 	if player.Wildcard != nil {
-		_, err := NewHoleNumber(player.Wildcard.Hole)
-		return err
+		return validateHole(player.Wildcard.Hole)
 	}
 	return nil
 }

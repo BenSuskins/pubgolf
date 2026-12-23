@@ -12,7 +12,7 @@ type PlayerCapabilities struct {
 }
 
 func (r RoundSnapshot) CapabilitiesFor(player PlayerSnapshot) PlayerCapabilities {
-	if r.Status != "ACTIVE" {
+	if r.Status != StatusActive {
 		return PlayerCapabilities{}
 	}
 	host := player.ID == r.HostPlayerID
