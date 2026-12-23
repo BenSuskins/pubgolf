@@ -27,7 +27,7 @@ flowchart TD
 
 | Module | Responsibility | Location |
 |--------|----------------|----------|
-| Domain | Protected Round aggregate, validated values, typed domain facts and failures | `apps/backend/internal/domain` |
+| Domain | Protected Round aggregate and its rules, typed domain facts and failures | `apps/backend/internal/domain` |
 | Application | `Service` for the round use cases, PlaceSearch, consumer-owned ports | `apps/backend/internal/application` |
 | Adapters | HTTP/SSE, SQLite, upstream calls, metrics, fake storage | `apps/backend/internal/adapters` |
 | Bootstrap | Configuration, adapter wiring, server lifecycle | `apps/backend/internal/bootstrap` |
@@ -81,9 +81,9 @@ revalidates permission, and saves with a version check. A routing failure saves 
   cyclomatic complexity at most 10, at most 60 lines, and at most 40 statements, including tests.
 - **Protected aggregate.** `Round` keeps state private. Its methods check every rule
   before changing the round in place, and return distinct domain facts or a typed failure. Each request
-  loads its own round, so a rejected or unsaved change is discarded. Validated values cover hole numbers,
-  scores, pars, names, and pub locations. Zero remains a valid played score. Readers receive defensive
-  snapshots; persistence reconstructs rounds through `RestoreRound`.
+  loads its own round, so a rejected or unsaved change is discarded. Methods and constructors take plain
+  Go values and validate hole numbers, scores, pars, names, and pub locations. Zero remains a valid played
+  score. Readers receive defensive snapshots; persistence reconstructs rounds through `RestoreRound`.
 - **Pure rules.** Aggregate methods receive time and outcomes. They do not read clocks, generate
   random values, encode JSON, or access the database. `Service` generates identifiers,
   timestamps, and random outcomes, and passes them in.

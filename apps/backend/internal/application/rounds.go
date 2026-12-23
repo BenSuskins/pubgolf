@@ -10,23 +10,21 @@ import (
 // maxCodeAttempts limits how many random codes CreateRound tries when one is already taken.
 const maxCodeAttempts = 5
 
+// CreateRound starts a round under a random unused code, with the named player as host.
 func (s *Service) CreateRound(ctx context.Context, name string, options domain.RoundOptions) (*domain.Round, error) {
-	playerName, err := domain.NewPlayerName(name)
-	if err != nil {
-		return nil, domain.Fail(domain.Invalid, "Validation failed: host: Host name must not be blank")
-	}
 	identifier, actor := s.deps.NewRoundID(), s.deps.NewPlayerID()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	var err error
 	for range maxCodeAttempts {
 		if err = ctx.Err(); err != nil {
 			return nil, err
 		}
-		round, events, failure := domain.NewConfiguredRound(
+		round, events, failure := domain.NewRound(
 			identifier,
 			s.deps.NewRoundCode(),
 			actor,
-			playerName,
+			name,
 			options,
 		)
 		if failure != nil {
@@ -45,13 +43,9 @@ func (s *Service) CreateRound(ctx context.Context, name string, options domain.R
 }
 
 func (s *Service) JoinRound(ctx context.Context, code, name string, rejoin bool) (*domain.Round, error) {
-	playerName, err := domain.NewPlayerName(name)
-	if err != nil {
-		return nil, err
-	}
 	identifier := s.deps.NewPlayerID()
 	return s.update(ctx, code, func(round *domain.Round) ([]domain.DomainEvent, error) {
-		return round.Join(playerName, identifier, rejoin)
+		return round.Join(name, identifier, rejoin)
 	})
 }
 

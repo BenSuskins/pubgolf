@@ -32,11 +32,7 @@ func courseTracks(drinks []DrinkChoiceSnapshot) ([]string, error) {
 	names := map[string]bool{}
 	tracks := make([]string, 0, len(drinks))
 	for _, drink := range drinks {
-		trackName, err := NewDrinkTrackName(drink.TrackName)
-		if err != nil {
-			return nil, err
-		}
-		track := trackName.Value()
+		track := strings.TrimSpace(drink.TrackName)
 		key := strings.ToLower(track)
 		if track == "" || len([]rune(track)) > 40 || names[key] {
 			return nil, Fail(Invalid, "Route names must be nonblank and unique, and at most 40 characters")
@@ -48,15 +44,9 @@ func courseTracks(drinks []DrinkChoiceSnapshot) ([]string, error) {
 }
 
 func normaliseHole(hole CourseHoleSnapshot, expected int, tracks []string) (CourseHoleSnapshot, error) {
-	number, err := NewHoleNumber(hole.Hole)
-	if err != nil || number.Value() != expected {
+	if hole.Hole != expected || hole.Par < 1 || hole.Par > 10 {
 		return hole, Fail(Invalid, "Invalid hole or par")
 	}
-	par, err := NewPar(hole.Par)
-	if err != nil {
-		return hole, err
-	}
-	hole.Hole, hole.Par = number.Value(), par.Value()
 	if len(hole.Drinks) != len(tracks) {
 		return hole, Fail(Invalid, fmt.Sprintf("Hole %d must have a drink for every route", hole.Hole))
 	}
@@ -72,11 +62,7 @@ func normaliseDrinks(drinks []DrinkChoiceSnapshot, tracks []string) ([]DrinkChoi
 	names := map[string]string{}
 	for _, drink := range drinks {
 		track := strings.TrimSpace(drink.TrackName)
-		drinkName, err := NewDrinkName(drink.Name)
-		if err != nil {
-			return nil, err
-		}
-		name := drinkName.Value()
+		name := strings.TrimSpace(drink.Name)
 		if !slices.Contains(tracks, track) || name == "" || len([]rune(name)) > 100 {
 			return nil, Fail(Invalid, "Invalid drink or route")
 		}

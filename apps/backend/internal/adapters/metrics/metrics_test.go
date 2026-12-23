@@ -12,14 +12,10 @@ import (
 
 func TestScrapePreservesCommittedGameMetricNamesAndHoleLabels(t *testing.T) {
 	adapter := metrics.New()
-	hole, err := domain.NewHoleNumber(2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = adapter.PublishDomainEvents(context.Background(), []domain.DomainEvent{
+	err := adapter.PublishDomainEvents(context.Background(), []domain.DomainEvent{
 		domain.RoundCreated{},
 		domain.PlayerJoined{},
-		domain.ScoreSubmitted{Hole: hole},
+		domain.ScoreSubmitted{Hole: 2},
 		domain.WildcardUsed{},
 		domain.RoundCompleted{},
 	})

@@ -110,7 +110,7 @@ func (s *server) complete(writer http.ResponseWriter, request *http.Request) {
 	if !body(writer, request, &input) {
 		return
 	}
-	if input.Status != "COMPLETED" {
+	if domain.Status(input.Status) != domain.StatusCompleted {
 		failure(writer, domain.Fail(domain.Invalid, "Only a transition to COMPLETED is supported"))
 		return
 	}

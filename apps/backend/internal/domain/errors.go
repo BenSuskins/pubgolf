@@ -12,6 +12,7 @@ const (
 	Unavailable   FailureKind = "unavailable"
 )
 
+// Failure is a broken rule or an expected problem, with a message that is safe to show to players.
 type Failure struct {
 	Kind    FailureKind
 	Message string

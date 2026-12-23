@@ -23,7 +23,7 @@ func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (*domain.R
 	game := domain.RoundSnapshot{
 		ID:                record.ID,
 		Code:              record.Code,
-		Status:            record.Status,
+		Status:            domain.Status(record.Status),
 		HostPlayerID:      record.HostPlayerID,
 		Version:           record.Version,
 		PenaltiesDisabled: record.PenaltiesDisabled,
