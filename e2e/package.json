@@ -12,6 +12,6 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26",
-    "typescript": "^5"
+    "typescript": "^7"
   }
 }
