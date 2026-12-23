@@ -11,12 +11,12 @@ import (
 
 type domainEventPublishers []application.DomainEventPublisher
 
-func (publishers domainEventPublishers) PublishDomainEvents(ctx context.Context, events []domain.DomainEvent) error {
+func (d domainEventPublishers) PublishDomainEvents(ctx context.Context, events []domain.DomainEvent) error {
 	for _, event := range events {
 		slog.Info("Game action committed", "event", event)
 	}
 	var failures []error
-	for _, publisher := range publishers {
+	for _, publisher := range d {
 		if err := publisher.PublishDomainEvents(ctx, events); err != nil {
 			failures = append(failures, err)
 		}

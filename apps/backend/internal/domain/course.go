@@ -7,7 +7,7 @@ import (
 )
 
 func normaliseCourse(course []CourseHoleSnapshot) ([]CourseHoleSnapshot, error) {
-	if len(course) != 9 {
+	if len(course) != HoleCount {
 		return nil, Fail(Invalid, "Each hole from 1 to 9 must be set exactly once")
 	}
 	course = slices.Clone(course)
@@ -102,25 +102,25 @@ func NewCourse(holes []CourseHoleSnapshot) (Course, error) {
 	normalised, err := normaliseCourse(holes)
 	return Course{normalised}, err
 }
-func (course Course) Holes() []CourseHoleSnapshot { return cloneHoles(course.holes) }
-func (round *Round) Course() Course {
-	if len(round.state.Holes) == 0 {
+func (c Course) Holes() []CourseHoleSnapshot { return cloneHoles(c.holes) }
+func (r *Round) Course() Course {
+	if len(r.state.Holes) == 0 {
 		return DefaultCourse()
 	}
-	return Course{cloneHoles(round.state.Holes)}
+	return Course{cloneHoles(r.state.Holes)}
 }
 
-func (round *Round) SetCourse(actor string, course Course) ([]DomainEvent, error) {
+func (r *Round) SetCourse(actor string, course Course) ([]DomainEvent, error) {
 	course, err := NewCourse(course.holes)
 	if err != nil {
 		return nil, err
 	}
-	if err = round.requireHost(actor, "change drinks and pars"); err != nil {
+	if err = r.requireHost(actor, "change drinks and pars"); err != nil {
 		return nil, err
 	}
-	if err = round.requireActive("Cannot change the course of a completed game"); err != nil {
+	if err = r.requireActive("Cannot change the course of a completed game"); err != nil {
 		return nil, err
 	}
-	round.state.Holes = course.Holes()
-	return []DomainEvent{CourseChanged{round.metadata()}}, nil
+	r.state.Holes = course.Holes()
+	return []DomainEvent{CourseChanged{r.metadata()}}, nil
 }

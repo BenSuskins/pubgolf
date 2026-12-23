@@ -34,10 +34,10 @@ func Open(path string) (*RoundRepository, error) {
 	return repository, nil
 }
 
-func (repository *RoundRepository) Close() error { return repository.database.Close() }
+func (r *RoundRepository) Close() error { return r.database.Close() }
 
-func (repository *RoundRepository) FindByCode(ctx context.Context, code string) (*domain.Round, error) {
-	transaction, err := repository.database.BeginTxx(ctx, &sql.TxOptions{ReadOnly: true})
+func (r *RoundRepository) FindByCode(ctx context.Context, code string) (*domain.Round, error) {
+	transaction, err := r.database.BeginTxx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, err
 	}
@@ -52,8 +52,8 @@ func (repository *RoundRepository) FindByCode(ctx context.Context, code string) 
 	return game, nil
 }
 
-func (repository *RoundRepository) Save(ctx context.Context, game *domain.Round) error {
-	transaction, err := repository.database.BeginTxx(ctx, nil)
+func (r *RoundRepository) Save(ctx context.Context, game *domain.Round) error {
+	transaction, err := r.database.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
 	}

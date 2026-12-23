@@ -15,7 +15,7 @@ import (
 
 func pubRoute(t *testing.T) domain.PubRoute {
 	t.Helper()
-	pubs := make([]domain.PubSnapshot, 9)
+	pubs := make([]domain.PubSnapshot, domain.HoleCount)
 	for index := range pubs {
 		pubs[index] = domain.PubSnapshot{Name: "Pub", Longitude: 0.1, Latitude: 51}
 	}
@@ -40,7 +40,7 @@ func TestRoutingUsesLongitudeFirstAndReturnsNoGeometryOnNoMatch(t *testing.T) {
 	defer server.Close()
 	adapter := osrm.PubRouteCalculator{BaseURL: server.URL, Profile: "foot", Client: server.Client()}
 	route, err := adapter.CalculatePubRoute(context.Background(), pubRoute(t))
-	if err != nil || route.Snapshot().Geometry != nil || len(route.Snapshot().Pubs) != 9 {
+	if err != nil || route.Snapshot().Geometry != nil || len(route.Snapshot().Pubs) != domain.HoleCount {
 		t.Fatal(route, err)
 	}
 }

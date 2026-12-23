@@ -130,7 +130,7 @@ func TestStreamSendsInitialAndCommittedSnapshotsAndRecoversOnReconnect(t *testin
 		t.Fatal(err)
 	}
 	closeResource(t, result.Body)
-	if result.StatusCode != 204 {
+	if result.StatusCode != http.StatusNoContent {
 		t.Fatal(result.StatusCode)
 	}
 	changed := readSnapshot(t, reader)
@@ -226,7 +226,7 @@ func TestPlaceSearchHTTPWithRealProviderAdapter(t *testing.T) {
 		t.Fatal(err)
 	}
 	validateContract(t, request, response, contents)
-	if response.StatusCode != 200 || !strings.Contains(string(contents), `"name":"Test Pub"`) {
+	if response.StatusCode != http.StatusOK || !strings.Contains(string(contents), `"name":"Test Pub"`) {
 		t.Fatal(response.StatusCode, string(contents))
 	}
 }

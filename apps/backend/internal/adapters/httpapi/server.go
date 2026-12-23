@@ -41,16 +41,16 @@ func New(rounds *application.Service, places *application.PlaceSearch, options O
 	return server.cors(router)
 }
 
-func (server *server) registerOperations(router *http.ServeMux) {
+func (s *server) registerOperations(router *http.ServeMux) {
 	router.HandleFunc("GET /actuator/health", func(writer http.ResponseWriter, request *http.Request) {
-		write(writer, 200, healthResponse{Status: "UP"})
+		write(writer, http.StatusOK, healthResponse{Status: "UP"})
 	})
 	router.HandleFunc(
 		"GET /actuator/info",
-		func(writer http.ResponseWriter, request *http.Request) { write(writer, 200, infoResponse{}) },
+		func(writer http.ResponseWriter, request *http.Request) { write(writer, http.StatusOK, infoResponse{}) },
 	)
-	if server.options.Metrics != nil {
-		router.Handle("GET /actuator/prometheus", server.options.Metrics)
+	if s.options.Metrics != nil {
+		router.Handle("GET /actuator/prometheus", s.options.Metrics)
 	}
 	router.HandleFunc("GET /v3/api-docs", func(writer http.ResponseWriter, request *http.Request) {
 		data, err := specification.ReadFile("openapi.json")

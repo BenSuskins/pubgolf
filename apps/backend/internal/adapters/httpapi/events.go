@@ -7,8 +7,8 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (server *server) events(writer http.ResponseWriter, request *http.Request) {
-	write(writer, 200, eventsResponse{Events: eventOptions()})
+func (s *server) events(writer http.ResponseWriter, request *http.Request) {
+	write(writer, http.StatusOK, eventsResponse{Events: eventOptions()})
 }
 
 func eventOptions() []eventOptionResponse {
@@ -19,16 +19,16 @@ func eventOptions() []eventOptionResponse {
 	return events
 }
 
-func (server *server) activeEvent(writer http.ResponseWriter, request *http.Request) {
-	game, err := server.rounds.Round(request.Context(), request.PathValue("code"))
+func (s *server) activeEvent(writer http.ResponseWriter, request *http.Request) {
+	game, err := s.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
 		failure(writer, err)
 		return
 	}
-	write(writer, 200, activeEventStateResponse{ActiveEvent: eventResponse(game.ActiveGameplayEvent)})
+	write(writer, http.StatusOK, activeEventStateResponse{ActiveEvent: eventResponse(game.ActiveGameplayEvent)})
 }
 
-func (server *server) activateEvent(writer http.ResponseWriter, request *http.Request) {
+func (s *server) activateEvent(writer http.ResponseWriter, request *http.Request) {
 	var input activateEventRequest
 	if !body(writer, request, &input) {
 		return
@@ -41,7 +41,7 @@ func (server *server) activateEvent(writer http.ResponseWriter, request *http.Re
 	if !ok {
 		return
 	}
-	game, err := server.rounds.ActivateGameplayEvent(
+	game, err := s.rounds.ActivateGameplayEvent(
 		request.Context(),
 		request.PathValue("code"),
 		identifier,
@@ -50,7 +50,7 @@ func (server *server) activateEvent(writer http.ResponseWriter, request *http.Re
 	respondGame(writer, game, err)
 }
 
-func (server *server) customEvent(writer http.ResponseWriter, request *http.Request) {
+func (s *server) customEvent(writer http.ResponseWriter, request *http.Request) {
 	var input customEventRequest
 	if !body(writer, request, &input) {
 		return
@@ -59,7 +59,7 @@ func (server *server) customEvent(writer http.ResponseWriter, request *http.Requ
 	if !ok {
 		return
 	}
-	game, err := server.rounds.ActivateCustomGameplayEvent(
+	game, err := s.rounds.ActivateCustomGameplayEvent(
 		request.Context(),
 		request.PathValue("code"),
 		identifier,
@@ -69,11 +69,11 @@ func (server *server) customEvent(writer http.ResponseWriter, request *http.Requ
 	respondGame(writer, game, err)
 }
 
-func (server *server) endEvent(writer http.ResponseWriter, request *http.Request) {
+func (s *server) endEvent(writer http.ResponseWriter, request *http.Request) {
 	identifier, ok := actor(writer, request)
 	if !ok {
 		return
 	}
-	game, err := server.rounds.EndGameplayEvent(request.Context(), request.PathValue("code"), identifier)
+	game, err := s.rounds.EndGameplayEvent(request.Context(), request.PathValue("code"), identifier)
 	respondGame(writer, game, err)
 }

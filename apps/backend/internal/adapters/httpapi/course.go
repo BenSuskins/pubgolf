@@ -6,7 +6,7 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (server *server) course(writer http.ResponseWriter, request *http.Request) {
+func (s *server) course(writer http.ResponseWriter, request *http.Request) {
 	var input setCourseRequest
 	if !body(writer, request, &input) {
 		return
@@ -26,11 +26,11 @@ func (server *server) course(writer http.ResponseWriter, request *http.Request) 
 			},
 		)
 	}
-	game, err := server.rounds.SetCourse(request.Context(), request.PathValue("code"), identifier, course)
+	game, err := s.rounds.SetCourse(request.Context(), request.PathValue("code"), identifier, course)
 	respondGame(writer, game, err)
 }
 
-func (server *server) pubs(writer http.ResponseWriter, request *http.Request) {
+func (s *server) pubs(writer http.ResponseWriter, request *http.Request) {
 	var input setPubsRequest
 	if !body(writer, request, &input) {
 		return
@@ -43,16 +43,16 @@ func (server *server) pubs(writer http.ResponseWriter, request *http.Request) {
 	for _, pub := range input.Pubs {
 		pubs = append(pubs, domain.PubSnapshot{Name: pub.Name, Latitude: pub.Latitude, Longitude: pub.Longitude})
 	}
-	_, err := server.rounds.SetPubRoute(request.Context(), request.PathValue("code"), identifier, pubs)
+	_, err := s.rounds.SetPubRoute(request.Context(), request.PathValue("code"), identifier, pubs)
 	if err != nil {
 		failure(writer, err)
 		return
 	}
-	write(writer, 201, nil)
+	write(writer, http.StatusCreated, nil)
 }
 
-func (server *server) route(writer http.ResponseWriter, request *http.Request) {
-	game, err := server.rounds.Round(request.Context(), request.PathValue("code"))
+func (s *server) route(writer http.ResponseWriter, request *http.Request) {
+	game, err := s.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
 		failure(writer, err)
 		return
@@ -65,5 +65,5 @@ func (server *server) route(writer http.ResponseWriter, request *http.Request) {
 	if game.PubRoute.Geometry != nil {
 		route = &geometryResponse{Type: game.PubRoute.Geometry.Type, Coordinates: game.PubRoute.Geometry.Coordinates}
 	}
-	write(writer, 200, routeResponse{Pubs: pubs, Route: route})
+	write(writer, http.StatusOK, routeResponse{Pubs: pubs, Route: route})
 }

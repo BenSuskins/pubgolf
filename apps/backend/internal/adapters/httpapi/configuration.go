@@ -6,12 +6,12 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (server *server) configuredCourse(writer http.ResponseWriter, request *http.Request) {
-	write(writer, 200, routesResponse{Holes: holesResponse(domain.DefaultCourse().Holes())})
+func (s *server) configuredCourse(writer http.ResponseWriter, request *http.Request) {
+	write(writer, http.StatusOK, routesResponse{Holes: holesResponse(domain.DefaultCourse().Holes())})
 }
 
-func (server *server) randomiseOptions(writer http.ResponseWriter, request *http.Request) {
-	write(writer, 200, randomiseOptionsResponse{Options: wildcardOptions()})
+func (s *server) randomiseOptions(writer http.ResponseWriter, request *http.Request) {
+	write(writer, http.StatusOK, randomiseOptionsResponse{Options: wildcardOptions()})
 }
 
 func wildcardOptions() []randomiseOptionResponse {
@@ -22,8 +22,8 @@ func wildcardOptions() []randomiseOptionResponse {
 	return options
 }
 
-func (server *server) penaltyOptions(writer http.ResponseWriter, request *http.Request) {
-	write(writer, 200, penaltyOptionsResponse{Penalties: penalties()})
+func (s *server) penaltyOptions(writer http.ResponseWriter, request *http.Request) {
+	write(writer, http.StatusOK, penaltyOptionsResponse{Penalties: penalties()})
 }
 
 func penalties() []penaltyOptionResponse {
@@ -43,7 +43,7 @@ type roundConfigResponse struct {
 	Events    []eventOptionResponse     `json:"events"    required:"true"`
 }
 
-func (server *server) roundConfiguration(writer http.ResponseWriter, _ *http.Request) {
+func (s *server) roundConfiguration(writer http.ResponseWriter, _ *http.Request) {
 	write(writer, http.StatusOK, roundConfigResponse{
 		Holes:     holesResponse(domain.DefaultCourse().Holes()),
 		MinScore:  domain.MinimumScore,

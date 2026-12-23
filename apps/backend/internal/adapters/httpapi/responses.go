@@ -25,25 +25,25 @@ func write(writer http.ResponseWriter, status int, value any) {
 }
 
 func failure(writer http.ResponseWriter, err error) {
-	status := 500
+	status := http.StatusInternalServerError
 	message := "Something went wrong — please try again"
 	var value *domain.Failure
 	if errors.As(err, &value) {
 		message = value.Message
 		switch value.Kind {
 		case domain.Invalid:
-			status = 400
+			status = http.StatusBadRequest
 		case domain.NotFound:
-			status = 404
+			status = http.StatusNotFound
 		case domain.Forbidden:
-			status = 403
+			status = http.StatusForbidden
 		case domain.Conflict, domain.StaleVersion, domain.DuplicateCode:
-			status = 409
+			status = http.StatusConflict
 		case domain.Unavailable:
-			status = 503
+			status = http.StatusServiceUnavailable
 		}
 	}
-	if status == 500 {
+	if status == http.StatusInternalServerError {
 		slog.Error("Request failed", "error", err)
 	}
 	write(writer, status, errorResponse{Message: message})
@@ -52,12 +52,12 @@ func failure(writer http.ResponseWriter, err error) {
 func body(writer http.ResponseWriter, request *http.Request, value any) bool {
 	decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20))
 	if err := decoder.Decode(value); err != nil {
-		write(writer, 400, errorResponse{Message: "Malformed request body"})
+		write(writer, http.StatusBadRequest, errorResponse{Message: "Malformed request body"})
 		return false
 	}
 	var extra any
 	if err := decoder.Decode(&extra); err != io.EOF {
-		write(writer, 400, errorResponse{Message: "Malformed request body"})
+		write(writer, http.StatusBadRequest, errorResponse{Message: "Malformed request body"})
 		return false
 	}
 	return true
@@ -66,11 +66,15 @@ func body(writer http.ResponseWriter, request *http.Request, value any) bool {
 func actor(writer http.ResponseWriter, request *http.Request) (string, bool) {
 	identifier := request.Header.Get("PubGolf-Player-Id")
 	if identifier == "" {
-		write(writer, 401, errorResponse{Message: "Missing required header: PubGolf-Player-Id"})
+		write(writer, http.StatusUnauthorized, errorResponse{Message: "Missing required header: PubGolf-Player-Id"})
 		return "", false
 	}
 	if !validUUID(identifier) {
-		write(writer, 401, errorResponse{Message: "Invalid player ID format in header: " + identifier})
+		write(
+			writer,
+			http.StatusUnauthorized,
+			errorResponse{Message: "Invalid player ID format in header: " + identifier},
+		)
 		return "", false
 	}
 	return strings.ToLower(identifier), true
@@ -85,5 +89,5 @@ func respondGame(writer http.ResponseWriter, game *domain.Round, err error) {
 		failure(writer, err)
 		return
 	}
-	write(writer, 200, stateResponse(game.Snapshot()))
+	write(writer, http.StatusOK, stateResponse(game.Snapshot()))
 }

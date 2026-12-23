@@ -42,7 +42,7 @@ func Aggregate(t *testing.T) *domain.Round {
 	state.Players[0].Penalties[1] = "SKIP"
 	state.Holes = domain.DefaultCourse().Holes()
 	state.PubRoute = domain.PubRouteSnapshot{
-		Pubs:     make([]domain.PubSnapshot, 9),
+		Pubs:     make([]domain.PubSnapshot, domain.HoleCount),
 		Geometry: &domain.PubRouteGeometry{Type: "LineString", Coordinates: [][]float64{{0.1, 51}, {0.2, 52}}},
 	}
 	for index := range state.PubRoute.Pubs {

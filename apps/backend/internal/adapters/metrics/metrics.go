@@ -38,7 +38,7 @@ func New() *Metrics {
 		[]string{"hole"},
 	)
 	registry.MustRegister(metrics.scores)
-	for hole := 1; hole <= 9; hole++ {
+	for hole := 1; hole <= domain.HoleCount; hole++ {
 		metrics.scores.WithLabelValues(strconv.Itoa(hole))
 	}
 	metrics.requests = prometheus.NewHistogramVec(
@@ -57,26 +57,26 @@ func New() *Metrics {
 	return metrics
 }
 
-func (metrics *Metrics) PublishDomainEvents(_ context.Context, events []domain.DomainEvent) error {
+func (m *Metrics) PublishDomainEvents(_ context.Context, events []domain.DomainEvent) error {
 	for _, event := range events {
 		switch event := event.(type) {
 		case domain.RoundCreated:
-			metrics.created.Inc()
+			m.created.Inc()
 		case domain.PlayerJoined:
-			metrics.joined.Inc()
+			m.joined.Inc()
 		case domain.ScoreSubmitted:
-			metrics.scores.WithLabelValues(strconv.Itoa(event.Hole.Value())).Inc()
+			m.scores.WithLabelValues(strconv.Itoa(event.Hole.Value())).Inc()
 		case domain.WildcardUsed:
-			metrics.randomised.Inc()
+			m.randomised.Inc()
 		case domain.RoundCompleted:
-			metrics.completed.Inc()
+			m.completed.Inc()
 		}
 	}
 	return nil
 }
 
-func (metrics *Metrics) Handler() http.Handler {
-	return promhttp.HandlerFor(metrics.registry, promhttp.HandlerOpts{})
+func (m *Metrics) Handler() http.Handler {
+	return promhttp.HandlerFor(m.registry, promhttp.HandlerOpts{})
 }
 
 type responseWriter struct {
@@ -84,34 +84,34 @@ type responseWriter struct {
 	status int
 }
 
-func (writer *responseWriter) WriteHeader(status int) {
-	if writer.status == 0 {
-		writer.status = status
-		writer.ResponseWriter.WriteHeader(status)
+func (w *responseWriter) WriteHeader(status int) {
+	if w.status == 0 {
+		w.status = status
+		w.ResponseWriter.WriteHeader(status)
 	}
 }
 
-func (writer *responseWriter) Write(data []byte) (int, error) {
-	if writer.status == 0 {
-		writer.WriteHeader(200)
+func (w *responseWriter) Write(data []byte) (int, error) {
+	if w.status == 0 {
+		w.WriteHeader(http.StatusOK)
 	}
-	return writer.ResponseWriter.Write(data)
+	return w.ResponseWriter.Write(data)
 }
-func (writer *responseWriter) Unwrap() http.ResponseWriter { return writer.ResponseWriter }
-func (metrics *Metrics) Middleware(next http.Handler) http.Handler {
+func (w *responseWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+func (m *Metrics) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		start := time.Now()
 		record := &responseWriter{ResponseWriter: writer}
 		next.ServeHTTP(record, request)
 		status := record.status
 		if status == 0 {
-			status = 200
+			status = http.StatusOK
 		}
 		pattern := request.Pattern
 		if pattern == "" {
 			pattern = "unmatched"
 		}
-		metrics.requests.WithLabelValues(request.Method, pattern, strconv.Itoa(status)).
+		m.requests.WithLabelValues(request.Method, pattern, strconv.Itoa(status)).
 			Observe(time.Since(start).Seconds())
 	})
 }

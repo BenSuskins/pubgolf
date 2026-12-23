@@ -11,18 +11,18 @@ type PlayerCapabilities struct {
 	CanEndRound      bool
 }
 
-func (round RoundSnapshot) CapabilitiesFor(player PlayerSnapshot) PlayerCapabilities {
-	if round.Status != "ACTIVE" {
+func (r RoundSnapshot) CapabilitiesFor(player PlayerSnapshot) PlayerCapabilities {
+	if r.Status != "ACTIVE" {
 		return PlayerCapabilities{}
 	}
-	host := player.ID == round.HostPlayerID
+	host := player.ID == r.HostPlayerID
 	_, drawError := firstUnplayedHole(player)
 	return PlayerCapabilities{
 		CanSubmitScore:   true,
-		CanDrawWildcard:  !round.WildcardsDisabled && drawError == nil,
+		CanDrawWildcard:  !r.WildcardsDisabled && drawError == nil,
 		CanInvitePlayers: true,
 		CanEditCourse:    host,
-		CanTriggerEvent:  host && round.ActiveGameplayEvent == nil,
+		CanTriggerEvent:  host && r.ActiveGameplayEvent == nil,
 		CanEndRound:      host,
 	}
 }

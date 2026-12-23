@@ -33,7 +33,9 @@ func TestPlaceSearchEncodesQueryAndBiasesResults(t *testing.T) {
 
 func TestUpstreamFailureAndCancellation(t *testing.T) {
 	server := httptest.NewServer(
-		http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) { writer.WriteHeader(503) }),
+		http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			writer.WriteHeader(http.StatusServiceUnavailable)
+		}),
 	)
 	defer server.Close()
 	adapter := nominatim.NewPlaceSearcher(server.URL, server.Client(), time.Second)

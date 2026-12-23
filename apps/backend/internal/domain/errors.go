@@ -17,5 +17,5 @@ type Failure struct {
 	Message string
 }
 
-func (failure *Failure) Error() string            { return failure.Message }
+func (f *Failure) Error() string                  { return f.Message }
 func Fail(kind FailureKind, message string) error { return &Failure{kind, message} }

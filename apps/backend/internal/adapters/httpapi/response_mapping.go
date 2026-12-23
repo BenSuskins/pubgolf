@@ -45,9 +45,9 @@ func playerStateResponse(standing domain.PlayerStanding, actions domain.PlayerCa
 		ID:           player.ID, Name: player.Name, CurrentHole: player.CurrentHole(),
 		Rank: standing.Rank, HolesPlayed: standing.HolesPlayed,
 		TotalScore: standing.TotalScore, ParRelative: standing.ParRelative,
-		Scores: make([]*int, 9), Penalties: []penaltyResponse{},
+		Scores: make([]*int, domain.HoleCount), Penalties: []penaltyResponse{},
 	}
-	for hole := 1; hole <= 9; hole++ {
+	for hole := 1; hole <= domain.HoleCount; hole++ {
 		if score, exists := player.Scores[hole]; exists {
 			value := score.Value
 			result.Scores[hole-1] = &value

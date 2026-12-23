@@ -37,14 +37,14 @@ func kotlinContract(t *testing.T) []contractStep {
 	return steps
 }
 
-func (client scenarioClient) expand(value string) string {
-	for key, item := range client.variables {
+func (s scenarioClient) expand(value string) string {
+	for key, item := range s.variables {
 		value = strings.ReplaceAll(value, "${"+key+"}", item)
 	}
 	return value
 }
 
-func (client scenarioClient) request(t *testing.T, step contractStep) *http.Request {
+func (s scenarioClient) request(t *testing.T, step contractStep) *http.Request {
 	t.Helper()
 	body, err := json.Marshal(step.Body)
 	if err != nil {
@@ -52,7 +52,7 @@ func (client scenarioClient) request(t *testing.T, step contractStep) *http.Requ
 	}
 	request, err := http.NewRequest(
 		step.Method,
-		client.server.URL+client.expand(step.Path),
+		s.server.URL+s.expand(step.Path),
 		strings.NewReader(string(body)),
 	)
 	if err != nil {
@@ -60,7 +60,7 @@ func (client scenarioClient) request(t *testing.T, step contractStep) *http.Requ
 	}
 	request.Header.Set("Content-Type", "application/json")
 	actor := step.Actor
-	if value, exists := client.variables[actor]; exists {
+	if value, exists := s.variables[actor]; exists {
 		actor = value
 	}
 	if actor != "" {
@@ -69,10 +69,10 @@ func (client scenarioClient) request(t *testing.T, step contractStep) *http.Requ
 	return request
 }
 
-func (client scenarioClient) check(t *testing.T, step contractStep) {
+func (s scenarioClient) check(t *testing.T, step contractStep) {
 	t.Helper()
-	request := client.request(t, step)
-	response, contents := perform(t, client.server, request)
+	request := s.request(t, step)
+	response, contents := perform(t, s.server, request)
 	if response.StatusCode != step.Status {
 		t.Fatalf("status %d want %d: %s", response.StatusCode, step.Status, contents)
 	}
@@ -83,8 +83,8 @@ func (client scenarioClient) check(t *testing.T, step contractStep) {
 			t.Fatal(err)
 		}
 	}
-	captureIdentity(actual, step.Capture, client.variables)
-	actual = normalise(actual, client.variables)
+	captureIdentity(actual, step.Capture, s.variables)
+	actual = normalise(actual, s.variables)
 	if !reflect.DeepEqual(actual, step.Response) {
 		t.Fatalf("want %#v\ngot %#v", step.Response, actual)
 	}
