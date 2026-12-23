@@ -11,7 +11,7 @@ require (
 	github.com/tmaxmax/go-sse v0.12.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/time v0.16.0
-	modernc.org/sqlite v1.62.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
