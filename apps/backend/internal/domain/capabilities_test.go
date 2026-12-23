@@ -44,7 +44,7 @@ func TestWildcardActions(t *testing.T) {
 	if round.CapabilitiesFor(host).CanDrawWildcard {
 		t.Fatal("second draw offered")
 	}
-	for hole := 1; hole <= 9; hole++ {
+	for hole := 1; hole <= domain.HoleCount; hole++ {
 		guest.Scores[hole] = domain.RecordedScore{Value: 0}
 	}
 	if got := round.CapabilitiesFor(guest); got.CanDrawWildcard || !got.CanSubmitScore {

@@ -32,24 +32,24 @@ func fixture() *gameFixture {
 	return result
 }
 
-func (fixture *gameFixture) dependencies() application.Dependencies {
+func (g *gameFixture) dependencies() application.Dependencies {
 	return application.Dependencies{
 		NewRoundID:            func() string { return "game" },
-		NewPlayerID:           fixture.newPlayerID,
+		NewPlayerID:           g.newPlayerID,
 		NewRoundCode:          func() string { return "PAR001" },
 		Now:                   func() time.Time { return time.Unix(42, 0).UTC() },
 		ChooseWildcardOutcome: func() string { return "Tequila" },
-		DomainEvents:          fixture.events,
-		RoundStates:           fixture.states,
+		DomainEvents:          g.events,
+		RoundStates:           g.states,
 	}
 }
 
-func (fixture *gameFixture) newPlayerID() string {
-	fixture.identifierReads++
-	if fixture.identifierReads == 1 {
+func (g *gameFixture) newPlayerID() string {
+	g.identifierReads++
+	if g.identifierReads == 1 {
 		return "host"
 	}
-	return fmt.Sprintf("player%d", fixture.identifierReads)
+	return fmt.Sprintf("player%d", g.identifierReads)
 }
 
 func create(t *testing.T, fixture *gameFixture) *domain.Round {

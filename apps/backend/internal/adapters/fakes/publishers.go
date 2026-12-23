@@ -11,9 +11,9 @@ type DomainEventPublisher struct {
 	Failure error
 }
 
-func (publisher *DomainEventPublisher) PublishDomainEvents(_ context.Context, events []domain.DomainEvent) error {
-	publisher.Events = append(publisher.Events, events...)
-	return publisher.Failure
+func (d *DomainEventPublisher) PublishDomainEvents(_ context.Context, events []domain.DomainEvent) error {
+	d.Events = append(d.Events, events...)
+	return d.Failure
 }
 
 type RoundStatePublisher struct {
@@ -21,7 +21,7 @@ type RoundStatePublisher struct {
 	Failure   error
 }
 
-func (publisher *RoundStatePublisher) PublishRoundState(_ context.Context, snapshot domain.RoundSnapshot) error {
-	publisher.Snapshots = append(publisher.Snapshots, snapshot.Clone())
-	return publisher.Failure
+func (r *RoundStatePublisher) PublishRoundState(_ context.Context, snapshot domain.RoundSnapshot) error {
+	r.Snapshots = append(r.Snapshots, snapshot.Clone())
+	return r.Failure
 }

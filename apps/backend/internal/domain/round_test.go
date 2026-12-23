@@ -188,7 +188,7 @@ func TestCourseAndPubRouteAreDefensiveValues(t *testing.T) {
 	if game.Course().Holes()[0].Drinks[0].Name != "Tequila" {
 		t.Fatal("course aliases input")
 	}
-	pubs := make([]domain.PubSnapshot, 9)
+	pubs := make([]domain.PubSnapshot, domain.HoleCount)
 	for index := range pubs {
 		pubs[index] = domain.PubSnapshot{Name: "Pub", Latitude: 51, Longitude: 0.1}
 	}
@@ -230,10 +230,10 @@ func TestPlayerCurrentHoleUsesPlayedScores(t *testing.T) {
 	if hole := player.CurrentHole(); hole != 2 {
 		t.Fatalf("want hole 2, got %d", hole)
 	}
-	for hole := 1; hole <= 9; hole++ {
+	for hole := 1; hole <= domain.HoleCount; hole++ {
 		player.Scores[hole] = domain.RecordedScore{Value: 0}
 	}
-	if hole := player.CurrentHole(); hole != 9 {
+	if hole := player.CurrentHole(); hole != domain.HoleCount {
 		t.Fatalf("want hole 9 for a complete scorecard, got %d", hole)
 	}
 }
@@ -272,7 +272,7 @@ func TestConfiguredRoundRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	holes := game.Snapshot().Holes
-	if len(holes) != 9 {
+	if len(holes) != domain.HoleCount {
 		t.Fatal("missing course")
 	}
 	for _, h := range holes {

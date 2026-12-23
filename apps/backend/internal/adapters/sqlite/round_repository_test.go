@@ -139,11 +139,11 @@ func assertLegacyState(t *testing.T, state domain.RoundSnapshot) {
 	if state.Players[1].Penalties[2] != "SKIP" || state.Players[1].Wildcard.Result != "Tequila" {
 		t.Fatal("penalty or randomise changed")
 	}
-	if state.ActiveGameplayEvent.Title != "Custom" || len(state.Holes) != 9 ||
+	if state.ActiveGameplayEvent.Title != "Custom" || len(state.Holes) != domain.HoleCount ||
 		state.Holes[0].Drinks[0].TrackName != "Route A" {
 		t.Fatal("event or course changed")
 	}
-	if len(state.PubRoute.Pubs) != 9 || state.PubRoute.Geometry.Coordinates[1][0] != -0.2 {
+	if len(state.PubRoute.Pubs) != domain.HoleCount || state.PubRoute.Geometry.Coordinates[1][0] != -0.2 {
 		t.Fatal("pub route changed")
 	}
 }

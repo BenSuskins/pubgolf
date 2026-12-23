@@ -11,12 +11,12 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-func (repository *RoundRepository) migrate() error {
+func (r *RoundRepository) migrate() error {
 	files, err := fs.Sub(migrations, "migrations")
 	if err != nil {
 		return err
 	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, repository.database.DB, files)
+	provider, err := goose.NewProvider(goose.DialectSQLite3, r.database.DB, files)
 	if err != nil {
 		return err
 	}

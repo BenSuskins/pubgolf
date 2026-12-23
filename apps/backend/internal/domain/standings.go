@@ -10,8 +10,8 @@ type PlayerStanding struct {
 	Rank        int
 }
 
-func (round RoundSnapshot) Standings() []PlayerStanding {
-	course := round.Holes
+func (r RoundSnapshot) Standings() []PlayerStanding {
+	course := r.Holes
 	if len(course) == 0 {
 		course = DefaultCourse().Holes()
 	}
@@ -19,8 +19,8 @@ func (round RoundSnapshot) Standings() []PlayerStanding {
 	for _, hole := range course {
 		pars[hole.Hole] = hole.Par
 	}
-	standings := make([]PlayerStanding, 0, len(round.Players))
-	for _, player := range round.Players {
+	standings := make([]PlayerStanding, 0, len(r.Players))
+	for _, player := range r.Players {
 		standing := PlayerStanding{Player: player}
 		for hole, score := range player.Scores {
 			standing.TotalScore += score.Value

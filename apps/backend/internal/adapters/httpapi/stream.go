@@ -13,8 +13,8 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (server *server) stream(writer http.ResponseWriter, request *http.Request) {
-	game, subscription, err := server.rounds.Subscribe(request.Context(), request.PathValue("code"))
+func (s *server) stream(writer http.ResponseWriter, request *http.Request) {
+	game, subscription, err := s.rounds.Subscribe(request.Context(), request.PathValue("code"))
 	if err != nil {
 		failure(writer, err)
 		return
@@ -30,7 +30,7 @@ func (server *server) stream(writer http.ResponseWriter, request *http.Request) 
 	stream := snapshotStream{
 		session:    session,
 		controller: http.NewResponseController(writer),
-		heartbeat:  server.options.Heartbeat,
+		heartbeat:  s.options.Heartbeat,
 	}
 	stream.run(request.Context(), subscription, game)
 }
@@ -41,15 +41,15 @@ type snapshotStream struct {
 	heartbeat  time.Duration
 }
 
-func (stream snapshotStream) run(
+func (s snapshotStream) run(
 	ctx context.Context,
 	subscription application.RoundStateSubscription,
 	game domain.RoundSnapshot,
 ) {
-	if err := stream.sendSnapshot(game); err != nil {
+	if err := s.sendSnapshot(game); err != nil {
 		return
 	}
-	heartbeat := time.NewTicker(stream.heartbeat)
+	heartbeat := time.NewTicker(s.heartbeat)
 	defer heartbeat.Stop()
 	for {
 		select {
@@ -59,49 +59,49 @@ func (stream snapshotStream) run(
 			if !open {
 				return
 			}
-			latest, err := stream.sendNewer(updated, game)
+			latest, err := s.sendNewer(updated, game)
 			if err != nil {
 				return
 			}
 			game = latest
 		case <-heartbeat.C:
-			if err := stream.sendHeartbeat(); err != nil {
+			if err := s.sendHeartbeat(); err != nil {
 				return
 			}
 		}
 	}
 }
 
-func (stream snapshotStream) sendNewer(updated, current domain.RoundSnapshot) (domain.RoundSnapshot, error) {
+func (s snapshotStream) sendNewer(updated, current domain.RoundSnapshot) (domain.RoundSnapshot, error) {
 	if updated.Version <= current.Version {
 		return current, nil
 	}
-	return updated, stream.sendSnapshot(updated)
+	return updated, s.sendSnapshot(updated)
 }
 
-func (stream snapshotStream) sendSnapshot(game domain.RoundSnapshot) error {
+func (s snapshotStream) sendSnapshot(game domain.RoundSnapshot) error {
 	payload, err := json.Marshal(stateResponse(game))
 	if err != nil {
 		return err
 	}
 	message := &sse.Message{Type: sse.Type("game-state")}
 	message.AppendData(string(payload))
-	return stream.send(message)
+	return s.send(message)
 }
 
-func (stream snapshotStream) sendHeartbeat() error {
+func (s snapshotStream) sendHeartbeat() error {
 	message := &sse.Message{}
 	message.AppendComment("heartbeat")
-	return stream.send(message)
+	return s.send(message)
 }
 
-func (stream snapshotStream) send(message *sse.Message) error {
-	err := stream.controller.SetWriteDeadline(time.Now().Add(10 * time.Second))
+func (s snapshotStream) send(message *sse.Message) error {
+	err := s.controller.SetWriteDeadline(time.Now().Add(10 * time.Second))
 	if err != nil && !errors.Is(err, http.ErrNotSupported) {
 		return err
 	}
-	if err = stream.session.Send(message); err != nil {
+	if err = s.session.Send(message); err != nil {
 		return err
 	}
-	return stream.session.Flush()
+	return s.session.Flush()
 }

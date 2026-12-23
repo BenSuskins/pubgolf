@@ -16,13 +16,13 @@ type PubRouteCalculator struct {
 	Client           *http.Client
 }
 
-func (calculator PubRouteCalculator) CalculatePubRoute(
+func (p PubRouteCalculator) CalculatePubRoute(
 	ctx context.Context,
 	route domain.PubRoute,
 ) (domain.PubRoute, error) {
 	snapshot := route.Snapshot()
 	var response osrmResponse
-	if err := httpjson.Get(ctx, calculator.Client, calculator.routeURL(snapshot.Pubs), &response); err != nil {
+	if err := httpjson.Get(ctx, p.Client, p.routeURL(snapshot.Pubs), &response); err != nil {
 		return domain.PubRoute{}, err
 	}
 	if response.Code != "Ok" || len(response.Routes) == 0 {
@@ -35,16 +35,16 @@ func (calculator PubRouteCalculator) CalculatePubRoute(
 	)
 }
 
-func (calculator PubRouteCalculator) routeURL(pubs []domain.PubSnapshot) string {
+func (p PubRouteCalculator) routeURL(pubs []domain.PubSnapshot) string {
 	coordinates := make([]string, 0, len(pubs))
 	for _, pub := range pubs {
 		coordinates = append(coordinates, fmt.Sprintf("%g,%g", pub.Longitude, pub.Latitude))
 	}
 	return strings.TrimRight(
-		calculator.BaseURL,
+		p.BaseURL,
 		"/",
 	) + "/route/v1/" + url.PathEscape(
-		calculator.Profile,
+		p.Profile,
 	) + "/" + strings.Join(
 		coordinates,
 		";",

@@ -55,11 +55,18 @@ func addOpenAPIResponses(operation *openapi3.Operation, endpoint endpoint, schem
 	return nil
 }
 
-func (endpoint endpoint) failureStatuses() []int {
-	if endpoint.documentation.failures != nil {
-		return endpoint.documentation.failures
+func (e endpoint) failureStatuses() []int {
+	if e.documentation.failures != nil {
+		return e.documentation.failures
 	}
-	return []int{400, 401, 403, 404, 409, 500}
+	return []int{
+		http.StatusBadRequest,
+		http.StatusUnauthorized,
+		http.StatusForbidden,
+		http.StatusNotFound,
+		http.StatusConflict,
+		http.StatusInternalServerError,
+	}
 }
 
 func placeSearchParameters() openapi3.Parameters {

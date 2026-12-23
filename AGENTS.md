@@ -37,6 +37,7 @@ Run shared repository contracts against the fake and SQLite adapters.
 The HTTP suite replays captured Kotlin responses and validates OpenAPI against real SQLite.
 Keep real integration and browser tests alongside fake-based tests.
 
+Use one-letter receivers. Longer names elsewhere, as `varnamelen` requires. Use `http.Status` constants and `domain.HoleCount`, and name any number whose meaning is not obvious.
 Prefer maintained libraries over custom infrastructure. Keep vendor types in adapters.
 `make backend-lint` enforces cyclomatic complexity at most 10 and functions at most 60 lines or 40 statements.
 It also rejects ignored errors, and domain or application code that imports HTTP, SQL, JSON, or adapters.

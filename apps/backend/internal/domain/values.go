@@ -15,13 +15,16 @@ type (
 	PubLocation    struct{ latitude, longitude float64 }
 )
 
+// HoleCount is the number of holes, and so of pubs, in every round.
+const HoleCount = 9
+
 func NewHoleNumber(value int) (HoleNumber, error) {
-	if value < 1 || value > 9 {
+	if value < 1 || value > HoleCount {
 		return HoleNumber{}, Fail(Invalid, "Invalid hole or score")
 	}
 	return HoleNumber{value}, nil
 }
-func (number HoleNumber) Value() int { return number.value }
+func (h HoleNumber) Value() int { return h.value }
 
 const (
 	MinimumScore = -10
@@ -34,21 +37,21 @@ func NewScore(value int) (Score, error) {
 	}
 	return Score{value}, nil
 }
-func (score Score) Value() int { return score.value }
+func (s Score) Value() int { return s.value }
 func NewPar(value int) (Par, error) {
 	if value < 1 || value > 10 {
 		return Par{}, Fail(Invalid, "Invalid hole or par")
 	}
 	return Par{value}, nil
 }
-func (par Par) Value() int { return par.value }
+func (p Par) Value() int { return p.value }
 func NewPlayerName(value string) (PlayerName, error) {
 	if strings.TrimSpace(value) == "" {
 		return PlayerName{}, Fail(Invalid, "Validation failed: name: Name must not be blank")
 	}
 	return PlayerName{value}, nil
 }
-func (name PlayerName) Value() string { return name.value }
+func (p PlayerName) Value() string { return p.value }
 func NewDrinkTrackName(value string) (DrinkTrackName, error) {
 	value = strings.TrimSpace(value)
 	if value == "" || len([]rune(value)) > 40 {
@@ -56,7 +59,7 @@ func NewDrinkTrackName(value string) (DrinkTrackName, error) {
 	}
 	return DrinkTrackName{value}, nil
 }
-func (name DrinkTrackName) Value() string { return name.value }
+func (d DrinkTrackName) Value() string { return d.value }
 func NewDrinkName(value string) (DrinkName, error) {
 	value = strings.TrimSpace(value)
 	if value == "" || len([]rune(value)) > 100 {
@@ -64,7 +67,7 @@ func NewDrinkName(value string) (DrinkName, error) {
 	}
 	return DrinkName{value}, nil
 }
-func (name DrinkName) Value() string { return name.value }
+func (d DrinkName) Value() string { return d.value }
 func NewPubLocation(latitude, longitude float64) (PubLocation, error) {
 	if !validCoordinate(latitude, 90) || !validCoordinate(longitude, 180) {
 		return PubLocation{}, Fail(Invalid, "Invalid pub name or coordinates")
@@ -75,5 +78,5 @@ func NewPubLocation(latitude, longitude float64) (PubLocation, error) {
 func validCoordinate(value, limit float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= -limit && value <= limit
 }
-func (location PubLocation) Latitude() float64  { return location.latitude }
-func (location PubLocation) Longitude() float64 { return location.longitude }
+func (p PubLocation) Latitude() float64  { return p.latitude }
+func (p PubLocation) Longitude() float64 { return p.longitude }

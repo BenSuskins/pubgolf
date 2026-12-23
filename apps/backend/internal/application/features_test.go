@@ -77,7 +77,7 @@ func gameFeatureActions(ctx context.Context, commands *application.Service, code
 }
 
 func ninePubs() []domain.PubSnapshot {
-	pubs := make([]domain.PubSnapshot, 9)
+	pubs := make([]domain.PubSnapshot, domain.HoleCount)
 	for index := range pubs {
 		pubs[index] = domain.PubSnapshot{Name: "Pub", Latitude: 51.5, Longitude: -0.1}
 	}

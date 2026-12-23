@@ -32,26 +32,26 @@ func NewPlaceSearcher(baseURL string, client *http.Client, interval time.Duratio
 	}
 }
 
-func (adapter *PlaceSearcher) SearchPlaces(
+func (p *PlaceSearcher) SearchPlaces(
 	ctx context.Context,
 	query string,
 	latitude, longitude *float64,
 ) ([]domain.Place, error) {
 	wait, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	if err := adapter.requests.Acquire(wait, 1); err != nil {
+	if err := p.requests.Acquire(wait, 1); err != nil {
 		return nil, searchBusy()
 	}
-	defer adapter.requests.Release(1)
-	if err := adapter.limiter.Wait(wait); err != nil {
+	defer p.requests.Release(1)
+	if err := p.limiter.Wait(wait); err != nil {
 		return nil, searchBusy()
 	}
-	address, err := adapter.searchURL(query, latitude, longitude)
+	address, err := p.searchURL(query, latitude, longitude)
 	if err != nil {
 		return nil, err
 	}
 	var response []nominatimPlace
-	if err = httpjson.Get(ctx, adapter.client, address, &response); err != nil {
+	if err = httpjson.Get(ctx, p.client, address, &response); err != nil {
 		return nil, domain.Fail(domain.Unavailable, "Failed to search places")
 	}
 	results := make([]domain.Place, 0, min(5, len(response)))
@@ -61,8 +61,8 @@ func (adapter *PlaceSearcher) SearchPlaces(
 	return results, nil
 }
 
-func (adapter *PlaceSearcher) searchURL(query string, latitude, longitude *float64) (string, error) {
-	address, err := url.Parse(strings.TrimRight(adapter.baseURL, "/") + "/search")
+func (p *PlaceSearcher) searchURL(query string, latitude, longitude *float64) (string, error) {
+	address, err := url.Parse(strings.TrimRight(p.baseURL, "/") + "/search")
 	if err != nil {
 		return "", err
 	}

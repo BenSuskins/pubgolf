@@ -5,26 +5,26 @@ import (
 	"slices"
 )
 
-func (round *Round) Snapshot() RoundSnapshot { return round.state.Clone() }
-func (round *Round) ID() string              { return round.state.ID }
-func (round *Round) Code() string            { return round.state.Code }
-func (round *Round) Version() int64          { return round.state.Version }
+func (r *Round) Snapshot() RoundSnapshot { return r.state.Clone() }
+func (r *Round) ID() string              { return r.state.ID }
+func (r *Round) Code() string            { return r.state.Code }
+func (r *Round) Version() int64          { return r.state.Version }
 
 // AdvanceVersion records that a repository has saved the round.
-func (round *Round) AdvanceVersion() { round.state.Version++ }
+func (r *Round) AdvanceVersion() { r.state.Version++ }
 
-func (state RoundSnapshot) Clone() RoundSnapshot {
-	state.Players = slices.Clone(state.Players)
-	for index, player := range state.Players {
-		state.Players[index] = clonePlayer(player)
+func (r RoundSnapshot) Clone() RoundSnapshot {
+	r.Players = slices.Clone(r.Players)
+	for index, player := range r.Players {
+		r.Players[index] = clonePlayer(player)
 	}
-	state.Holes = cloneHoles(state.Holes)
-	state.PubRoute = clonePubRoute(state.PubRoute)
-	if state.ActiveGameplayEvent != nil {
-		event := *state.ActiveGameplayEvent
-		state.ActiveGameplayEvent = &event
+	r.Holes = cloneHoles(r.Holes)
+	r.PubRoute = clonePubRoute(r.PubRoute)
+	if r.ActiveGameplayEvent != nil {
+		event := *r.ActiveGameplayEvent
+		r.ActiveGameplayEvent = &event
 	}
-	return state
+	return r
 }
 
 func clonePlayer(player PlayerSnapshot) PlayerSnapshot {

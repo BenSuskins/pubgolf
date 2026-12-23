@@ -7,7 +7,7 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-func (server *server) search(writer http.ResponseWriter, request *http.Request) {
+func (s *server) search(writer http.ResponseWriter, request *http.Request) {
 	parameters := request.URL.Query()
 	if !parameters.Has("q") {
 		failure(writer, domain.Fail(domain.Invalid, "Required parameter 'q' is not present."))
@@ -33,7 +33,7 @@ func (server *server) search(writer http.ResponseWriter, request *http.Request) 
 		failure(writer, err)
 		return
 	}
-	places, err := server.places.SearchPlaces(request.Context(), parameters.Get("q"), latitude, longitude)
+	places, err := s.places.SearchPlaces(request.Context(), parameters.Get("q"), latitude, longitude)
 	if err != nil {
 		failure(writer, err)
 		return
@@ -45,5 +45,5 @@ func (server *server) search(writer http.ResponseWriter, request *http.Request) 
 			placeResponse{Name: place.Name, Latitude: place.Latitude, Longitude: place.Longitude},
 		)
 	}
-	write(writer, 200, result)
+	write(writer, http.StatusOK, result)
 }

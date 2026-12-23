@@ -10,10 +10,10 @@ import (
 
 type drinks []domain.DrinkChoiceSnapshot
 
-func (values drinks) MarshalJSON() ([]byte, error) {
+func (d drinks) MarshalJSON() ([]byte, error) {
 	var buffer bytes.Buffer
 	buffer.WriteByte('{')
-	for index, value := range values {
+	for index, value := range d {
 		if index > 0 {
 			buffer.WriteByte(',')
 		}
@@ -33,7 +33,7 @@ func (values drinks) MarshalJSON() ([]byte, error) {
 	return buffer.Bytes(), nil
 }
 
-func (values *drinks) UnmarshalJSON(data []byte) error {
+func (d *drinks) UnmarshalJSON(data []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	token, err := decoder.Token()
 	if err != nil || token != json.Delim('{') {
@@ -48,7 +48,7 @@ func (values *drinks) UnmarshalJSON(data []byte) error {
 		if err = decoder.Decode(&name); err != nil {
 			return err
 		}
-		*values = append(*values, domain.DrinkChoiceSnapshot{TrackName: key.(string), Name: name})
+		*d = append(*d, domain.DrinkChoiceSnapshot{TrackName: key.(string), Name: name})
 	}
 	_, err = decoder.Token()
 	return err

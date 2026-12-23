@@ -2,7 +2,7 @@ package domain
 
 import "time"
 
-func (round *Round) SubmitScore(
+func (r *Round) SubmitScore(
 	actor string,
 	hole HoleNumber,
 	score Score,
@@ -16,24 +16,24 @@ func (round *Round) SubmitScore(
 	if penalty != "" && !found {
 		return nil, Fail(Invalid, "Malformed request body")
 	}
-	if err := round.RequirePlayer(actor); err != nil {
+	if err := r.RequirePlayer(actor); err != nil {
 		return nil, err
 	}
-	if err := round.requireActive("Cannot submit score to completed game"); err != nil {
+	if err := r.requireActive("Cannot submit score to completed game"); err != nil {
 		return nil, err
 	}
 	if found {
-		if round.state.PenaltiesDisabled {
+		if r.state.PenaltiesDisabled {
 			return nil, Fail(Conflict, "Penalties are off for this round")
 		}
 		score = Score{definition.Points}
 	}
-	for index := range round.state.Players {
-		if round.state.Players[index].ID == actor {
-			round.state.Players[index] = scoredPlayer(round.state.Players[index], hole, score, penalty, playedAt)
+	for index := range r.state.Players {
+		if r.state.Players[index].ID == actor {
+			r.state.Players[index] = scoredPlayer(r.state.Players[index], hole, score, penalty, playedAt)
 		}
 	}
-	return []DomainEvent{ScoreSubmitted{round.metadata(), actor, hole, score, penalty}}, nil
+	return []DomainEvent{ScoreSubmitted{r.metadata(), actor, hole, score, penalty}}, nil
 }
 
 func scoredPlayer(player PlayerSnapshot, hole HoleNumber, score Score, penalty string, at time.Time) PlayerSnapshot {
@@ -45,17 +45,17 @@ func scoredPlayer(player PlayerSnapshot, hole HoleNumber, score Score, penalty s
 	return player
 }
 
-func (round *Round) UseWildcard(actor, outcome string) ([]DomainEvent, error) {
-	if err := round.RequirePlayer(actor); err != nil {
+func (r *Round) UseWildcard(actor, outcome string) ([]DomainEvent, error) {
+	if err := r.RequirePlayer(actor); err != nil {
 		return nil, err
 	}
-	if err := round.requireActive("Cannot randomise on completed game"); err != nil {
+	if err := r.requireActive("Cannot randomise on completed game"); err != nil {
 		return nil, err
 	}
-	if round.state.WildcardsDisabled {
+	if r.state.WildcardsDisabled {
 		return nil, Fail(Conflict, "Wildcards are off for this round")
 	}
-	for index, player := range round.state.Players {
+	for index, player := range r.state.Players {
 		if player.ID != actor {
 			continue
 		}
@@ -63,22 +63,22 @@ func (round *Round) UseWildcard(actor, outcome string) ([]DomainEvent, error) {
 		if err != nil {
 			return nil, err
 		}
-		round.state.Players[index].Wildcard = &WildcardResult{hole.Value(), outcome}
-		return []DomainEvent{WildcardUsed{round.metadata(), actor, hole, outcome}}, nil
+		r.state.Players[index].Wildcard = &WildcardResult{hole.Value(), outcome}
+		return []DomainEvent{WildcardUsed{r.metadata(), actor, hole, outcome}}, nil
 	}
 	return nil, Fail(Conflict, "No more holes left")
 }
 
-func (player PlayerSnapshot) CurrentHole() int {
-	if hole, found := player.nextUnplayedHole(); found {
+func (p PlayerSnapshot) CurrentHole() int {
+	if hole, found := p.nextUnplayedHole(); found {
 		return hole
 	}
-	return 9
+	return HoleCount
 }
 
-func (player PlayerSnapshot) nextUnplayedHole() (int, bool) {
-	for hole := 1; hole <= 9; hole++ {
-		if _, played := player.Scores[hole]; !played {
+func (p PlayerSnapshot) nextUnplayedHole() (int, bool) {
+	for hole := 1; hole <= HoleCount; hole++ {
+		if _, played := p.Scores[hole]; !played {
 			return hole, true
 		}
 	}

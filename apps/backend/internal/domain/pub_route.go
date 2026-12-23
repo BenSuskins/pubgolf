@@ -8,7 +8,7 @@ import (
 type PubRoute struct{ state PubRouteSnapshot }
 
 func NewPubRoute(pubs []PubSnapshot, geometry *PubRouteGeometry) (PubRoute, error) {
-	if len(pubs) != 9 {
+	if len(pubs) != HoleCount {
 		return PubRoute{}, Fail(Invalid, fmt.Sprintf("Exactly 9 pubs are required, but %d were provided", len(pubs)))
 	}
 	state := clonePubRoute(PubRouteSnapshot{Pubs: pubs, Geometry: geometry})
@@ -23,15 +23,15 @@ func NewPubRoute(pubs []PubSnapshot, geometry *PubRouteGeometry) (PubRoute, erro
 	}
 	return PubRoute{state}, nil
 }
-func (route PubRoute) Snapshot() PubRouteSnapshot { return clonePubRoute(route.state) }
-func (round *Round) SetPubRoute(actor string, route PubRoute) ([]DomainEvent, error) {
-	if err := round.requireHost(actor, "set pubs for this game"); err != nil {
+func (p PubRoute) Snapshot() PubRouteSnapshot { return clonePubRoute(p.state) }
+func (r *Round) SetPubRoute(actor string, route PubRoute) ([]DomainEvent, error) {
+	if err := r.requireHost(actor, "set pubs for this game"); err != nil {
 		return nil, err
 	}
 	validated, err := NewPubRoute(route.state.Pubs, route.state.Geometry)
 	if err != nil {
 		return nil, err
 	}
-	round.state.PubRoute = validated.Snapshot()
-	return []DomainEvent{PubRouteChanged{round.metadata()}}, nil
+	r.state.PubRoute = validated.Snapshot()
+	return []DomainEvent{PubRouteChanged{r.metadata()}}, nil
 }
