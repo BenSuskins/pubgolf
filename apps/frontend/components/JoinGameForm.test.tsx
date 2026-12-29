@@ -229,6 +229,47 @@ describe("JoinGameForm", () => {
       );
     });
 
+    test.each([
+      {
+        field: /your name/i,
+        value: "Another Player",
+        name: "Another Player",
+        code: "WXYZ",
+      },
+      { field: /game code/i, value: "ABCD", name: "Test Player", code: "ABCD" },
+    ])(
+      "requires a fresh join after changing $field",
+      async ({ field, value, name, code }) => {
+        mockJoinGame.mockRejectedValueOnce(
+          new ApiError(400, "This name is already taken.", "duplicate-name"),
+        );
+        const user = userEvent.setup();
+        render(<JoinGameForm />);
+        await user.type(screen.getByLabelText(/your name/i), "Test Player");
+        await user.type(screen.getByLabelText(/game code/i), "WXYZ");
+        await user.click(
+          screen.getByRole("button", { name: /join the round/i }),
+        );
+        expect(
+          await screen.findByRole("button", { name: /rejoin as test player/i }),
+        ).toBeInTheDocument();
+
+        await user.clear(screen.getByLabelText(field));
+        await user.type(screen.getByLabelText(field), value);
+        expect(
+          screen.queryByRole("button", { name: /rejoin as/i }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByText("This name is already taken."),
+        ).not.toBeInTheDocument();
+
+        await user.click(
+          screen.getByRole("button", { name: /join the round/i }),
+        );
+        expect(mockJoinGame).toHaveBeenLastCalledWith(code, name, false);
+      },
+    );
+
     test("does not offer rejoin for an unrelated error with similar copy", async () => {
       mockJoinGame.mockRejectedValueOnce(
         new ApiError(409, "This action is already taken"),
