@@ -28,6 +28,7 @@ type Props = {
   penalties: PenaltyOption[];
   onChange: (game: GameState) => void;
   onScore?: () => void;
+  onCourseOpened: () => void;
   children: ReactNode;
 };
 
@@ -263,6 +264,7 @@ export function RoundNavigation({
   player,
   pubs,
   onScore,
+  onCourseOpened,
   penalties,
   events,
   wildcards,
@@ -310,7 +312,10 @@ export function RoundNavigation({
       <RoundDock
         hasRoute={pubs.length > 0}
         wildcardLabel={canOpenWildcard ? wildcardLabel : null}
-        onCourse={() => show("course")}
+        onCourse={() => {
+          show("course");
+          onCourseOpened();
+        }}
         onWildcard={() => show("wildcard")}
         onScore={onScore}
       />

@@ -1,6 +1,6 @@
 import { expect, mock, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { GameState, PubLocation } from "@/lib/types";
+import type { GameState, PubLocation, RouteData } from "@/lib/types";
 
 const getGameState = mock(async (): Promise<GameState> => {
   throw new Error("offline");
@@ -12,6 +12,10 @@ const getPenaltyOptions = mock(async () => ({
   ],
 }));
 const submitScore = mock(async () => {});
+const getRoute = mock(async (): Promise<RouteData> => ({
+  pubs: [],
+  route: null,
+}));
 let publish: (state: GameState) => void;
 void mock.module("next/link", () => ({
   default: ({ href, children }: React.PropsWithChildren<{ href: string }>) => (
@@ -35,7 +39,7 @@ void mock.module("@/lib/api", () => ({
   setHoles: mock(),
   getRandomiseOptions: mock(),
   spinWheel: mock(),
-  getRoute: async () => ({ pubs: [] }),
+  getRoute,
 }));
 void mock.module("@/hooks/useGameStream", () => ({
   useGameStream: ({
@@ -56,6 +60,8 @@ async function openLeaderboard(
   getPenaltyOptions.mockClear();
   submitScore.mockClear();
   getGameState.mockClear();
+  getRoute.mockReset();
+  getRoute.mockResolvedValue({ pubs: [], route: null });
   const game: GameState = {
     gameId: "1",
     gameCode: "ABC123",
@@ -141,6 +147,57 @@ test("keeps directions hidden for unmapped or unusable coordinates", async () =>
     publish({ ...game, players: [{ ...game.players[0], currentHole: 3 }] }),
   );
   expect(screen.getByRole("heading", { name: "Hole 3" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: /Walking directions/ })).toBeNull();
+});
+
+test("refreshes a mapped route on focus and coalesces wake events", async () => {
+  await openLeaderboard(false, [
+    { hole: 2, name: "Old pub", latitude: 51.51, longitude: -0.04 },
+  ]);
+  expect(getRoute).not.toHaveBeenCalled();
+  const pending = Promise.withResolvers<RouteData>();
+  getRoute.mockReturnValueOnce(pending.promise);
+  await act(async () => {
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(getRoute).toHaveBeenCalledTimes(1);
+  await act(async () =>
+    pending.resolve({
+      pubs: [{ hole: 2, name: "New pub", latitude: 51.52, longitude: -0.04 }],
+      route: null,
+    }),
+  );
+  expect(screen.getByRole("heading", { name: "New pub" })).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: /Walking directions to New pub/ }),
+  ).toHaveAttribute(
+    "href",
+    expect.stringContaining("destination=51.52%2C-0.04"),
+  );
+});
+
+test("refreshes the course when opened and preserves the route if refresh fails", async () => {
+  await openLeaderboard(false, []);
+  getRoute.mockResolvedValueOnce({
+    pubs: [{ hole: 2, name: "New pub", latitude: 51.52, longitude: -0.04 }],
+    route: null,
+  });
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Course" })),
+  );
+  expect(screen.getByRole("dialog", { name: "Pub route" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: /Hole 2 · New pub/ }),
+  ).toBeVisible();
+  getRoute.mockRejectedValueOnce(new Error("offline"));
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(
+    screen.getByRole("heading", { name: /Hole 2 · New pub/ }),
+  ).toBeVisible();
+  getRoute.mockResolvedValueOnce({ pubs: [], route: null });
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(screen.getByRole("dialog", { name: "Course" })).toBeVisible();
   expect(screen.queryByRole("link", { name: /Walking directions/ })).toBeNull();
 });
 

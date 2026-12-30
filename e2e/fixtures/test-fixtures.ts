@@ -146,9 +146,9 @@ export const test = base.extend<TestFixtures>({
 
 export { expect } from '@playwright/test';
 
-export async function saveTestRoute({ gameCode, playerId }: GameSession) {
+export async function saveTestRoute({ gameCode, playerId }: GameSession, prefix = "Pub", latitude = 51.51) {
   const pubs = Array.from({ length: 9 }, (_, index) => ({
-    name: 'Pub ' + (index + 1), latitude: 51.51 + index * 0.001, longitude: -0.09,
+    name: prefix + ' ' + (index + 1), latitude: latitude + index * 0.001, longitude: -0.09,
   }));
   const response = await fetch(`${API_URL}/api/v1/games/${gameCode}/pubs`, {
     method: 'PUT',
