@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { Leaderboard } from "./Leaderboard";
@@ -175,6 +175,47 @@ describe("Leaderboard", () => {
       "aria-expanded",
       "false",
     );
+  });
+
+  test("score buttons identify penalties, wildcards and zero scores without making other players editable", async () => {
+    const user = userEvent.setup();
+    const selected: number[] = [];
+    const players = [
+      buildPlayer({
+        id: "p1",
+        currentHole: 3,
+        scores: [0, 5, null, null, null, null, null, null, null],
+        penalties: [{ hole: 2, type: "SKIP", points: 5 }],
+        randomise: { hole: 3, result: "A longer wildcard result" },
+      }),
+      buildPlayer({ id: "p2", name: "Rosa" }),
+    ];
+    render(
+      <Leaderboard
+        players={players}
+        pars={pars}
+        currentPlayerId="p1"
+        onScore={(hole) => selected.push(hole)}
+      />,
+    );
+    const own = within(screen.getByRole("group", { name: "Ben scorecard" }));
+    expect(own.getAllByRole("button")).toHaveLength(9);
+    expect(
+      own.getByRole("button", { name: "Hole 1, score 0, edit" }),
+    ).toBeInTheDocument();
+    expect(
+      own.getByRole("button", { name: /Hole 2, score 5, edit, SKIP penalty/ }),
+    ).toBeInTheDocument();
+    const current = own.getByRole("button", {
+      name: /Hole 3, not played, Wildcard: A longer wildcard result/,
+    });
+    expect(current).toHaveAttribute("aria-current", "true");
+    await user.click(own.getByRole("button", { name: /Hole 9, not played/ }));
+    expect(selected).toEqual([9]);
+
+    await user.click(screen.getByRole("button", { name: /Rosa/ }));
+    const other = within(screen.getByRole("group", { name: "Rosa scorecard" }));
+    expect(other.queryAllByRole("button")).toHaveLength(0);
   });
 
   test("should mark the host with a crown", () => {
