@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState, type RefObject } from "react";
-import { toast } from "sonner";
 import { getGameState, submitScore } from "@/lib/api";
 import type { GameState, PenaltyType } from "@/lib/types";
 
@@ -84,7 +83,6 @@ export function useSavedScore({
       throw new Error("You’ve switched rounds. Refresh before you save.");
     }
     await submitScore(gameCode, playerId, hole, score, penalty);
-    toast("Hole " + hole + " saved", { position: "top-center" });
 
     // A stream update during the POST may belong to a different player.
     const saved = scoreCheck(playerId, hole, score, penalty);

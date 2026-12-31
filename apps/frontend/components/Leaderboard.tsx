@@ -108,24 +108,22 @@ function HoleStrip({ player, pars, onScore }: HoleStripProps) {
             )}
             {wildcard && (
               <span
-                title={`Wildcard: ${wildcardLabel(wildcard.result)}`}
-                className="score-hole-wildcard"
+                className="text-sm leading-none"
+                role="img"
+                aria-label={`Wildcard: ${wildcardLabel(wildcard.result)}`}
               >
-                <span
-                  className="text-sm leading-none"
-                  role="img"
-                  aria-label={`Wildcard: ${wildcardLabel(wildcard.result)}`}
-                >
-                  ✦
-                </span>
-                <span className="score-hole-wildcard-label">
-                  {wildcardLabel(wildcard.result)}
-                </span>
+                ✦
               </span>
             )}
           </Cell>
         );
       })}
+      {player.randomise && (
+        <p className="scorecard-wildcard" aria-hidden="true">
+          ✦ Hole {player.randomise.hole}:{" "}
+          {wildcardLabel(player.randomise.result)}
+        </p>
+      )}
     </div>
   );
 }
