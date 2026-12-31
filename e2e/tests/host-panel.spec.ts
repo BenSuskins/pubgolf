@@ -17,7 +17,7 @@ test.describe('Host tools', () => {
     await storeSession(page, host);
     await page.goto(`/game/${host.gameCode}/host`);
 
-    await expect(page.getByRole('dialog', { name: 'More' }).getByText('Host tools')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Announce an event' })).toBeVisible();
     // A reload must not bring the sheet back.
     await expect(page).toHaveURL('/game');
   });
@@ -57,15 +57,19 @@ test.describe('Host tools', () => {
     await expect(page.getByRole('button', { name: 'Write your own' })).toBeDisabled();
   });
 
-  test('leads to the route and drink editors', async ({ page, createGameViaApi }) => {
+  test('leads to the route and drink editors through the course', async ({ page, createGameViaApi }) => {
     const host = await createGameViaApi('EditorHost');
     await page.goto('/');
     await storeSession(page, host);
-    await page.goto('/game?open=more');
-    await page.getByRole('link', { name: /Add your pubs/ }).click();
+    const openCourse = async () => {
+      await page.goto('/game?open=more');
+      await page.getByRole('button', { name: 'Course', exact: true }).click();
+    };
+    await openCourse();
+    await page.getByRole('link', { name: 'Add your pubs' }).click();
     await expect(page).toHaveURL('/game/route');
-    await page.goto('/game?open=more');
-    await page.getByRole('link', { name: /Edit drinks and pars/ }).click();
+    await openCourse();
+    await page.getByRole('link', { name: 'Edit drinks' }).click();
     await expect(page).toHaveURL('/game/drinks');
   });
 });

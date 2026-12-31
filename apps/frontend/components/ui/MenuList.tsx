@@ -46,14 +46,6 @@ export function MenuItem({
       {badge ? <b>{badge}</b> : !danger && <ChevronIcon />}
     </>
   );
-  if (href?.startsWith("http"))
-    return (
-      <li>
-        <a href={href} target="_blank" rel="noopener noreferrer">
-          {content}
-        </a>
-      </li>
-    );
   return (
     <li>
       {href ? (

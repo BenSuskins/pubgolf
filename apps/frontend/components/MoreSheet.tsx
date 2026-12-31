@@ -23,7 +23,6 @@ type Props = {
   actions: PlayerCapabilities;
   penalties: PenaltyOption[];
   onChange: (game: GameState) => void;
-  onInvite: () => void;
   onCourse: () => void;
   /** Missing when wildcards are off or there is nothing left to draw. */
   onWildcard?: () => void;
@@ -59,17 +58,19 @@ function useHostEvents(
   return { events, failed };
 }
 
+/**
+ * Keep this short. Editing the pubs and drinks lives in the course sheet, and
+ * inviting players in the page header.
+ */
 function Overview({
   pubs,
   actions,
-  onInvite,
   onCourse,
   onWildcard,
   onOpen,
-}: Pick<Props, "pubs" | "actions" | "onInvite" | "onCourse" | "onWildcard"> & {
+}: Pick<Props, "pubs" | "actions" | "onCourse" | "onWildcard"> & {
   onOpen: (view: View) => void;
 }) {
-  const isHost = actions.canEditCourse;
   return (
     <>
       <MenuList>
@@ -81,36 +82,28 @@ function Overview({
           <MenuItem title={labels.wildcard} onClick={onWildcard} />
         )}
         <MenuItem title="House rules" onClick={() => onOpen("rules")} />
-        {!isHost && actions.canInvitePlayers && (
-          <MenuItem title="Invite your mates" onClick={onInvite} />
+        {actions.canEditCourse && (
+          <MenuItem
+            title="Announce an event"
+            onClick={() => onOpen("events")}
+          />
         )}
-        <MenuItem title="Report a problem" href={PROBLEM_HREF} />
-      </MenuList>
-      {isHost && (
-        <section className="stack-tight">
-          <h3 className="eyebrow">Host tools</h3>
-          <MenuList label="Host tools">
-            <MenuItem
-              title="Announce an event"
-              onClick={() => onOpen("events")}
-            />
-            <MenuItem
-              title={pubs.length ? "Edit the pub route" : "Add your pubs"}
-              href="/game/route"
-            />
-            <MenuItem title="Edit drinks and pars" href="/game/drinks" />
-          </MenuList>
-        </section>
-      )}
-      {actions.canEndRound && (
-        <MenuList>
+        {actions.canEndRound && (
           <MenuItem
             danger
             title="Finish the round"
             onClick={() => onOpen("finish")}
           />
-        </MenuList>
-      )}
+        )}
+      </MenuList>
+      <a
+        className="btn-text more-problem"
+        href={PROBLEM_HREF}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Report a problem
+      </a>
     </>
   );
 }
@@ -305,7 +298,6 @@ export function MoreSheet({
   initialEvents,
   penalties,
   onChange,
-  onInvite,
   onCourse,
   onWildcard,
   onClose,
@@ -350,7 +342,6 @@ export function MoreSheet({
           <Overview
             pubs={pubs}
             actions={actions}
-            onInvite={onInvite}
             onCourse={onCourse}
             onWildcard={onWildcard}
             onOpen={open}

@@ -88,7 +88,7 @@ test('players can inspect every drink track, follow a mapped route and return to
   await expect(dialog.getByRole('link', { name: 'Add your pubs' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await expect(dialog.getByText('Host tools')).toHaveCount(0);
+  await expect(dialog.getByText('Announce an event')).toHaveCount(0);
   await dialog.getByRole('button', { name: /House rules/ }).click();
   await expect(page.getByRole('dialog', { name: 'House rules' })).toBeVisible();
   await expect(dialog.getByText('Penalties')).toBeVisible();
@@ -136,7 +136,7 @@ test('More goes deeper within one sheet and comes back a step at a time', async 
   await page.getByRole('button', { name: 'More', exact: true }).click();
   const sheet = page.getByRole('dialog');
   const titled = (name: string) => page.getByRole('dialog', { name, exact: true });
-  await expect(titled('More').getByText('Host tools')).toBeVisible();
+  await expect(titled('More').getByText('Announce an event')).toBeVisible();
 
   await sheet.getByRole('button', { name: /House rules/ }).click();
   await expect(titled('House rules').getByText('One sip, one stroke')).toBeVisible();

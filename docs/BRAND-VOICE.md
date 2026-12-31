@@ -20,7 +20,7 @@ Pub Golf sounds like a friendly host who knows the rules and keeps the round mov
 | Wildcard | The one card each player can draw per round. Reserve “randomise” for existing API and code names. |
 | Course | The nine holes, drinks, and pars. A drink route is a set of drink choices; a pub route is the places visited. |
 | Host | The player who sets up and manages a round. |
-| Host tools | The host's own section in More. Do not call it a mode or a panel. |
+| Host tools | What only the host can do: edit the pubs and drinks from the course, and announce events or finish the round from More. Do not call it a mode or a panel. |
 | More | The button and sheet for house rules, inviting mates, reporting a problem and the host tools. |
 | House rules | How this round is scored and which penalties and wildcards are on. |
 | Announce, end | What a host does with an event. An event is “on”, never “active”. |

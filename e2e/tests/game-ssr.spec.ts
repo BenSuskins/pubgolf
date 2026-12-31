@@ -80,7 +80,7 @@ test('entry forms, host tools, rules and mapped pubs render before hydration', a
     await page.goto('/game/rules');
     await expect(page.getByText('Tequila', { exact: true })).toBeVisible();
     await page.goto(`/game/${host.gameCode}/host`);
-    await expect(page.getByText('Host tools', { exact: true })).toBeVisible();
+    await expect(page.getByText('Announce an event', { exact: true })).toBeVisible();
   } finally {
     await context.close();
   }
@@ -95,6 +95,6 @@ test('a guest cannot open host tools or edit the pub route directly', async ({ p
     await page.goto(path);
     await expect(page).toHaveURL(/\/game$/);
     await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();
-    await expect(page.getByText('Host tools')).toHaveCount(0);
+    await expect(page.getByText('Announce an event')).toHaveCount(0);
   }
 });

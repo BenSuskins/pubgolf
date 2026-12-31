@@ -57,7 +57,6 @@ function open(isHost = true, activeEvent: GameState["activeEvent"] = null) {
         canSubmitScore: true,
       }}
       onChange={onChange}
-      onInvite={mock()}
       onCourse={onCourse}
       onWildcard={onWildcard}
       onClose={onClose}
@@ -87,9 +86,8 @@ test("keeps the host tools from everyone else", () => {
   open(false);
   expect(screen.getByRole("button", { name: /House rules/ })).toBeVisible();
   expect(
-    screen.getByRole("button", { name: /Invite your mates/ }),
-  ).toBeVisible();
-  expect(screen.queryByText("Host tools")).toBeNull();
+    screen.queryByRole("button", { name: /Announce an event/ }),
+  ).toBeNull();
   expect(screen.queryByRole("button", { name: /Finish the round/ })).toBeNull();
 });
 

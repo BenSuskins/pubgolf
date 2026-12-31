@@ -537,6 +537,11 @@ textarea {
 .btn-text:hover {
   color: var(--color-accent);
 }
+.more-problem {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
 .button-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));

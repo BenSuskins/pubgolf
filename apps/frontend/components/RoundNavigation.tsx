@@ -126,7 +126,6 @@ function RoundSheets({
           actions={actions}
           penalties={penalties}
           onChange={onChange}
-          onInvite={() => onOpen("invite")}
           onCourse={() => onOpen("route")}
           onWildcard={hasWildcard ? () => onOpen("wildcard") : undefined}
           onClose={onClose}

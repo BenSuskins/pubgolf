@@ -29,7 +29,7 @@ test.describe('Create Game', () => {
     await expect(page).toHaveURL('/play?mode=host');
   });
 
-  test('the pub route is set up from More', async ({ page }) => {
+  test('the pub route is set up from the course', async ({ page }) => {
     await page.goto('/');
 
     await page.getByRole('main').getByRole('link', { name: 'Host a round' }).first().click();
@@ -41,7 +41,8 @@ test.describe('Create Game', () => {
     await expect(page).toHaveURL('/game');
 
     await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('dialog').getByRole('link', { name: /Add your pubs/ }).click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Course', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Course' }).getByRole('link', { name: 'Add your pubs' }).click();
 
     await expect(page).toHaveURL('/game/route');
     await expect(page.getByRole('heading', { name: 'Add your pubs' })).toBeVisible();
