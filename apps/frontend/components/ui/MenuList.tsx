@@ -18,7 +18,6 @@ export function MenuList({
 }
 
 type MenuItemProps = {
-  icon?: ReactNode;
   title: string;
   detail?: string;
   danger?: boolean;
@@ -30,7 +29,6 @@ type MenuItemProps = {
 };
 
 export function MenuItem({
-  icon,
   title,
   detail,
   danger,
@@ -41,7 +39,6 @@ export function MenuItem({
 }: MenuItemProps) {
   const content = (
     <>
-      {icon && <span className="menu-icon">{icon}</span>}
       <span className="menu-text">
         <strong>{title}</strong>
         {detail && <span>{detail}</span>}

@@ -9,18 +9,8 @@ import type {
   PlayerCapabilities,
   PubLocation,
 } from "@/lib/types";
-import { shortPubName } from "@/lib/walking";
 import { HouseRules } from "./HouseRules";
 import { WriteEvent } from "./WriteEvent";
-import {
-  AnnounceIcon,
-  DrinkIcon,
-  FlagIcon,
-  InviteIcon,
-  MapIcon,
-  ProblemIcon,
-  RulesIcon,
-} from "./icons";
 import { BottomSheet } from "./ui/BottomSheet";
 import { ErrorMessage } from "./ui/ErrorMessage";
 import { MenuItem, MenuList } from "./ui/MenuList";
@@ -66,13 +56,6 @@ function useHostEvents(
   return { events, failed };
 }
 
-function routeSummary(pubs: PubLocation[]) {
-  if (!pubs.length) return "Optional. Puts all nine stops on a map.";
-  const first = shortPubName(pubs[0].name);
-  const last = shortPubName(pubs[pubs.length - 1].name);
-  return `${pubs.length} pubs, ${first} to ${last}`;
-}
-
 function Overview({
   pubs,
   actions,
@@ -85,49 +68,25 @@ function Overview({
   return (
     <>
       <MenuList>
-        <MenuItem
-          icon={<RulesIcon />}
-          title="House rules"
-          detail="Scoring, penalties and wildcards"
-          onClick={() => onOpen("rules")}
-        />
+        <MenuItem title="House rules" onClick={() => onOpen("rules")} />
         {!isHost && actions.canInvitePlayers && (
-          <MenuItem
-            icon={<InviteIcon />}
-            title="Invite your mates"
-            detail="Share the code or the link"
-            onClick={onInvite}
-          />
+          <MenuItem title="Invite your mates" onClick={onInvite} />
         )}
-        <MenuItem
-          icon={<ProblemIcon />}
-          title="Report a problem"
-          detail="Tell us if something looks off"
-          href={PROBLEM_HREF}
-        />
+        <MenuItem title="Report a problem" href={PROBLEM_HREF} />
       </MenuList>
       {isHost && (
         <section className="stack-tight">
           <h3 className="eyebrow">Host tools</h3>
           <MenuList label="Host tools">
             <MenuItem
-              icon={<AnnounceIcon />}
               title="Announce an event"
-              detail="Set everyone a quick challenge"
               onClick={() => onOpen("events")}
             />
             <MenuItem
-              icon={<MapIcon />}
               title={pubs.length ? "Edit the pub route" : "Add your pubs"}
-              detail={routeSummary(pubs)}
               href="/game/route"
             />
-            <MenuItem
-              icon={<DrinkIcon />}
-              title="Edit drinks and pars"
-              detail="Change what’s played at each hole"
-              href="/game/drinks"
-            />
+            <MenuItem title="Edit drinks and pars" href="/game/drinks" />
           </MenuList>
         </section>
       )}
@@ -135,9 +94,7 @@ function Overview({
         <MenuList>
           <MenuItem
             danger
-            icon={<FlagIcon />}
             title="Finish the round"
-            detail="Locks the scores and crowns a winner"
             onClick={() => onOpen("finish")}
           />
         </MenuList>

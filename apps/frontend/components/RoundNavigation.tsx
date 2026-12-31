@@ -225,7 +225,6 @@ export function RoundNavigation({
               hole={hole}
               holes={game.holes}
               pub={pubs.find((p) => p.hole === current)}
-              player={player}
               isPlayed={referencePlayer?.scores[current - 1] != null}
             />
           )}
@@ -242,10 +241,6 @@ export function RoundNavigation({
         <div className="stack-tight">
           <div className="section-heading">
             <h1>Leaderboard</h1>
-            <span>
-              {game.players.length}{" "}
-              {game.players.length === 1 ? "player" : "players"}
-            </span>
           </div>
           {children}
         </div>

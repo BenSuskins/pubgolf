@@ -21,18 +21,11 @@ interface LeaderboardProps {
   final?: boolean;
 }
 
-function parRelativeColor(parRelative: number, hasPlayed: boolean): string {
-  if (!hasPlayed) return "text-[var(--color-text-faint)]";
-  if (parRelative > 0) return "text-[var(--color-error)]";
-  if (parRelative < 0) return "text-[var(--color-success)]";
-  return "text-[var(--color-accent)]";
-}
-
+/** Only a hole under par stands out. Everything else stays quiet. */
 function scoreColor(score: number, par: number | undefined): string {
-  if (par === undefined) return "text-[var(--color-text)]";
-  if (score < par) return "text-[var(--color-success)]";
-  if (score > par) return "text-[var(--color-error)]";
-  return "text-[var(--color-text)]";
+  return par !== undefined && score < par
+    ? "text-[var(--color-success)]"
+    : "text-[var(--color-text)]";
 }
 
 interface HoleStripProps {
@@ -146,21 +139,11 @@ function PlayerIdentity({
       <span
         className={`w-5 font-display text-base ${
           isLeader
-            ? "text-[var(--color-primary)]"
+            ? "text-[var(--color-accent)]"
             : "text-[var(--color-text-secondary)]"
         }`}
       >
         {player.rank}
-      </span>
-      <span
-        className={`w-[30px] h-[30px] rounded-full flex items-center justify-center font-bold text-[13px] shrink-0 ${
-          isLeader
-            ? "bg-[var(--color-primary)] text-[var(--color-ink)]"
-            : "bg-[var(--color-border-subtle)] text-[var(--color-text)]"
-        }`}
-        aria-hidden="true"
-      >
-        {player.name.charAt(0).toUpperCase()}
       </span>
       <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2">
         <span
@@ -171,18 +154,13 @@ function PlayerIdentity({
         </span>
         {(isCurrentPlayer || isHost) && (
           <span className="eyebrow min-w-0">
-            {[isCurrentPlayer && "You", isHost && "Host"]
-              .filter(Boolean)
-              .join(" · ")}
+            {isCurrentPlayer ? "You" : "Host"}
           </span>
         )}
       </span>
     </>
   );
 }
-
-const holesPlayed = ({ holesPlayed: count }: Player) =>
-  `${count} ${count === 1 ? "hole" : "holes"}`;
 
 interface LeaderboardRowProps extends PlayerIdentityProps {
   pars: number[];
@@ -214,18 +192,13 @@ function LeaderboardRow({
         layout: { duration: 0.42, delay: 0.18, ease: "easeInOut" },
       }}
       variants={staggerItemVariants}
-      className="list-none"
     >
-      <div
-        className={`scorecard-container rounded-[14px] px-3 py-0.5 ${
-          isLeader ? "surface-gold" : "glass"
-        } ${isCurrentPlayer ? "ring-1 ring-[var(--color-primary)]/40" : ""}`}
-      >
+      <div className="scorecard-container" data-you={isCurrentPlayer}>
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={isExpanded}
-          className="w-full min-h-11 flex items-center gap-2.5 text-left"
+          className="w-full min-h-12 flex items-center gap-2 text-left"
         >
           <PlayerIdentity
             player={player}
@@ -233,13 +206,13 @@ function LeaderboardRow({
             isCurrentPlayer={isCurrentPlayer}
             isHost={isHost}
           />
-          {hasPlayed && (
+          {final && hasPlayed && (
             <span className="player-progress">
-              {final ? strokes(player.totalScore) : holesPlayed(player)}
+              {strokes(player.totalScore)}
             </span>
           )}
           <span
-            className={`font-display text-lg ${parRelativeColor(parRelative, hasPlayed)}`}
+            className={`font-display text-xl ${hasPlayed ? "" : "text-[var(--color-text-secondary)]"}`}
             aria-label={`Total score ${player.totalScore}, ${
               hasPlayed ? formatParRelative(parRelative) : "no holes played"
             }`}
@@ -256,7 +229,7 @@ function LeaderboardRow({
           >
             <path
               d="M6 9l6 6 6-6"
-              stroke="var(--color-text-secondary)"
+              stroke="var(--color-text-muted)"
               strokeWidth="2"
             />
           </svg>
@@ -327,7 +300,7 @@ export function Leaderboard({
       variants={staggerContainerVariants}
       initial="initial"
       animate="animate"
-      className="space-y-1.5 list-none p-0 m-0"
+      className="leaderboard"
       aria-label="Leaderboard"
     >
       {players.map((player) => (
