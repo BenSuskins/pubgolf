@@ -1,10 +1,8 @@
+import { CourseList } from "@/components/CourseList";
 import { MarketingHeader } from "@/components/MarketingHeader";
-import { RoutesTable } from "@/components/RoutesTable";
+import { PenaltiesList } from "@/components/PenaltiesList";
 import { PlayLinks } from "@/components/PlayLinks";
 import { PracticeHole } from "@/components/PracticeHole";
-import { PenaltiesList } from "@/components/RulesDetails";
-import { drinkTrackRule } from "@/lib/constants";
-import { BackButton } from "./BackButton";
 import {
   getServerRoundConfig,
   getServerPenaltyOptions,
@@ -25,68 +23,66 @@ export default async function HowToPlayPage() {
       <MarketingHeader />
       <main className="field-guide">
         <div className="guide-hero">
-          <BackButton fromGame={false} />
           <h1>
-            How to Play
+            How to play
             <br />
             Pub Golf
           </h1>
         </div>
         <section className="guide-split">
           <div>
-            <p className="eyebrow">Scoring example</p>
+            <p className="eyebrow">Scoring</p>
             <h2>Count your sips</h2>
             <p>
-              Each hole has a drink and a target number of sips called par. The
-              lowest total after nine holes wins.
+              Every hole has a drink and a par, which is the number of sips to
+              aim for. Lowest total after nine holes wins.
             </p>
             <p>
-              Two sips on a par 3 puts you one under. Three is even par (E).
-              Four puts you one over. A zero still counts as a played hole.
+              Two sips on a par 3 puts you one under. Three is right on par,
+              shown as E. Four puts you one over.
             </p>
-            <p>Try the + and − buttons to see where you’d finish.</p>
+            <p>Have a go. Change the sips and see where you’d finish.</p>
           </div>
           <PracticeHole />
         </section>
         <section className="guide-split course-guide">
           <div>
-            <p className="eyebrow">Nine holes</p>
-            <h2>The Course</h2>
+            <p className="eyebrow">The course</p>
+            <h2>Nine holes, nine drinks</h2>
             <p>
-              {drinkTrackRule(holes[0] ? Object.keys(holes[0].drinks) : [])}
+              This is the course we start you with. Your host can change any
+              drink or par. Alcohol-free drinks count just the same.
             </p>
             <p>
-              Your host can change the drinks and pars. Check Course in your
-              round for the final list.
+              Where a hole has two drinks, pick track A or B at the start and
+              stick with it all round.
             </p>
-            <h3>How many pubs do you need?</h3>
+            <h3>One pub or nine</h3>
             <p>
-              You can play several holes at one venue. A pub route is optional,
-              and alcohol-free drinks work too.
+              Play every hole at your local or make a night of it. Adding a pub
+              route is optional.
             </p>
           </div>
           {holes.length > 0 && (
-            <div className="guide-table">
-              <RoutesTable holes={holes} />
-            </div>
+            <CourseList label="The starting course" holes={holes} />
           )}
         </section>
         <section className="guide-split">
           <div>
-            <p className="eyebrow">Optional rules</p>
+            <p className="eyebrow">If your host turns them on</p>
             <h2>Penalties</h2>
             <p>
-              If your host enables penalties, choose one when logging your sips.
-              Its score replaces your sip count for that hole.
+              Didn’t finish your drink? A penalty replaces your sips for that
+              hole.
             </p>
             <PenaltiesList penalties={penalties?.penalties ?? []} />
           </div>
           <div className="guide-wild">
-            <p className="eyebrow">One card per player</p>
+            <p className="eyebrow">One card each</p>
             <h2>Wildcards</h2>
             <p>
-              If wildcards are on, draw once per round. The card applies to your
-              first unplayed hole. Open My wildcard to check it again.
+              Draw once per round. Your card changes the rules for your next
+              hole, so pick your moment.
             </p>
           </div>
         </section>

@@ -1,11 +1,8 @@
 "use client";
 
 import { useState } from "react";
-
-function formatScore(score: number): string {
-  if (score === 0) return "E";
-  return score > 0 ? "+" + score : "−" + Math.abs(score);
-}
+import { formatParRelative, parDifference } from "@/lib/scoring";
+import { MinusIcon, PlusIcon } from "./icons";
 
 export function PracticeHole() {
   const [sips, setSips] = useState(2);
@@ -27,7 +24,7 @@ export function PracticeHole() {
               {players.findIndex((p) => p.score === player.score) + 1}
             </span>
             {player.name}
-            <b>{formatScore(player.score)}</b>
+            <b>{formatParRelative(player.score)}</b>
           </li>
         ))}
       </ol>
@@ -37,22 +34,18 @@ export function PracticeHole() {
           onClick={() => setSips(sips - 1)}
           disabled={sips === 0}
         >
-          −
+          <MinusIcon />
         </button>
         <output>
           {sips} {sips === 1 ? "sip" : "sips"}
-          <small>
-            {!score
-              ? "Even par"
-              : Math.abs(score) + (score < 0 ? " under par" : " over par")}
-          </small>
+          <small>{parDifference(score)}</small>
         </output>
         <button
           aria-label="One more sip"
           onClick={() => setSips(sips + 1)}
           disabled={sips === 10}
         >
-          +
+          <PlusIcon />
         </button>
       </div>
     </figure>

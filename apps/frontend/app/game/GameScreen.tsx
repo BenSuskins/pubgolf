@@ -1,54 +1,97 @@
 "use client";
 
-import { roundRules, type RoundConfig } from "@/lib/roundRules";
-import { capabilities } from "@/lib/capabilities";
 import { useCallback, useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { usePubRoute } from "@/hooks/usePubRoute";
+import { capabilities } from "@/lib/capabilities";
+import { roundRules, type RoundConfig } from "@/lib/roundRules";
+import { useHostActions } from "@/hooks/useHostActions";
 import { useLiveRound } from "@/hooks/useLiveRound";
 import { usePenaltyOptions } from "@/hooks/usePenaltyOptions";
-import { Scoring } from "@/components/Scoring";
-import { Leaderboard } from "@/components/Leaderboard";
-import { RoundNavigation } from "@/components/RoundNavigation";
-import { CelebrationScreen } from "@/components/CelebrationScreen";
-import { EventNotificationOverlay } from "@/components/EventNotificationOverlay";
+import { usePubRoute } from "@/hooks/usePubRoute";
 import { EventBanner } from "@/components/EventBanner";
-import type { GameState, PubLocation } from "@/lib/types";
+import { EventNotificationOverlay } from "@/components/EventNotificationOverlay";
+import { Leaderboard } from "@/components/Leaderboard";
+import { Results } from "@/components/Results";
+import { RoundNavigation, type RoundSheet } from "@/components/RoundNavigation";
+import { Scoring } from "@/components/Scoring";
+import type { ActiveEvent, GameState, PubLocation } from "@/lib/types";
 
 type Props = {
   initialGame: GameState;
   initialPubs?: PubLocation[];
   playerId: string;
   config?: RoundConfig;
+  /** The sheet that a link asked for, such as ?open=route. */
+  open?: RoundSheet | "score";
 };
 
-function RoundWarning({
-  message,
-  retrying,
-  onRetry,
-}: {
-  message: string;
-  retrying: boolean;
-  /** Reads the leaderboard again. Without it, the button reloads the page. */
-  onRetry?: () => void;
-}) {
+type LiveRound = ReturnType<typeof useLiveRound>;
+
+function RoundWarning({ round }: { round: LiveRound }) {
+  if (!round.warning) return null;
+  // Without a saved score to wait for, only a reload can reconnect.
+  const retry = round.needsScoreRefresh
+    ? () => void round.retry()
+    : () => window.location.reload();
   return (
-    <div className="bg-[rgba(224,185,93,0.08)] border border-[var(--color-border-gold)] rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-x-3">
-      <p
-        role="status"
-        className="text-sm text-[var(--color-accent)] min-w-0 grow basis-40"
-      >
-        {message}
-      </p>
+    <div className="round-warning">
+      <p role="status">{round.warning}</p>
       <button
         type="button"
-        onClick={onRetry ?? (() => window.location.reload())}
-        aria-disabled={!!onRetry && retrying}
-        className="min-h-11 px-2 text-sm text-[var(--color-accent)] underline aria-disabled:opacity-70"
+        onClick={retry}
+        aria-disabled={round.needsScoreRefresh && round.isRetrying}
       >
-        {onRetry ? "Retry leaderboard" : "Refresh"}
+        Try again
       </button>
     </div>
+  );
+}
+
+function LiveEvent({
+  event,
+  round,
+  playerId,
+}: {
+  event: ActiveEvent;
+  round: LiveRound;
+  playerId: string;
+}) {
+  const actions = capabilities(round.game, playerId);
+  const host = useHostActions({
+    actions,
+    gameCode: round.game.gameCode,
+    onChange: round.update,
+    onComplete: round.update,
+  });
+  return (
+    <EventBanner
+      event={event}
+      onEnd={
+        actions.canEditCourse ? () => void host.endActiveEvent() : undefined
+      }
+      ending={host.endingEvent}
+      error={host.error}
+    />
+  );
+}
+
+function EventAlert({ round }: { round: LiveRound }) {
+  const { activeEvent } = round.game;
+  const { isShown, dismiss } = round.eventNotification;
+  const activeEventId = activeEvent?.id;
+  const dismissEvent = useCallback(
+    () => dismiss(activeEventId),
+    [activeEventId, dismiss],
+  );
+  return (
+    <AnimatePresence>
+      {isShown && activeEvent && (
+        <EventNotificationOverlay
+          event={activeEvent}
+          onDismiss={dismissEvent}
+        />
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -57,24 +100,36 @@ export default function GameScreen({
   playerId,
   initialPubs,
   config,
+  open,
 }: Props) {
-  const [selected, setSelected] = useState<number | null>(null);
-  const round = useLiveRound(initialGame, playerId, selected !== null);
-  const { game, isCompleted, update } = round;
-  const { players, hostPlayerId, activeEvent, holes } = game;
-  const { isShown: showEvent, dismiss } = round.eventNotification;
-  const activeEventId = activeEvent?.id;
-  // Stable, because the overlay restarts its timer when this changes.
-  const dismissEvent = useCallback(
-    () => dismiss(activeEventId),
-    [activeEventId, dismiss],
+  const [selected, setSelected] = useState<number | null>(() =>
+    open === "score"
+      ? (initialGame.players.find((p) => p.id === playerId)?.currentHole ??
+        null)
+      : null,
   );
+  const round = useLiveRound(initialGame, playerId, selected !== null);
+  const { game, update } = round;
+  const { players, hostPlayerId, activeEvent, holes } = game;
   const rules = roundRules(config, game);
   const penalties = usePenaltyOptions(rules.penalties ?? null);
   const { pubs, refresh: refreshRoute } = usePubRoute(
     game.gameCode,
     initialPubs,
   );
+  const pars = holes.map((hole) => hole.par);
+
+  if (round.isCompleted)
+    return (
+      <main className="results-page">
+        <Results
+          players={players}
+          pars={pars}
+          currentPlayerId={playerId}
+          hostPlayerId={hostPlayerId ?? undefined}
+        />
+      </main>
+    );
 
   const currentPlayer = players.find((p) => p.id === playerId);
   const canScore =
@@ -91,40 +146,38 @@ export default function GameScreen({
         game={game}
         player={currentPlayer}
         pubs={pubs}
+        initialSheet={open === "score" ? undefined : open}
         onCourseOpened={refreshRoute}
         penalties={penalties}
         onChange={update}
         onScore={
           canScore ? () => setSelected(currentPlayer.currentHole) : undefined
         }
+        notices={
+          <>
+            <RoundWarning round={round} />
+            {activeEvent && (
+              <LiveEvent
+                event={activeEvent}
+                round={round}
+                playerId={playerId}
+              />
+            )}
+          </>
+        }
       >
-        {round.warning && !isCompleted && (
-          <RoundWarning
-            message={round.warning}
-            retrying={round.isRetrying}
-            onRetry={
-              round.needsScoreRefresh ? () => void round.retry() : undefined
-            }
-          />
-        )}
-
-        {isCompleted && (
-          <div className="bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 rounded-lg px-4 py-3 text-center">
-            <p className="font-semibold text-[var(--color-accent)]">
-              <span aria-hidden="true">🏆</span> Round Complete
-            </p>
-          </div>
-        )}
-
-        {activeEvent && !isCompleted && <EventBanner event={activeEvent} />}
-
         <Leaderboard
           players={players}
-          pars={holes.map((hole) => hole.par)}
+          pars={pars}
           onScore={canScore ? setSelected : undefined}
           currentPlayerId={playerId}
           hostPlayerId={hostPlayerId ?? undefined}
         />
+        {canScore && players.every((player) => player.holesPlayed === 0) && (
+          <p className="round-hint">
+            Finish your first drink, then log your sips.
+          </p>
+        )}
       </RoundNavigation>
       {canScore && (
         <Scoring
@@ -139,23 +192,7 @@ export default function GameScreen({
         />
       )}
 
-      <AnimatePresence>
-        {round.showCelebration && isCompleted && (
-          <CelebrationScreen
-            winners={players.filter((player) => player.rank === 1)}
-            onDismiss={round.dismissCelebration}
-          />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {showEvent && activeEvent && (
-          <EventNotificationOverlay
-            event={activeEvent}
-            onDismiss={dismissEvent}
-          />
-        )}
-      </AnimatePresence>
+      <EventAlert round={round} />
     </main>
   );
 }

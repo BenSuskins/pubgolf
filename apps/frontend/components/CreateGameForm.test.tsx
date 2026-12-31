@@ -64,7 +64,7 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       expect(
-        screen.getByRole("button", { name: /tee off/i }),
+        screen.getByRole("button", { name: /start the round/i }),
       ).toBeInTheDocument();
     });
 
@@ -81,10 +81,12 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "A");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       expect(
-        screen.getByText(/enter a name with at least 2 characters/i),
+        screen.getByText(/your name needs at least 2 letters/i),
       ).toBeInTheDocument();
     });
 
@@ -92,7 +94,7 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       expect(
-        screen.queryByText(/enter a name with at least 2 characters/i),
+        screen.queryByText(/your name needs at least 2 letters/i),
       ).not.toBeInTheDocument();
     });
 
@@ -101,10 +103,12 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "   ");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       expect(
-        screen.getByText(/enter a name with at least 2 characters/i),
+        screen.getByText(/your name needs at least 2 letters/i),
       ).toBeInTheDocument();
     });
   });
@@ -115,7 +119,9 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "  Test User  ");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       await waitFor(() => {
         expect(mockCreateGame).toHaveBeenCalledWith("Test User", {
@@ -131,7 +137,9 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       await waitFor(() => {
         expect(mockSetGameSession).toHaveBeenCalledWith("ABCD", "player-456");
@@ -143,7 +151,9 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith("/game/invite");
@@ -161,10 +171,12 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       expect(
-        screen.getByRole("button", { name: /creating/i }),
+        screen.getByRole("button", { name: /setting up/i }),
       ).toBeInTheDocument();
     });
 
@@ -177,7 +189,9 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       expect(screen.getByLabelText(/your name/i)).toBeDisabled();
     });
@@ -191,9 +205,13 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
-      expect(screen.getByRole("button", { name: /creating/i })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: /setting up/i }),
+      ).toBeDisabled();
     });
   });
 
@@ -205,7 +223,9 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       await waitFor(() => {
         expect(screen.getByText(/network error/i)).toBeInTheDocument();
@@ -219,11 +239,13 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       await waitFor(() => {
         expect(
-          screen.getByText(/couldn't start the round/i),
+          screen.getByText(/couldn’t start your round/i),
         ).toBeInTheDocument();
       });
     });
@@ -235,11 +257,13 @@ describe("CreateGameForm", () => {
       render(<CreateGameForm />);
 
       await user.type(screen.getByLabelText(/your name/i), "Test User");
-      await user.click(screen.getByRole("button", { name: /tee off/i }));
+      await user.click(
+        screen.getByRole("button", { name: /start the round/i }),
+      );
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: /tee off/i }),
+          screen.getByRole("button", { name: /start the round/i }),
         ).not.toBeDisabled();
       });
     });

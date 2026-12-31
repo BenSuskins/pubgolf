@@ -53,7 +53,7 @@ describe("useGameStream", () => {
     act(() => {
       connection.onerror?.();
     });
-    expect(result.current.connectionError).toContain("Reconnecting");
+    expect(result.current.connectionError).toContain("lost connection");
     act(() => {
       connection.onopen?.();
     });

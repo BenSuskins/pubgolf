@@ -59,7 +59,7 @@ export function useGameStream({
   return {
     connectionError:
       enabled && gameCode && disconnectedGame === gameCode
-        ? "Reconnecting — live updates may be delayed."
+        ? "We’ve lost connection. These scores may be out of date."
         : null,
   };
 }

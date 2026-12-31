@@ -7,15 +7,13 @@ describe("marketing homepage", () => {
     render(<HomePage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /pub golf.*let’s play/i }),
+      screen.getByRole("heading", { level: 1, name: /pub\s*golf/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Set up your round, get your mates together and see who comes out on top.",
-      ),
+      screen.getByText(/Count your sips\. Lowest score wins\./),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Free to play. No sign-up or download."),
+      screen.getByText("Free to play. Nothing to download."),
     ).toBeInTheDocument();
     expect(
       screen
@@ -38,9 +36,11 @@ describe("marketing homepage", () => {
     expect(
       screen.getByRole("heading", { name: /how to play/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Make it your round")).toBeInTheDocument();
-    expect(screen.getByText("Bring your mates")).toBeInTheDocument();
-    expect(screen.getByText("Play and keep score")).toBeInTheDocument();
+    expect(
+      screen.getByText("Host a round", { selector: "h3" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Get your mates in")).toBeInTheDocument();
+    expect(screen.getByText("Log your sips")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /read the full rules/i }),
     ).toHaveAttribute("href", "/how-to-play");

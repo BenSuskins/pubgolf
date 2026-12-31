@@ -1,100 +1,60 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRef } from "react";
 import { motion } from "motion/react";
+import { useDialogDismiss } from "@/hooks/useDialogDismiss";
+import { overlayVariants } from "@/lib/animations";
+import { eventCopy } from "@/lib/catalogCopy";
 import type { ActiveEvent } from "@/lib/types";
-import { Typography } from "./ui/Typography";
-import {
-  overlayVariants,
-  slideFromTopVariants,
-  fadeInVariants,
-} from "@/lib/animations";
+import { AnnounceIcon } from "./icons";
 
 interface EventNotificationOverlayProps {
   event: ActiveEvent;
   onDismiss: () => void;
 }
 
+/** Takes over the screen until the player has seen what the host announced. */
 export function EventNotificationOverlay({
   event,
   onDismiss,
 }: EventNotificationOverlayProps) {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onDismiss();
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, [onDismiss]);
-
-  const handleClick = () => {
-    onDismiss();
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
-      onDismiss();
-    }
-  };
+  const button = useRef<HTMLButtonElement>(null);
+  const { containerRef } = useDialogDismiss({
+    onDismiss,
+    initialFocusRef: button,
+  });
+  const { title, description } = eventCopy(event);
 
   return (
     <motion.div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 cursor-pointer"
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      role="button"
-      tabIndex={0}
-      aria-label="Tap to dismiss"
+      ref={containerRef}
+      className="event-alert"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="event-title"
+      aria-describedby="event-detail"
+      tabIndex={-1}
       initial="initial"
       animate="animate"
       exit="exit"
       variants={overlayVariants}
     >
-      <motion.div
-        className="text-center space-y-4 p-8 max-w-md"
-        variants={slideFromTopVariants}
-        initial="initial"
-        animate="animate"
-        exit="exit"
+      <span className="event-alert-icon">
+        <AnnounceIcon size={52} />
+      </span>
+      <p className="eyebrow">From your host</p>
+      <h2 id="event-title" className="font-display">
+        {title}
+      </h2>
+      <p id="event-detail">{description}</p>
+      <button
+        ref={button}
+        type="button"
+        className="btn-main btn-gradient"
+        onClick={onDismiss}
       >
-        <motion.div
-          className="text-6xl"
-          initial={{ scale: 0, rotate: -180 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 200, damping: 15 }}
-        >
-          📣
-        </motion.div>
-
-        <div className="space-y-2">
-          <Typography
-            variant="display"
-            as="h1"
-            color="accent"
-            className="text-3xl"
-          >
-            {event.title}
-          </Typography>
-          <Typography variant="subheading" color="secondary">
-            {event.description}
-          </Typography>
-        </div>
-
-        <motion.div
-          variants={fadeInVariants}
-          initial="initial"
-          animate="animate"
-          transition={{ delay: 0.3 }}
-        >
-          <Typography
-            variant="small"
-            color="secondary"
-            className="animate-pulse"
-          >
-            Tap anywhere to dismiss
-          </Typography>
-        </motion.div>
-      </motion.div>
+        Got it
+      </button>
     </motion.div>
   );
 }

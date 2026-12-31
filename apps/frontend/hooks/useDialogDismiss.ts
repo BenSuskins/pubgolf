@@ -7,18 +7,15 @@ import { useEffect, useRef, type RefObject } from "react";
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Fields that pop the on-screen keyboard the moment they take focus. A dialog never
-// auto-focuses one - on a phone that covers half the sheet before the user has decided
-// to type - so focus lands on the dialog surface instead and typing starts on a tap.
-const TEXT_ENTRY_SELECTOR =
-  'textarea, input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"])';
-
 interface UseDialogDismissOptions {
   /** Called on Escape and on a click that lands on the backdrop itself. */
   onDismiss: () => void;
   /** While true, Escape and backdrop clicks are ignored - e.g. a save is in flight. */
   locked?: boolean;
-  /** Focused when the dialog mounts. Falls back to the first focusable element. */
+  /**
+   * Focused when the dialog mounts. Falls back to the dialog surface, which needs
+   * tabindex="-1". Never a text field: that would open the keyboard over the sheet.
+   */
   initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
@@ -27,23 +24,6 @@ interface UseDialogDismissResult<Container extends HTMLElement> {
   containerRef: RefObject<Container | null>;
   /** Put this on the backdrop's onClick. */
   onBackdropClick: (event: React.MouseEvent) => void;
-}
-
-function focusOnOpen(
-  container: HTMLElement | null,
-  initialFocus: HTMLElement | null | undefined,
-) {
-  const firstFocusable =
-    container?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-
-  if (initialFocus) {
-    initialFocus.focus({ preventScroll: true });
-  } else if (firstFocusable && !firstFocusable.matches(TEXT_ENTRY_SELECTOR)) {
-    firstFocusable.focus({ preventScroll: true });
-  } else {
-    // Needs tabindex="-1" on the surface, which every dialog here sets.
-    container?.focus({ preventScroll: true });
-  }
 }
 
 /** Only the foremost sheet handles keyboard input during a nested confirmation. */
@@ -75,7 +55,8 @@ function wrapFocus(event: KeyboardEvent, container: HTMLElement | null) {
 
 /**
  * Escape-to-dismiss, backdrop-to-dismiss and a Tab focus trap - the behaviour every
- * modal surface in the app needs. Shared by ConfirmModal, ShareModal and BottomSheet.
+ * modal surface in the app needs. Shared by BottomSheet and
+ * EventNotificationOverlay.
  */
 export function useDialogDismiss<
   Container extends HTMLElement = HTMLDivElement,
@@ -90,7 +71,9 @@ export function useDialogDismiss<
   // the user is typing in, since callers pass inline `onDismiss` closures.
   useEffect(() => {
     const previous = document.activeElement;
-    focusOnOpen(containerRef.current, initialFocusRef?.current);
+    (initialFocusRef?.current ?? containerRef.current)?.focus({
+      preventScroll: true,
+    });
     return () => {
       if (previous instanceof HTMLElement && previous.isConnected)
         previous.focus({ preventScroll: true });

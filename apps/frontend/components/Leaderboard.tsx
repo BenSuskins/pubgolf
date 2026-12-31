@@ -4,7 +4,8 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { Player, Penalty, PenaltyType, Randomise } from "@/lib/types";
 import { PENALTY_EMOJI_MAP } from "@/lib/types";
-import { hasPlayedHole, formatParRelative } from "@/lib/scoring";
+import { hasPlayedHole, formatParRelative, strokes } from "@/lib/scoring";
+import { wildcardLabel } from "@/lib/catalogCopy";
 import {
   staggerContainerVariants,
   staggerItemVariants,
@@ -16,6 +17,8 @@ interface LeaderboardProps {
   currentPlayerId?: string;
   hostPlayerId?: string;
   onScore?: (hole: number) => void;
+  /** The round is over, so show each player's strokes. */
+  final?: boolean;
 }
 
 function parRelativeColor(parRelative: number, hasPlayed: boolean): string {
@@ -48,7 +51,7 @@ function holeActionLabel(
     "Hole " + hole,
     score === null ? "not played" : "score " + score + ", edit",
     penalty && penalty.type + " penalty",
-    wildcard && "Wildcard: " + wildcard.result,
+    wildcard && "Wildcard: " + wildcardLabel(wildcard.result),
   ]
     .filter(Boolean)
     .join(", ");
@@ -105,18 +108,18 @@ function HoleStrip({ player, pars, onScore }: HoleStripProps) {
             )}
             {wildcard && (
               <span
-                title={`Wildcard: ${wildcard.result}`}
+                title={`Wildcard: ${wildcardLabel(wildcard.result)}`}
                 className="score-hole-wildcard"
               >
                 <span
                   className="text-sm leading-none"
                   role="img"
-                  aria-label={`Wildcard: ${wildcard.result}`}
+                  aria-label={`Wildcard: ${wildcardLabel(wildcard.result)}`}
                 >
-                  🎲
+                  ✦
                 </span>
                 <span className="score-hole-wildcard-label">
-                  {wildcard.result}
+                  {wildcardLabel(wildcard.result)}
                 </span>
               </span>
             )}
@@ -161,24 +164,18 @@ function PlayerIdentity({
       >
         {player.name.charAt(0).toUpperCase()}
       </span>
-      <span className="flex-1 min-w-0 flex items-center gap-2">
+      <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2">
         <span
-          className="font-semibold text-[0.9375rem] truncate"
+          className="font-semibold text-[0.9375rem] truncate max-w-full"
           title={player.name}
         >
           {player.name}
         </span>
-        {isCurrentPlayer && (
-          <span className="eyebrow text-[var(--color-accent)]">You</span>
-        )}
-        {isHost && (
-          <span
-            className="text-sm shrink-0"
-            role="img"
-            aria-label="Round host"
-            title="Host"
-          >
-            👑
+        {(isCurrentPlayer || isHost) && (
+          <span className="eyebrow min-w-0">
+            {[isCurrentPlayer && "You", isHost && "Host"]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         )}
       </span>
@@ -186,11 +183,15 @@ function PlayerIdentity({
   );
 }
 
+const holesPlayed = ({ holesPlayed: count }: Player) =>
+  `${count} ${count === 1 ? "hole" : "holes"}`;
+
 interface LeaderboardRowProps extends PlayerIdentityProps {
   pars: number[];
   isExpanded: boolean;
   onToggle: () => void;
   onScore?: (hole: number) => void;
+  final?: boolean;
 }
 
 function LeaderboardRow({
@@ -202,6 +203,7 @@ function LeaderboardRow({
   isExpanded,
   onToggle,
   onScore,
+  final,
 }: LeaderboardRowProps) {
   const reduced = useReducedMotion();
   const hasPlayed = player.holesPlayed > 0;
@@ -233,6 +235,11 @@ function LeaderboardRow({
             isCurrentPlayer={isCurrentPlayer}
             isHost={isHost}
           />
+          {hasPlayed && (
+            <span className="player-progress">
+              {final ? strokes(player.totalScore) : holesPlayed(player)}
+            </span>
+          )}
           <span
             className={`font-display text-lg ${parRelativeColor(parRelative, hasPlayed)}`}
             aria-label={`Total score ${player.totalScore}, ${
@@ -274,6 +281,7 @@ export function Leaderboard({
   currentPlayerId,
   hostPlayerId,
   onScore,
+  final,
 }: LeaderboardProps) {
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(
     new Set(),
@@ -296,7 +304,7 @@ export function Leaderboard({
           🍻
         </p>
         <p className="text-[var(--color-text-secondary)]">
-          No players yet. Rally your crew!
+          Nobody’s here yet. Get your mates in.
         </p>
       </div>
     );
@@ -335,6 +343,7 @@ export function Leaderboard({
           isExpanded={expandedPlayerIds.has(player.id)}
           onToggle={() => toggleExpanded(player.id)}
           onScore={onScore}
+          final={final}
         />
       ))}
     </motion.ol>

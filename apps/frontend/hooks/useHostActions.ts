@@ -6,15 +6,9 @@ import {
   activateEvent,
   completeGame,
   endEvent,
-  setHoles,
 } from "@/lib/api";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import type {
-  GameEvent,
-  GameState,
-  PlayerCapabilities,
-  RouteHole,
-} from "@/lib/types";
+import type { GameEvent, GameState, PlayerCapabilities } from "@/lib/types";
 
 interface UseHostActionsOptions {
   actions: PlayerCapabilities;
@@ -78,36 +72,33 @@ function useTrackedActions({
   const [endingEvent, setEndingEvent] = useState(false);
   const [completing, setCompleting] = useState(false);
 
-  const activate = async (event: GameEvent, onStarted: () => void) => {
+  const activate = async (event: GameEvent, onAnnounced: () => void) => {
     if (!actions.canTriggerEvent) return;
     await sendTracked({
       request: (playerId) => activateEvent(gameCode, event.id, playerId),
-      fallback: "Couldn't start the event. Try again.",
-      onPending: (pending) => {
-        setActivatingEventId(pending ? event.id : null);
-        if (pending) onStarted();
+      fallback: "We couldn’t announce that. Try again.",
+      onPending: (pending) => setActivatingEventId(pending ? event.id : null),
+      onSuccess: (state) => {
+        onAnnounced();
+        onChange(state);
       },
-      onSuccess: onChange,
     });
   };
 
   const endActiveEvent = () =>
     sendTracked({
       request: (playerId) => endEvent(gameCode, playerId),
-      fallback: "Couldn't end the event. Try again.",
+      fallback: "We couldn’t end the event. Try again.",
       onPending: setEndingEvent,
       onSuccess: onChange,
     });
 
-  const complete = (onEnded: () => void) =>
+  const complete = () =>
     sendTracked({
       request: (playerId) => completeGame(gameCode, playerId),
-      fallback: "Couldn't end the round. Try again.",
+      fallback: "We couldn’t finish the round. Try again.",
       onPending: setCompleting,
-      onSuccess: (state) => {
-        onEnded();
-        onComplete(state);
-      },
+      onSuccess: onComplete,
     });
 
   return {
@@ -128,7 +119,7 @@ export function useHostActions(options: UseHostActionsOptions) {
   const { clearError, currentPlayer } = requests;
   const tracked = useTrackedActions({ ...options, requests });
 
-  // These two reject on failure, because their forms show the message themselves.
+  // Rejects on failure, because its form shows the message itself.
   const activateCustom = async (title: string, description: string) => {
     const playerId = currentPlayer();
     if (!playerId) return;
@@ -136,10 +127,5 @@ export function useHostActions(options: UseHostActionsOptions) {
     onChange(await activateCustomEvent(gameCode, title, description, playerId));
   };
 
-  const saveCourse = async (holes: RouteHole[]) => {
-    const playerId = currentPlayer();
-    if (playerId) onChange(await setHoles(gameCode, playerId, holes));
-  };
-
-  return { ...tracked, activateCustom, saveCourse };
+  return { ...tracked, activateCustom, clearError };
 }

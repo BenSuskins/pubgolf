@@ -13,12 +13,12 @@ function roundWarning(
 ): string | null {
   if (refreshError === "save") {
     return isRetrying
-      ? "Score saved. Refreshing the leaderboard…"
-      : "Score saved. Refresh the leaderboard before scoring again.";
+      ? "Your score is saved. Updating the leaderboard…"
+      : "Your score is saved, but the leaderboard hasn’t caught up yet.";
   }
   if (connectionError) return connectionError;
   return refreshError
-    ? "Couldn’t refresh scores. Showing the last update."
+    ? "We couldn’t refresh the scores. These are from the last update."
     : null;
 }
 
@@ -43,7 +43,6 @@ export function useLiveRound(
   const latestGame = useRef(initialGame);
   const { gameCode } = game;
   const isCompleted = game.status === "COMPLETED";
-  const [showCelebration, setShowCelebration] = useState(isCompleted);
   const eventNotification = useEventNotification();
   const { announce } = eventNotification;
 
@@ -56,7 +55,6 @@ export function useLiveRound(
       latestGame.current = state;
       setGame(state);
       announce(state);
-      if (state.status === "COMPLETED") setShowCelebration(true);
       settle(state);
     },
     [announce, settle],
@@ -91,8 +89,6 @@ export function useLiveRound(
     retry: () => retry(update),
     saveScore: (hole: number, score: number, penalty: PenaltyType | null) =>
       save(hole, score, penalty, update),
-    showCelebration,
-    dismissCelebration: () => setShowCelebration(false),
     eventNotification,
   };
 }

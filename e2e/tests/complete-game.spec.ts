@@ -1,190 +1,80 @@
 import { test, expect, storeSession } from '../fixtures/test-fixtures';
 
 test.describe('Complete Game', () => {
-  test.describe('Host Controls', () => {
-    test('host sees End Round button', async ({ page, createGameViaApi }) => {
-      const hostSession = await createGameViaApi('HostPlayer');
+  test.describe('Host tools', () => {
+    test('only the host can finish the round', async ({ page, createGameViaApi, joinGameViaApi }) => {
+      const host = await createGameViaApi('HostPlayer');
+      const guest = await joinGameViaApi(host.gameCode, 'RegularPlayer');
+      await page.goto('/');
+      const finish = page.getByRole('button', { name: /Finish the round/ });
 
-      await page.goto('/play');
-      await storeSession(page, hostSession);
+      await storeSession(page, host);
+      await page.goto('/game?open=more');
+      await expect(finish).toBeVisible();
 
-      await page.goto(`/game/${hostSession.gameCode}/host`);
-
-      await expect(page.getByRole('button', { name: 'End Round' })).toBeVisible();
+      await storeSession(page, guest);
+      await page.goto('/game?open=more');
+      await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
+      await expect(finish).toHaveCount(0);
     });
 
-    test('non-host does not see End Round button', async ({ page, createGameViaApi, joinGameViaApi }) => {
-      const hostSession = await createGameViaApi('HostPlayer');
-      const playerSession = await joinGameViaApi(hostSession.gameCode, 'RegularPlayer');
+    test('the host confirms before the round is finished', async ({ page, createGameViaApi }) => {
+      const host = await createGameViaApi('HostPlayer');
+      await page.goto('/');
+      await storeSession(page, host);
+      await page.goto('/game?open=more');
+      const finish = page.getByRole('button', { name: /Finish the round/ });
 
-      await page.goto('/play');
-      await storeSession(page, playerSession);
+      await finish.click();
+      const confirm = page.getByRole('dialog', { name: 'Finish the round?' });
+      await expect(confirm.getByText(/you can’t undo it/)).toBeVisible();
+      await confirm.getByRole('button', { name: 'Keep playing' }).click();
+      await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
 
-      await page.goto(`/game/${hostSession.gameCode}/host`);
-
-      await expect(page.getByRole('button', { name: 'End Round' })).not.toBeVisible();
-    });
-
-    test('host can complete game with confirmation modal', async ({ page, createGameViaApi }) => {
-      const hostSession = await createGameViaApi('HostPlayer');
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto(`/game/${hostSession.gameCode}/host`);
-
-      await page.getByRole('button', { name: 'End Round' }).click();
-
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await expect(page.getByText('End Round?')).toBeVisible();
-      await expect(page.getByText(/permanently end the round/i)).toBeVisible();
-
-      await page.getByRole('dialog').getByRole('button', { name: 'End Round' }).click();
-
-      await expect(page.getByText('Round Complete')).toBeVisible();
-    });
-
-    test('host can cancel completion in modal', async ({ page, createGameViaApi }) => {
-      const hostSession = await createGameViaApi('HostPlayer');
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto(`/game/${hostSession.gameCode}/host`);
-
-      await page.getByRole('button', { name: 'End Round' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-
-      await page.getByRole('button', { name: 'Cancel' }).click();
-
-      await expect(page.getByRole('dialog')).not.toBeVisible();
-      await expect(page.getByRole('button', { name: 'End Round' })).toBeVisible();
+      await finish.click();
+      await confirm.getByRole('button', { name: 'Finish the round' }).click();
+      await expect(page.getByText('That’s your round')).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
     });
   });
 
-  test.describe('Celebration Screen', () => {
-    test('shows celebration with single winner', async ({ page, createGameViaApi, joinGameViaApi, submitScoreViaApi, completeGameViaApi }) => {
-      const hostSession = await createGameViaApi('Alice');
-      const player2 = await joinGameViaApi(hostSession.gameCode, 'Bob');
+  test.describe('Results', () => {
+    for (const { title, scores, heading } of [
+      { title: 'names a single winner', scores: [1, 5], heading: 'Alice wins with 1 stroke' },
+      { title: 'shares the win when players tie', scores: [3, 3], heading: 'Alice and Bob tie on 3 strokes' },
+    ]) {
+      test(title, async ({ page, createGameViaApi, joinGameViaApi, submitScoreViaApi, completeGameViaApi }) => {
+        const host = await createGameViaApi('Alice');
+        const guest = await joinGameViaApi(host.gameCode, 'Bob');
+        await submitScoreViaApi(host.gameCode, host.playerId, 1, scores[0]);
+        await submitScoreViaApi(host.gameCode, guest.playerId, 1, scores[1]);
+        await completeGameViaApi(host.gameCode, host.playerId);
 
-      await submitScoreViaApi(hostSession.gameCode, hostSession.playerId, 1, 1);
-      await submitScoreViaApi(hostSession.gameCode, player2.playerId, 1, 5);
+        await page.goto('/');
+        await storeSession(page, host);
+        await page.goto('/game');
 
-      await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
+        await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+        await expect(page.getByRole('list', { name: 'Podium' }).getByRole('listitem')).toHaveCount(2);
+      });
+    }
 
-      await page.goto('/play');
-      await storeSession(page, hostSession);
+    test('a finished round has no actions left, even from an old link', async ({ page, createGameViaApi, completeGameViaApi }) => {
+      const host = await createGameViaApi('TestHost');
+      await completeGameViaApi(host.gameCode, host.playerId);
+      await page.goto('/');
+      await storeSession(page, host);
 
-      await page.goto('/game');
-
-      await expect(page.getByRole('heading', { name: 'Winner' })).toBeVisible();
-      await expect(page.getByText('1 stroke')).toBeVisible();
-    });
-
-    test('shows celebration with tied winners', async ({ page, createGameViaApi, joinGameViaApi, submitScoreViaApi, completeGameViaApi }) => {
-      const hostSession = await createGameViaApi('Alice');
-      const player2 = await joinGameViaApi(hostSession.gameCode, 'Bob');
-
-      await submitScoreViaApi(hostSession.gameCode, hostSession.playerId, 1, 3);
-      await submitScoreViaApi(hostSession.gameCode, player2.playerId, 1, 3);
-
-      await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto('/game');
-
-      await expect(page.getByText('Winners')).toBeVisible();
-      await expect(page.getByText('Alice & Bob')).toBeVisible();
-    });
-
-    test('celebration can be dismissed by clicking', async ({ page, createGameViaApi, completeGameViaApi }) => {
-      const hostSession = await createGameViaApi('SoloPlayer');
-      await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto('/game');
-
-      const celebration = page.getByRole('button', { name: /tap to view full results/i });
-      await expect(celebration).toBeVisible();
-
-      await celebration.click();
-
-      await expect(celebration).not.toBeVisible();
-      await expect(page.getByText('Round Complete')).toBeVisible();
-    });
-  });
-
-  test.describe('Completed Game UI', () => {
-    test('shows Round Complete banner', async ({ page, createGameViaApi, completeGameViaApi }) => {
-      const hostSession = await createGameViaApi('TestHost');
-      await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto('/game');
-
-      const celebration = page.getByRole('button', { name: /tap to view full results/i });
-      if (await celebration.isVisible()) {
-        await celebration.click();
+      for (const path of ['/game', '/submit-score', '/randomise', `/game/${host.gameCode}/host`]) {
+        await page.goto(path);
+        await expect(page.getByText('That’s your round')).toBeVisible();
+        await expect(page.getByText('TestHost')).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page.getByRole('navigation', { name: 'Round actions' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /Invite|Log your sips|Finish/ })).toHaveCount(0);
       }
-
-      await expect(page.getByText('Round Complete')).toBeVisible();
-    });
-
-    test('hides End Round button after completion', async ({ page, createGameViaApi, completeGameViaApi }) => {
-      const hostSession = await createGameViaApi('TestHost');
-      await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto('/game');
-
-      const celebration = page.getByRole('button', { name: /tap to view full results/i });
-      if (await celebration.isVisible()) {
-        await celebration.click();
-      }
-
-      await expect(page.getByRole('button', { name: 'End Round' })).not.toBeVisible();
-    });
-
-    test('hides Invite button after completion', async ({ page, createGameViaApi, completeGameViaApi }) => {
-      const hostSession = await createGameViaApi('TestHost');
-      await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto('/game');
-
-      const celebration = page.getByRole('button', { name: /tap to view full results/i });
-      if (await celebration.isVisible()) {
-        await celebration.click();
-      }
-
-      await expect(page.getByRole('button', { name: /Invite/i })).not.toBeVisible();
-    });
-
-    test('hides score submission link after completion', async ({ page, createGameViaApi, completeGameViaApi }) => {
-      const hostSession = await createGameViaApi('TestHost');
-      await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
-
-      await page.goto('/play');
-      await storeSession(page, hostSession);
-
-      await page.goto('/game');
-
-      const celebration = page.getByRole('button', { name: /tap to view full results/i });
-      if (await celebration.isVisible()) {
-        await celebration.click();
-      }
-
-      await expect(page.getByRole('button', { name: 'Log your sips' })).not.toBeVisible();
+      await page.getByRole('link', { name: 'Host another round' }).click();
+      await expect(page).toHaveURL('/play?mode=host');
     });
   });
 
@@ -193,18 +83,17 @@ test.describe('Complete Game', () => {
       const hostSession = await createGameViaApi('TestHost');
       await completeGameViaApi(hostSession.gameCode, hostSession.playerId);
 
-      await page.goto('/play');
-      await page.getByRole('button', { name: 'Join a Round' }).click();
+      await page.goto('/play?mode=join');
       await page.locator('#join-name').fill('LateJoiner');
       await page.locator('#game-code').fill(hostSession.gameCode);
-      await page.getByRole('button', { name: 'Join the Round' }).click();
+      await page.getByRole('button', { name: 'Join the round' }).click();
 
-      await expect(page.getByText(/completed|ended/i)).toBeVisible();
+      await expect(page.getByText('This round has finished.')).toBeVisible();
     });
   });
 
   test.describe('Host Indicator', () => {
-    test('crown icon visible next to host on leaderboard', async ({ page, createGameViaApi, joinGameViaApi }) => {
+    test('the host is marked on leaderboard', async ({ page, createGameViaApi, joinGameViaApi }) => {
       const hostSession = await createGameViaApi('HostPlayer');
       await joinGameViaApi(hostSession.gameCode, 'RegularPlayer');
 
@@ -215,7 +104,7 @@ test.describe('Complete Game', () => {
 
       // Wait for leaderboard to load first
       await expect(page.getByText('HostPlayer')).toBeVisible();
-      await expect(page.getByTitle('Host', { exact: true })).toBeVisible();
+      await expect(page.getByText('You · Host', { exact: true })).toBeVisible();
     });
   });
 });

@@ -16,11 +16,21 @@ const nextConfig: NextConfig = {
         destination: "/game/rules",
         permanent: false,
       },
+      // These pages became sheets on the round screen.
+      ...[
+        ["/submit-score", "score"],
+        ["/randomise", "wildcard"],
+        ["/game/:code/host", "more"],
+      ].map(([source, sheet]) => ({
+        source,
+        destination: "/game?open=" + sheet,
+        permanent: false,
+      })),
     ];
   },
 };
 
-// The dev badge covers the Course button at narrow Playwright viewports.
+// The dev badge covers the floating bar at narrow Playwright viewports.
 if (process.env.PUBGOLF_E2E === "1") nextConfig.devIndicators = false;
 
 export default nextConfig;

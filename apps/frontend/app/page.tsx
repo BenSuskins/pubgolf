@@ -1,3 +1,4 @@
+import { ResumeRound } from "@/components/ResumeRound";
 import { PlayLinks } from "@/components/PlayLinks";
 import { PracticeHole } from "@/components/PracticeHole";
 import type { Metadata } from "next";
@@ -10,19 +11,19 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const questions = [
   [
     "What is pub golf?",
-    "It’s a pub crawl with a golfing twist. Each hole has a drink and a par. Count your sips, record your score and see who wins.",
+    "It’s a pub crawl with a golfing twist. Each hole has a drink and a par. Count your sips, log them and see who wins.",
   ],
   [
     "How does scoring work?",
-    "Count the sips it takes to finish your drink and record them for each hole. Penalties can replace your score. The lowest total wins.",
+    "Every sip is one stroke. Log how many it took to finish your drink at each hole. If your host turns penalties on, one can replace your sips. The lowest total wins.",
   ],
   [
     "Do we need nine pubs?",
-    "No. Each round has nine holes, but it’s up to your group how many pubs you visit.",
+    "No. A round has nine holes, but you can play them all at your local.",
   ],
   [
     "How do my mates join?",
-    "Share the game code or invite link. Everyone can join and record their scores on their own phone.",
+    "Share the game code or the invite link. Everyone joins and logs their sips on their own phone.",
   ],
 ];
 
@@ -35,47 +36,45 @@ export default function HomePage() {
       />
       <main>
         <ClubHero>
-          <Link href="/play?mode=join" className="club-action btn-gradient">
+          <ResumeRound />
+          <Link href="/play?mode=join" className="btn-main btn-gradient">
             Join a round
           </Link>
-          <Link href="/play?mode=host" className="club-action glass">
-            Host a round →
+          <Link href="/play?mode=host" className="btn-quiet btn-tall">
+            Host a round
           </Link>
-          <p className="club-help">Free to play. No sign-up or download.</p>
+          <p className="text-sm">Free to play. Nothing to download.</p>
         </ClubHero>
         <div className="field-guide">
           <section className="guide-split">
             <div>
-              <p className="eyebrow">The first tee</p>
+              <p className="eyebrow">First time?</p>
               <h2>How to play</h2>
               <p>
-                Set up your round, get your mates together and see who comes out
-                on top.
+                Set up a round, get your mates in and see who comes out on top.
               </p>
               <ol className="guide-steps">
                 <li>
-                  <h3>Make it your round</h3>
+                  <h3>Host a round</h3>
                   <p>
-                    Choose your drinks and pars. Add a pub route if you have
-                    one.
+                    We’ll set up nine drinks and pars. Change any of them, and
+                    add your pubs if you like.
                   </p>
                 </li>
                 <li>
-                  <h3>Bring your mates</h3>
-                  <p>
-                    Share the invite link or let everyone scan your QR code.
-                  </p>
+                  <h3>Get your mates in</h3>
+                  <p>Share the link, or let everyone scan your QR code.</p>
                 </li>
                 <li>
-                  <h3>Play and keep score</h3>
+                  <h3>Log your sips</h3>
                   <p>
-                    One sip counts as one stroke. Try changing the sip count on
-                    the practice hole.
+                    One sip, one stroke. Have a go on the practice hole and see
+                    where you’d finish.
                   </p>
                 </li>
               </ol>
               <Link className="guide-link" href="/how-to-play">
-                Read the full rules →
+                Read the full rules
               </Link>
             </div>
             <PracticeHole />

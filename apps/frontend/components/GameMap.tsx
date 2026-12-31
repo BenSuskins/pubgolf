@@ -9,7 +9,13 @@ import type { PubLocation, RouteData, RouteGeometry } from "@/lib/types";
 interface GameMapProps {
   routeData: RouteData;
   userLocation?: [number, number];
+  selectedHole: number;
+  playedHoles?: number[];
+  onSelect: (hole: number) => void;
 }
+
+/** Keeps the pins clear of the back button and the map credits. */
+const MAP_PADDING = { top: 90, bottom: 56, left: 48, right: 48 };
 
 function createRouteMap(container: HTMLElement, firstPub: PubLocation) {
   const map = createPubMap({
@@ -23,36 +29,16 @@ function createRouteMap(container: HTMLElement, firstPub: PubLocation) {
   return map;
 }
 
-function pubDetail(pub: PubLocation): HTMLElement {
-  const detail = document.createElement("div");
-  const label = document.createElement("p");
-  label.className = "eyebrow";
-  label.textContent = "Hole " + pub.hole;
-  const name = document.createElement("h3");
-  name.textContent = pub.name;
-  const directions = document.createElement("a");
-  directions.href = `https://maps.google.com/maps?daddr=${pub.latitude},${pub.longitude}&directionsmode=walking`;
-  directions.target = "_blank";
-  directions.rel = "noopener noreferrer";
-  directions.textContent = "Walking directions ↗";
-  detail.append(label, name, directions);
-  return detail;
-}
+type Pin = { hole: number; element: HTMLButtonElement };
 
-function pubMarker(pub: PubLocation): maplibregl.Marker {
-  const pin = document.createElement("div");
-  pin.className = "pub-pin";
-  pin.textContent = String(pub.hole);
-  pin.setAttribute("aria-label", "Hole " + pub.hole + " · " + pub.name);
-
-  const popup = new maplibregl.Popup({
-    offset: 25,
-    className: "dark-popup",
-  }).setDOMContent(pubDetail(pub));
-
-  return new maplibregl.Marker({ element: pin })
-    .setLngLat([pub.longitude, pub.latitude])
-    .setPopup(popup);
+function pubPin(pub: PubLocation, onSelect: (hole: number) => void): Pin {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className = "pub-pin";
+  element.textContent = String(pub.hole);
+  element.setAttribute("aria-label", "Hole " + pub.hole + " · " + pub.name);
+  element.addEventListener("click", () => onSelect(pub.hole));
+  return { hole: pub.hole, element };
 }
 
 function userMarker(location: [number, number]): maplibregl.Marker {
@@ -85,9 +71,16 @@ function drawRoute(map: maplibregl.Map, route: RouteGeometry) {
   });
 }
 
-export default function GameMap({ routeData, userLocation }: GameMapProps) {
+export default function GameMap({
+  routeData,
+  userLocation,
+  selectedHole,
+  playedHoles,
+  onSelect,
+}: GameMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const pinsRef = useRef<Pin[]>([]);
 
   useEffect(() => {
     const { pubs, route } = routeData;
@@ -98,7 +91,14 @@ export default function GameMap({ routeData, userLocation }: GameMapProps) {
       pubs[0],
     ));
 
-    const markers = pubs.map(pubMarker);
+    const pins = pubs.map((pub) => pubPin(pub, onSelect));
+    pinsRef.current = pins;
+    const markers = pubs.map((pub, index) =>
+      new maplibregl.Marker({ element: pins[index].element }).setLngLat([
+        pub.longitude,
+        pub.latitude,
+      ]),
+    );
     if (userLocation) markers.push(userMarker(userLocation));
     markers.forEach((marker) => marker.addTo(map));
 
@@ -107,12 +107,22 @@ export default function GameMap({ routeData, userLocation }: GameMapProps) {
     const bounds = new maplibregl.LngLatBounds();
     pubs.forEach((pub) => bounds.extend([pub.longitude, pub.latitude]));
     if (userLocation) bounds.extend(userLocation);
-    map.fitBounds(bounds, { padding: 80 });
+    map.fitBounds(bounds, { padding: MAP_PADDING, maxZoom: 16 });
 
     return () => {
       markers.forEach((marker) => marker.remove());
     };
-  }, [routeData, userLocation]);
+  }, [routeData, userLocation, onSelect]);
+
+  useEffect(() => {
+    for (const { hole, element } of pinsRef.current) {
+      element.setAttribute("aria-pressed", String(hole === selectedHole));
+      element.setAttribute(
+        "data-played",
+        String(playedHoles?.includes(hole) ?? false),
+      );
+    }
+  }, [routeData, userLocation, selectedHole, playedHoles]);
 
   useEffect(() => {
     return () => {

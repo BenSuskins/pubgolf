@@ -18,7 +18,21 @@ const MOTION_PROPS = new Set([
   "animate",
   "exit",
   "transition",
+  // Holds motion values here, which React cannot render as CSS.
+  "style",
 ]);
+
+/** Just enough of a motion value to read back where a gesture left it. */
+function motionValue(initial: number) {
+  let current = initial;
+  return {
+    get: () => current,
+    set: (next: number) => {
+      current = next;
+    },
+    stop: () => {},
+  };
+}
 
 // Forwards everything except the animation props to the native HTML element.
 function createMotionComponent(tag: string) {
@@ -49,6 +63,11 @@ void mock.module("motion/react", () => ({
     },
   ),
   useReducedMotion: () => false,
+  useMotionValue: (initial: number) =>
+    React.useState(() => motionValue(initial))[0],
+  useTransform: () => 1,
+  animate: (value: ReturnType<typeof motionValue>, target: number) =>
+    value.set(target),
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
 }));
 

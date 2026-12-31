@@ -1,46 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getRandomiseOptions, spinWheel, type WheelOption } from "@/lib/api";
+import { useState } from "react";
+import { spinWheel } from "@/lib/api";
 import { ApiError } from "@/lib/apiTransport";
+import { wildcardLabel } from "@/lib/catalogCopy";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { Player, Randomise } from "@/lib/types";
+import { SparkIcon } from "./icons";
 
-const ENDED = "This round has ended, so Wildcard is no longer available.";
-const ALL_PLAYED = "You’ve played every hole.";
+const ENDED = "This round has finished, so you can’t draw a card now.";
+const ALL_PLAYED =
+  "You’ve played every hole, so there’s nothing left to draw for.";
 
 type Props = {
   gameCode: string;
   player: Player;
-  options?: WheelOption[];
   previous?: Randomise;
-  completed?: boolean;
   onDraw?: (result: Randomise) => void;
   onBusy?: (busy: boolean) => void;
+  onClose: () => void;
 };
 
-export function WildcardDeck({ result }: { result?: Randomise }) {
+function WildcardDeck({ result }: { result?: Randomise }) {
   return (
     <span className="deal" data-open={!!result}>
       <span className="deal-card">
         <span className="deal-back" aria-hidden="true">
-          <span className="deal-sun">✦</span>
+          <SparkIcon />
           <span className="font-display">
             WILD
             <br />
             CARD
           </span>
-          <span>✧　✦　✧</span>
         </span>
         <span className="deal-face" aria-hidden={!result}>
           {result && (
             <>
-              <span aria-hidden="true">✦</span>
-              <span className="eyebrow">
-                Your wildcard · Hole {result.hole}
-              </span>
-              <strong className="font-display">{result.result}</strong>
-              <span aria-hidden="true">✦</span>
+              <span>Hole {result.hole}</span>
+              <strong className="font-display">
+                {wildcardLabel(result.result)}
+              </strong>
+              <SparkIcon size={30} />
             </>
           )}
         </span>
@@ -49,39 +49,9 @@ export function WildcardDeck({ result }: { result?: Randomise }) {
   );
 }
 
-function DrawOdds({ initial }: { initial?: WheelOption[] }) {
-  const [options, setOptions] = useState(initial);
-  useEffect(() => {
-    if (initial) return;
-    let active = true;
-    getRandomiseOptions()
-      .then((data) => {
-        if (active) setOptions(data.options);
-      })
-      .catch(() => {
-        if (active) setOptions([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [initial]);
-  const total = options?.reduce((sum, item) => sum + item.optionSize, 0);
-  if (!total) return <div className="draw-odds" aria-hidden="true" />;
-  return (
-    <details className="draw-odds">
-      <summary>Cards and odds</summary>
-      {options?.map((item) => (
-        <div key={item.option}>
-          <span>{item.option}</span>
-          <span>{((100 * item.optionSize) / total).toFixed(1)}%</span>
-        </div>
-      ))}
-    </details>
-  );
-}
-
 function drawErrorMessage(error: unknown): string {
-  if (!(error instanceof Error)) return "Couldn’t draw a card. Try again.";
+  if (!(error instanceof Error))
+    return "We couldn’t draw your card. Try again.";
   const refused = error instanceof ApiError && error.status === 409;
   if (!refused) return error.message;
   if (error.message.includes("completed game")) return ENDED;
@@ -94,11 +64,10 @@ function drawErrorMessage(error: unknown): string {
 export function WildcardDraw({
   gameCode,
   player,
-  options,
   previous,
-  completed,
   onDraw,
   onBusy,
+  onClose,
 }: Props) {
   const [drawn, setDrawn] = useState<Randomise>();
   const [busy, setBusy] = useState(false);
@@ -110,12 +79,12 @@ export function WildcardDraw({
   const unavailable = player.capabilities?.canDrawWildcard === false;
 
   async function draw() {
-    if (unavailable || busy || result || blocked || !hole || completed) return;
+    if (unavailable || busy || result || blocked || !hole) return;
     if (
       getGameCode()?.toLowerCase() !== gameCode.toLowerCase() ||
       getPlayerId() !== player.id
     ) {
-      setError("Round changed. Refresh before drawing.");
+      setError("You’ve switched rounds. Refresh before you draw.");
       return;
     }
     setBusy(true);
@@ -134,33 +103,41 @@ export function WildcardDraw({
     }
   }
 
-  if (!result && (completed || !hole))
-    return <p>{completed ? ENDED : ALL_PLAYED}</p>;
-  const drawLabel = busy ? "Drawing…" : "Draw for hole " + hole;
+  if (!result && !hole) return <p>{ALL_PLAYED}</p>;
   return (
-    <div className="wild-draw">
+    <div className="wild-draw stack" aria-busy={busy}>
+      <WildcardDeck result={result ?? undefined} />
       <p>
         {result
-          ? "Your card is saved. Open My wildcard to see it again."
-          : "One draw per round. Your card applies to your first unplayed hole."}
+          ? `Play this card on hole ${result.hole}. It’s saved here if you need another look.`
+          : "You get one card per round. It changes the rules for your next hole, so pick your moment."}
       </p>
-      <button
-        className="deal-button"
-        onClick={() => void draw()}
-        disabled={unavailable || !!result || busy || blocked}
-        aria-label={result ? "Wildcard used" : "Draw for hole " + hole}
-        aria-busy={busy}
-      >
-        <WildcardDeck result={result ?? undefined} />
-        <span className={result ? "deal-saved" : "btn-gradient"}>
-          {result ? "Wildcard used" : drawLabel}
-        </span>
-      </button>
       <p role="status" className="sr-only">
-        {result && "Hole " + result.hole + " · " + result.result}
+        {result && `Hole ${result.hole}: ${wildcardLabel(result.result)}`}
       </p>
-      {error && !result && <p role="alert">{error}</p>}
-      {!blocked && <DrawOdds initial={options} />}
+      {error && !result && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
+      {result ? (
+        <button
+          type="button"
+          className="btn-main btn-gradient"
+          onClick={onClose}
+        >
+          Back to the round
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="btn-main btn-gradient"
+          onClick={() => void draw()}
+          disabled={unavailable || busy || blocked}
+        >
+          {busy ? "Drawing…" : "Draw a card for hole " + hole}
+        </button>
+      )}
     </div>
   );
 }

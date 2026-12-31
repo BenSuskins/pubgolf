@@ -1,92 +1,71 @@
 import { test, expect, storeSession } from '../fixtures/test-fixtures';
+import type { GameSession } from '../fixtures/test-fixtures';
 import type { Page } from '@playwright/test';
 
-async function openHostPanel(page: Page, session: { gameCode: string; playerId: string; playerName: string }) {
-  await page.goto('/play');
+async function openEvents(page: Page, session: GameSession) {
+  await page.goto('/');
   await storeSession(page, session);
-  await page.goto(`/game/${session.gameCode}/host`);
-  await expect(page.getByText('Host Mode')).toBeVisible();
+  await page.goto('/game?open=more');
+  await page.getByRole('button', { name: /Announce an event/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Announce an event' })).toBeVisible();
 }
 
-test.describe('Host Panel', () => {
-  test('opens on the Events tab, not course setup', async ({ page, createGameViaApi }) => {
-    const hostSession = await createGameViaApi('EventsHost');
-    await openHostPanel(page, hostSession);
+test.describe('Host tools', () => {
+  test('the old host page opens More on the round', async ({ page, createGameViaApi }) => {
+    const host = await createGameViaApi('BookmarkHost');
+    await page.goto('/');
+    await storeSession(page, host);
+    await page.goto(`/game/${host.gameCode}/host`);
 
-    await expect(page.getByText('Trigger an Event')).toBeVisible();
-    await expect(page.getByText('Drinks & Pars')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Events' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    await expect(page.getByRole('dialog', { name: 'More' }).getByText('Host tools')).toBeVisible();
+    // A reload must not bring the sheet back.
+    await expect(page).toHaveURL('/game');
   });
 
-  test('triggers a custom event from the sheet and ends it', async ({
-    page,
-    createGameViaApi,
-  }) => {
-    const hostSession = await createGameViaApi('CustomEventHost');
-    await openHostPanel(page, hostSession);
+  test('announces an event in the host’s own words and ends it', async ({ page, createGameViaApi }) => {
+    await openEvents(page, await createGameViaApi('CustomEventHost'));
 
-    await page.getByRole('button', { name: 'Custom Event' }).click();
-    await expect(page.getByRole('heading', { name: 'Custom Event' })).toBeVisible();
+    await page.getByRole('button', { name: 'Write your own' }).click();
+    await page.getByLabel('What’s it called?').fill('Karaoke break');
+    await page.getByLabel('What should everyone do?').fill('Sing something');
+    await page.getByRole('button', { name: 'Announce it' }).click();
 
-    await page.getByLabel('Event name').fill('Karaoke Break');
-    await page.getByLabel('Description (optional)').fill('Sing something');
-    await page.getByRole('button', { name: 'TRIGGER NOW' }).click();
-
-    // The sheet closes and the event becomes the active banner.
-    await expect(page.getByRole('heading', { name: 'Custom Event' })).toHaveCount(0);
-    await expect(page.getByText('Active Event')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Karaoke Break' })).toBeVisible();
-
-    // The banner is game-wide state, so it follows the host onto the Course tab.
-    await page.getByRole('button', { name: 'Course' }).click();
-    await expect(page.getByRole('heading', { name: 'Karaoke Break' })).toBeVisible();
-
-    await page.getByRole('button', { name: 'End Event' }).click();
-    await expect(page.getByText('Active Event')).toHaveCount(0);
+    await expect(page.getByLabel('What’s it called?')).toHaveCount(0);
+    const banner = page.getByRole('region', { name: 'Live event' });
+    await expect(banner.getByRole('heading', { name: 'Karaoke break is on' })).toBeVisible();
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await banner.getByRole('button', { name: 'End it' }).click();
+    await expect(banner).toHaveCount(0);
   });
 
-  test('dismisses the custom event sheet without triggering', async ({
-    page,
-    createGameViaApi,
-  }) => {
-    const hostSession = await createGameViaApi('CancelSheetHost');
-    await openHostPanel(page, hostSession);
+  test('a preset is previewed first, and only one event runs at a time', async ({ page, createGameViaApi }) => {
+    await openEvents(page, await createGameViaApi('PresetHost'));
+    const photo = page.getByRole('button', { name: /Photo op/ });
 
-    await page.getByRole('button', { name: 'Custom Event' }).click();
-    await page.getByLabel('Event name').fill('Never fired');
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await photo.click();
+    const confirm = page.getByRole('dialog', { name: 'Announce Photo op?' });
+    await confirm.getByRole('button', { name: 'Not now' }).click();
+    await expect(photo).toBeEnabled();
+    await expect(page.getByRole('region', { name: 'Live event' })).toHaveCount(0);
 
-    await expect(page.getByRole('heading', { name: 'Custom Event' })).toHaveCount(0);
-    await expect(page.getByText('Active Event')).toHaveCount(0);
+    await photo.click();
+    await confirm.getByRole('button', { name: 'Announce it' }).click();
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('button', { name: /Announce an event/ }).click();
+    await expect(photo).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Write your own' })).toBeDisabled();
   });
 
-  test('activates a preset event and locks the rest', async ({ page, createGameViaApi }) => {
-    const hostSession = await createGameViaApi('PresetHost');
-    await openHostPanel(page, hostSession);
-
-    await page.getByRole('button', { name: 'Activate' }).first().click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Activate' }).click();
-
-    await expect(page.getByText('Active Event')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'End Event' })).toBeVisible();
-    // Only one event can run at a time, so the other ways to start one are shut off.
-    await expect(page.getByRole('button', { name: 'Custom Event' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Activate' }).first()).toBeDisabled();
-  });
-
-  test('links to the route builder from the Course tab', async ({ page, createGameViaApi }) => {
-    const hostSession = await createGameViaApi('RouteCardHost');
-    await openHostPanel(page, hostSession);
-
-    await page.getByRole('button', { name: 'Course' }).click();
-
-    await expect(page.getByRole('heading', { name: 'Pub route' })).toBeVisible();
-    await expect(page.getByText('No pub route yet')).toBeVisible();
-    await page.getByRole('link', { name: 'Set up →' }).click();
-
-    await expect(page).toHaveURL(/\/game\/route/);
+  test('leads to the route and drink editors', async ({ page, createGameViaApi }) => {
+    const host = await createGameViaApi('EditorHost');
+    await page.goto('/');
+    await storeSession(page, host);
+    await page.goto('/game?open=more');
+    await page.getByRole('link', { name: /Add your pubs/ }).click();
+    await expect(page).toHaveURL('/game/route');
+    await page.goto('/game?open=more');
+    await page.getByRole('link', { name: /Edit drinks and pars/ }).click();
+    await expect(page).toHaveURL('/game/drinks');
   });
 });

@@ -59,10 +59,7 @@ export function ErrorMessage({
 }: ErrorMessageProps) {
   if (variant === "inline") {
     return (
-      <div
-        role="alert"
-        className="flex items-start gap-2 text-[var(--color-error)] text-sm"
-      >
+      <div role="alert" className="notice notice-error">
         {icon && <ErrorIcon />}
         <span>{message}</span>
       </div>

@@ -4,11 +4,12 @@ import { axe, toHaveNoViolations } from "jest-axe";
 import { CreateGameForm } from "@/components/CreateGameForm";
 import { JoinGameForm } from "@/components/JoinGameForm";
 import { Leaderboard } from "@/components/Leaderboard";
-import { WildcardDeck } from "@/components/WildcardDraw";
+import { WildcardDraw } from "@/components/WildcardDraw";
 import { EventBanner } from "@/components/EventBanner";
-import { HostEventsTab } from "@/components/HostEventsTab";
-import { HostCourseTab } from "@/components/HostCourseTab";
-import { CustomEventSheet } from "@/components/CustomEventSheet";
+import { CourseEditor } from "@/components/CourseEditor";
+import { MoreSheet } from "@/components/MoreSheet";
+import { Results } from "@/components/Results";
+import { WriteEvent } from "@/components/WriteEvent";
 import { AddRouteSheet } from "@/components/AddRouteSheet";
 import type { Player, ActiveEvent } from "@/lib/types";
 
@@ -61,6 +62,33 @@ void mock.module("@/lib/api", () => ({
 
 expect.extend(toHaveNoViolations);
 
+const players: Player[] = [
+  {
+    id: "1",
+    name: "Player One",
+    scores: [1, 2, 3, 2, 2, 2, 4, 1, 1],
+    currentHole: 9,
+    rank: 1,
+    holesPlayed: 9,
+    parRelative: 0,
+    totalScore: 18,
+    randomise: null,
+    penalties: [],
+  },
+  {
+    id: "2",
+    name: "Player Two",
+    scores: [1, 3, 2, 2, 2, 2, 4, 1, 1],
+    currentHole: 9,
+    rank: 1,
+    holesPlayed: 9,
+    parRelative: 0,
+    totalScore: 18,
+    randomise: null,
+    penalties: [],
+  },
+];
+
 describe("Accessibility Tests", () => {
   describe("Forms", () => {
     test("CreateGameForm has no accessibility violations", async () => {
@@ -78,32 +106,6 @@ describe("Accessibility Tests", () => {
 
   describe("Components", () => {
     test("Leaderboard has no accessibility violations", async () => {
-      const players: Player[] = [
-        {
-          id: "1",
-          name: "Player One",
-          scores: [1, 2, 3, 2, 2, 2, 4, 1, 1],
-          currentHole: 9,
-          rank: 1,
-          holesPlayed: 9,
-          parRelative: 0,
-          totalScore: 18,
-          randomise: null,
-          penalties: [],
-        },
-        {
-          id: "2",
-          name: "Player Two",
-          scores: [1, 3, 2, 2, 2, 2, 4, 1, 1],
-          currentHole: 9,
-          rank: 1,
-          holesPlayed: 9,
-          parRelative: 0,
-          totalScore: 18,
-          randomise: null,
-          penalties: [],
-        },
-      ];
       const pars = [1, 3, 2, 2, 2, 2, 4, 1, 1];
 
       const { container } = render(
@@ -115,7 +117,14 @@ describe("Accessibility Tests", () => {
 
     test("Wildcard card has no accessibility violations", async () => {
       const { container } = render(
-        <WildcardDeck result={{ hole: 2, result: "Free Choice" }} />,
+        <WildcardDraw
+          gameCode="ABCD"
+          player={{
+            ...players[0],
+            randomise: { hole: 2, result: "Free Choice" },
+          }}
+          onClose={() => {}}
+        />,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -134,49 +143,64 @@ describe("Accessibility Tests", () => {
       expect(results).toHaveNoViolations();
     });
 
-    test("HostEventsTab has no accessibility violations", async () => {
+    test("MoreSheet has no accessibility violations", async () => {
       const { container } = render(
-        <HostEventsTab
-          events={[
-            { id: "photo-op", title: "Photo Op", description: "Group photo" },
-          ]}
-          activeEvent={null}
-          activatingEventId={null}
-          onActivate={() => {}}
-          onOpenCustomEvent={() => {}}
+        <MoreSheet
+          game={{
+            gameId: "1",
+            gameCode: "ABCD",
+            status: "ACTIVE",
+            hostPlayerId: "1",
+            activeEvent: null,
+            holes: [],
+            players,
+          }}
+          pubs={[]}
+          penalties={[]}
+          initialEvents={[]}
+          actions={{
+            canInvitePlayers: true,
+            canEditCourse: true,
+            canEndRound: true,
+            canDrawWildcard: true,
+            canSubmitScore: true,
+            canTriggerEvent: true,
+          }}
+          onChange={() => {}}
+          onInvite={() => {}}
+          onCourse={() => {}}
+          onClose={() => {}}
         />,
       );
-      const results = await axe(container);
-      expect(results).toHaveNoViolations();
+      expect(await axe(container)).toHaveNoViolations();
     });
 
-    test("HostCourseTab has no accessibility violations", async () => {
+    test("CourseEditor has no accessibility violations", async () => {
       const { container } = render(
-        <HostCourseTab
-          pubs={[
-            {
-              hole: 1,
-              name: "Crown & Anchor",
-              latitude: 51.5,
-              longitude: -0.1,
-            },
-          ]}
-          course={[
-            { hole: 1, par: 4, drinks: { "Ale Trail": "Espresso Martini" } },
-          ]}
-          onSaveCourse={async () => {}}
+        <CourseEditor
+          holes={[{ hole: 1, par: 4, drinks: { Ale: "Stout", Soft: "Cola" } }]}
+          onSave={async () => {}}
         />,
       );
-      const results = await axe(container);
-      expect(results).toHaveNoViolations();
+      expect(await axe(container)).toHaveNoViolations();
     });
 
-    test("CustomEventSheet has no accessibility violations", async () => {
+    test("WriteEvent has no accessibility violations", async () => {
       const { container } = render(
-        <CustomEventSheet onTrigger={async () => {}} onClose={() => {}} />,
+        <WriteEvent
+          onAnnounce={async () => {}}
+          onBusy={() => {}}
+          onDone={() => {}}
+        />,
       );
-      const results = await axe(container);
-      expect(results).toHaveNoViolations();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    test("Results has no accessibility violations", async () => {
+      const { container } = render(
+        <Results players={players} pars={[1]} currentPlayerId="1" />,
+      );
+      expect(await axe(container)).toHaveNoViolations();
     });
 
     test("AddRouteSheet has no accessibility violations", async () => {
