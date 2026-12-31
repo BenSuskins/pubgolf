@@ -2,9 +2,9 @@
 
 import { roundRules, type RoundConfig } from "@/lib/roundRules";
 import { capabilities } from "@/lib/capabilities";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { getRoute } from "@/lib/api";
+import { usePubRoute } from "@/hooks/usePubRoute";
 import { useLiveRound } from "@/hooks/useLiveRound";
 import { usePenaltyOptions } from "@/hooks/usePenaltyOptions";
 import { Scoring } from "@/components/Scoring";
@@ -21,19 +21,6 @@ type Props = {
   playerId: string;
   config?: RoundConfig;
 };
-
-function usePubs(gameCode: string, initial?: PubLocation[]): PubLocation[] {
-  const [pubs, setPubs] = useState(initial ?? []);
-
-  useEffect(() => {
-    if (initial) return;
-    getRoute(gameCode)
-      .then((route) => setPubs(route.pubs))
-      .catch(() => setPubs([]));
-  }, [gameCode, initial]);
-
-  return pubs;
-}
 
 function RoundWarning({
   message,
@@ -84,7 +71,10 @@ export default function GameScreen({
   );
   const rules = roundRules(config, game);
   const penalties = usePenaltyOptions(rules.penalties ?? null);
-  const pubs = usePubs(game.gameCode, initialPubs);
+  const { pubs, refresh: refreshRoute } = usePubRoute(
+    game.gameCode,
+    initialPubs,
+  );
 
   const currentPlayer = players.find((p) => p.id === playerId);
   const canScore =
@@ -101,6 +91,7 @@ export default function GameScreen({
         game={game}
         player={currentPlayer}
         pubs={pubs}
+        onCourseOpened={refreshRoute}
         penalties={penalties}
         onChange={update}
         onScore={

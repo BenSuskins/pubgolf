@@ -35,6 +35,39 @@ test('walking directions follow the player’s current pub without leaving the l
   await expect(directions).toHaveCount(0);
 });
 
+test('guests see added and changed pub routes without reloading the round', async ({
+  page, createGameViaApi, joinGameViaApi,
+}) => {
+  const host = await createGameViaApi('Route host');
+  const guest = await joinGameViaApi(host.gameCode, 'Route guest');
+  await page.goto('/play');
+  await storeSession(page, guest);
+  await page.goto('/game');
+  await expect(page.getByRole('heading', { name: 'Hole 1', exact: true })).toBeVisible();
+
+  await saveTestRoute(host);
+  await page.getByRole('button', { name: 'Course', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Pub route' });
+  await expect(dialog.getByRole('heading', { name: 'Hole 1 · Pub 1' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  const directions = page.getByRole('link', { name: /Walking directions to Pub 1/ });
+  await expect(directions).toHaveAttribute('href', /destination=51\.51%2C-0\.09/);
+
+  await saveTestRoute(host, 'Updated pub', 51.52);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const updated = page.getByRole('link', { name: /Walking directions to Updated pub 1/ });
+  await expect(updated).toHaveAttribute('href', /destination=51\.52%2C-0\.09/);
+  await expect(directions).toHaveCount(0);
+
+  await page.route('**/api/v1/games/*/route', route => route.fulfill({ status: 503 }));
+  const failed = page.waitForResponse(response => response.url().endsWith('/route') && response.status() === 503);
+  await page.getByRole('button', { name: 'Pub route', exact: true }).click();
+  await failed;
+  await expect(dialog.getByRole('heading', { name: 'Hole 1 · Updated pub 1' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(updated).toBeVisible();
+});
+
 test('players can inspect every drink track, follow a mapped route and return to scoring', async ({
   page, createGameViaApi, joinGameViaApi,
 }) => {
