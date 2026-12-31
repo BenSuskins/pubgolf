@@ -93,3 +93,34 @@ test('a delayed REST refresh does not replace a newer live score', async ({ page
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(row).toHaveText(updated!);
 });
+
+test('scorecard keeps all nine hole actions at least 44px and edits the intended hole on narrow screens', async ({
+  page, createGameViaApi, joinGameViaApi, submitScoreViaApi,
+}) => {
+  const host = await createGameViaApi('Tap target host');
+  await joinGameViaApi(host.gameCode, 'Read only player');
+  await submitScoreViaApi(host.gameCode, host.playerId, 1, 0);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/play');
+  await storeSession(page, host);
+  await page.goto('/game');
+  const scorecard = page.getByRole('group', { name: 'Tap target host scorecard' });
+  const holes = scorecard.getByRole('button');
+  await expect(holes).toHaveCount(9);
+  await page.getByRole('button', { name: /Read only player/ }).click();
+  await expect(page.getByRole('group', { name: 'Read only player scorecard' }).getByRole('button')).toHaveCount(0);
+  for (const scale of [100, 200]) {
+    await page.evaluate(value => { document.documentElement.style.fontSize = value + '%'; }, scale);
+    const boxes = await holes.evaluateAll(cells => cells.map(cell => {
+      const rect = cell.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }));
+    expect(boxes.every(box => box.width >= 44 && box.height >= 44)).toBe(true);
+    expect(await scorecard.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = '100%'; });
+  await scorecard.getByRole('button', { name: 'Hole 1, score 0, edit' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Increment' }).click();
+  await page.getByRole('button', { name: 'Update score' }).click();
+  await expect(scorecard.getByRole('button', { name: 'Hole 1, score 1, edit' })).toBeVisible();
+});

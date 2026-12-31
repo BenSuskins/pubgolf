@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import type { Player, PenaltyType } from "@/lib/types";
+import type { Player, Penalty, PenaltyType, Randomise } from "@/lib/types";
 import { PENALTY_EMOJI_MAP } from "@/lib/types";
 import { hasPlayedHole, formatParRelative } from "@/lib/scoring";
 import {
@@ -38,9 +38,29 @@ interface HoleStripProps {
   pars: number[];
 }
 
+function holeActionLabel(
+  hole: number,
+  score: number | null,
+  penalty: Penalty | undefined,
+  wildcard: Randomise | null,
+) {
+  return [
+    "Hole " + hole,
+    score === null ? "not played" : "score " + score + ", edit",
+    penalty && penalty.type + " penalty",
+    wildcard && "Wildcard: " + wildcard.result,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 function HoleStrip({ player, pars, onScore }: HoleStripProps) {
   return (
-    <div className="flex gap-1 mt-0.5 pt-2 pb-2 border-t border-[var(--color-border-gold)]/40">
+    <div
+      className="scorecard-holes"
+      role="group"
+      aria-label={player.name + " scorecard"}
+    >
       {player.scores.map((score, holeIndex) => {
         const holeNumber = holeIndex + 1;
         const wildcard =
@@ -58,48 +78,47 @@ function HoleStrip({ player, pars, onScore }: HoleStripProps) {
             }
             aria-label={
               onScore
-                ? "Hole " +
-                  holeNumber +
-                  (isPlayed ? ", score " + score + ", edit" : ", not played")
+                ? holeActionLabel(holeNumber, score, penalty, wildcard)
                 : undefined
             }
             onClick={onScore ? () => onScore(holeNumber) : undefined}
           >
-            <div className="text-[0.6875rem] text-[var(--color-text-secondary)]">
-              {holeNumber}
-            </div>
-            <div
-              className={`font-display text-sm ${
+            <span className="score-hole-number">{holeNumber}</span>
+            <span
+              className={`font-display score-hole-value ${
                 isPlayed
                   ? scoreColor(score as number, pars[holeIndex])
-                  : "text-[var(--color-text-faint)]"
+                  : "text-[var(--color-text-secondary)]"
               }`}
             >
               {score ?? "–"}
-            </div>
+            </span>
             {penalty && (
-              <div
-                className="text-sm leading-none mt-0.5"
+              <span
+                className="text-sm leading-none"
                 role="img"
                 aria-label={`${penalty.type} penalty on hole ${holeNumber}`}
                 title={`${penalty.type} +${penalty.points}`}
               >
                 {PENALTY_EMOJI_MAP[penalty.type as PenaltyType]}
-              </div>
+              </span>
             )}
             {wildcard && (
-              <div title={`Wildcard: ${wildcard.result}`}>
-                <div
-                  className="text-sm leading-none mt-0.5"
+              <span
+                title={`Wildcard: ${wildcard.result}`}
+                className="score-hole-wildcard"
+              >
+                <span
+                  className="text-sm leading-none"
                   role="img"
                   aria-label={`Wildcard: ${wildcard.result}`}
                 >
                   🎲
-                </div>
-                <div className="text-[8px] text-[var(--color-accent)] leading-tight mt-0.5">
+                </span>
+                <span className="score-hole-wildcard-label">
                   {wildcard.result}
-                </div>
-              </div>
+                </span>
+              </span>
             )}
           </Cell>
         );
@@ -198,7 +217,7 @@ function LeaderboardRow({
       className="list-none"
     >
       <div
-        className={`rounded-[14px] px-3 py-0.5 ${
+        className={`scorecard-container rounded-[14px] px-3 py-0.5 ${
           isLeader ? "surface-gold" : "glass"
         } ${isCurrentPlayer ? "ring-1 ring-[var(--color-primary)]/40" : ""}`}
       >
