@@ -15,7 +15,7 @@
     "test:coverage": "bun test --coverage"
   },
   "dependencies": {
-    "maplibre-gl": "^6.23.0",
+    "maplibre-gl": "^6.23.1",
     "motion": "^15.0.3",
     "next": "^16.5.3",
     "react": "19.3.1",
