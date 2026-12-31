@@ -167,7 +167,6 @@ describe("Accessibility Tests", () => {
             canTriggerEvent: true,
           }}
           onChange={() => {}}
-          onInvite={() => {}}
           onCourse={() => {}}
           onClose={() => {}}
         />,

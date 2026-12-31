@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useGameStream } from "@/hooks/useGameStream";
 import { InviteTicket } from "@/components/InviteTicket";
 import { PlayerChips } from "@/components/PlayerChips";
-import { MapIcon } from "@/components/icons";
 import { MenuItem, MenuList } from "@/components/ui/MenuList";
 import type { GameState } from "@/lib/types";
 
@@ -39,7 +38,6 @@ export function RoundInvite({ initialGame }: { initialGame: GameState }) {
         {active && (
           <MenuList>
             <MenuItem
-              icon={<MapIcon />}
               title="Add your pubs"
               detail="Optional. Puts all nine stops on a map."
               href="/game/route"

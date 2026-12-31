@@ -29,7 +29,7 @@ test.describe('Create Game', () => {
     await expect(page).toHaveURL('/play?mode=host');
   });
 
-  test('the pub route is set up from More', async ({ page }) => {
+  test('the pub route is set up from the course', async ({ page }) => {
     await page.goto('/');
 
     await page.getByRole('main').getByRole('link', { name: 'Host a round' }).first().click();
@@ -41,7 +41,8 @@ test.describe('Create Game', () => {
     await expect(page).toHaveURL('/game');
 
     await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('dialog').getByRole('link', { name: /Add your pubs/ }).click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Course', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Course' }).getByRole('link', { name: 'Add your pubs' }).click();
 
     await expect(page).toHaveURL('/game/route');
     await expect(page.getByRole('heading', { name: 'Add your pubs' })).toBeVisible();
@@ -87,7 +88,10 @@ test('invite shows live arrivals and round settings survive joining', async ({ p
   await expect(page.getByRole('region', { name: '1 mate is in' }).getByText('Aria')).toBeVisible();
   await page.getByRole('link', { name: 'Go to the round' }).click();
   await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /wildcard/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Course', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /wildcard/i })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Log your sips' }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByText('Tequila')).toBeVisible();

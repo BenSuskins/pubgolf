@@ -6,7 +6,6 @@ import { useDialogDismiss } from "@/hooks/useDialogDismiss";
 import { overlayVariants } from "@/lib/animations";
 import { eventCopy } from "@/lib/catalogCopy";
 import type { ActiveEvent } from "@/lib/types";
-import { AnnounceIcon } from "./icons";
 
 interface EventNotificationOverlayProps {
   event: ActiveEvent;
@@ -39,9 +38,6 @@ export function EventNotificationOverlay({
       exit="exit"
       variants={overlayVariants}
     >
-      <span className="event-alert-icon">
-        <AnnounceIcon size={52} />
-      </span>
       <p className="eyebrow">From your host</p>
       <h2 id="event-title" className="font-display">
         {title}

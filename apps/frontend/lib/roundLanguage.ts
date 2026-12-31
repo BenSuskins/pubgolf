@@ -5,7 +5,6 @@ export const roundLabels = {
   gameCode: "Game code",
   invite: "Invite your mates",
   more: "More",
-  route: "Route",
   pubRoute: "Pub route",
   course: "Course",
   wildcard: "Wildcard",

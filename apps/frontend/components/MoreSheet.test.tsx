@@ -38,6 +38,8 @@ const { MoreSheet } = await import("./MoreSheet");
 
 const onClose = mock();
 const onChange = mock();
+const onCourse = mock();
+const onWildcard = mock();
 
 function open(isHost = true, activeEvent: GameState["activeEvent"] = null) {
   render(
@@ -55,8 +57,8 @@ function open(isHost = true, activeEvent: GameState["activeEvent"] = null) {
         canSubmitScore: true,
       }}
       onChange={onChange}
-      onInvite={mock()}
-      onCourse={mock()}
+      onCourse={onCourse}
+      onWildcard={onWildcard}
       onClose={onClose}
     />,
   );
@@ -72,13 +74,20 @@ beforeEach(() => {
     spy.mockClear();
 });
 
+test("leads to the course and the wildcard", async () => {
+  open(false);
+  await press(/^Course$/);
+  expect(onCourse).toHaveBeenCalled();
+  await press(/^Wildcard$/);
+  expect(onWildcard).toHaveBeenCalled();
+});
+
 test("keeps the host tools from everyone else", () => {
   open(false);
   expect(screen.getByRole("button", { name: /House rules/ })).toBeVisible();
   expect(
-    screen.getByRole("button", { name: /Invite your mates/ }),
-  ).toBeVisible();
-  expect(screen.queryByText("Host tools")).toBeNull();
+    screen.queryByRole("button", { name: /Announce an event/ }),
+  ).toBeNull();
   expect(screen.queryByRole("button", { name: /Finish the round/ })).toBeNull();
 });
 

@@ -95,16 +95,16 @@ test.describe('Complete Game', () => {
   test.describe('Host Indicator', () => {
     test('the host is marked on leaderboard', async ({ page, createGameViaApi, joinGameViaApi }) => {
       const hostSession = await createGameViaApi('HostPlayer');
-      await joinGameViaApi(hostSession.gameCode, 'RegularPlayer');
+      const guest = await joinGameViaApi(hostSession.gameCode, 'RegularPlayer');
 
       await page.goto('/play');
-      await storeSession(page, hostSession);
+      await storeSession(page, guest);
 
       await page.goto('/game');
 
-      // Wait for leaderboard to load first
-      await expect(page.getByText('HostPlayer')).toBeVisible();
-      await expect(page.getByText('You · Host', { exact: true })).toBeVisible();
+      const leaderboard = page.getByRole('list', { name: 'Leaderboard' });
+      await expect(leaderboard.getByRole('button', { name: /HostPlayer Host/ })).toBeVisible();
+      await expect(leaderboard.getByRole('button', { name: /RegularPlayer You/ })).toBeVisible();
     });
   });
 });

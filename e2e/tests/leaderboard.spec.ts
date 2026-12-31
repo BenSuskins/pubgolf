@@ -94,7 +94,7 @@ test('a delayed REST refresh does not replace a newer live score', async ({ page
   await expect(row).toHaveText(updated!);
 });
 
-test('scorecard keeps all nine hole actions at least 44px and edits the intended hole on narrow screens', async ({
+test('scorecard keeps all nine holes on one row, wraps for enlarged text and edits the intended hole on narrow screens', async ({
   page, createGameViaApi, joinGameViaApi, submitScoreViaApi,
 }) => {
   const host = await createGameViaApi('Tap target host');
@@ -113,9 +113,11 @@ test('scorecard keeps all nine hole actions at least 44px and edits the intended
     await page.evaluate(value => { document.documentElement.style.fontSize = value + '%'; }, scale);
     const boxes = await holes.evaluateAll(cells => cells.map(cell => {
       const rect = cell.getBoundingClientRect();
-      return { width: rect.width, height: rect.height };
+      return { top: Math.round(rect.top), width: rect.width, height: rect.height };
     }));
-    expect(boxes.every(box => box.width >= 44 && box.height >= 44)).toBe(true);
+    const enlarged = scale > 100;
+    expect(new Set(boxes.map(box => box.top)).size > 1).toBe(enlarged);
+    expect(boxes.every(box => box.width >= (enlarged ? 44 : 24) && box.height >= 44)).toBe(true);
     expect(await scorecard.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '100%'; });

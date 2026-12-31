@@ -9,18 +9,9 @@ import type {
   PlayerCapabilities,
   PubLocation,
 } from "@/lib/types";
-import { shortPubName } from "@/lib/walking";
+import { roundLabels as labels } from "@/lib/roundLanguage";
 import { HouseRules } from "./HouseRules";
 import { WriteEvent } from "./WriteEvent";
-import {
-  AnnounceIcon,
-  DrinkIcon,
-  FlagIcon,
-  InviteIcon,
-  MapIcon,
-  ProblemIcon,
-  RulesIcon,
-} from "./icons";
 import { BottomSheet } from "./ui/BottomSheet";
 import { ErrorMessage } from "./ui/ErrorMessage";
 import { MenuItem, MenuList } from "./ui/MenuList";
@@ -32,8 +23,9 @@ type Props = {
   actions: PlayerCapabilities;
   penalties: PenaltyOption[];
   onChange: (game: GameState) => void;
-  onInvite: () => void;
   onCourse: () => void;
+  /** Missing when wildcards are off or there is nothing left to draw. */
+  onWildcard?: () => void;
   onClose: () => void;
 };
 
@@ -66,82 +58,52 @@ function useHostEvents(
   return { events, failed };
 }
 
-function routeSummary(pubs: PubLocation[]) {
-  if (!pubs.length) return "Optional. Puts all nine stops on a map.";
-  const first = shortPubName(pubs[0].name);
-  const last = shortPubName(pubs[pubs.length - 1].name);
-  return `${pubs.length} pubs, ${first} to ${last}`;
-}
-
+/**
+ * Keep this short. Editing the pubs and drinks lives in the course sheet, and
+ * inviting players in the page header.
+ */
 function Overview({
   pubs,
   actions,
-  onInvite,
+  onCourse,
+  onWildcard,
   onOpen,
-}: Pick<Props, "pubs" | "actions" | "onInvite"> & {
+}: Pick<Props, "pubs" | "actions" | "onCourse" | "onWildcard"> & {
   onOpen: (view: View) => void;
 }) {
-  const isHost = actions.canEditCourse;
   return (
     <>
       <MenuList>
         <MenuItem
-          icon={<RulesIcon />}
-          title="House rules"
-          detail="Scoring, penalties and wildcards"
-          onClick={() => onOpen("rules")}
+          title={pubs.length ? labels.pubRoute : labels.course}
+          onClick={onCourse}
         />
-        {!isHost && actions.canInvitePlayers && (
+        {onWildcard && (
+          <MenuItem title={labels.wildcard} onClick={onWildcard} />
+        )}
+        <MenuItem title="House rules" onClick={() => onOpen("rules")} />
+        {actions.canEditCourse && (
           <MenuItem
-            icon={<InviteIcon />}
-            title="Invite your mates"
-            detail="Share the code or the link"
-            onClick={onInvite}
+            title="Announce an event"
+            onClick={() => onOpen("events")}
           />
         )}
-        <MenuItem
-          icon={<ProblemIcon />}
-          title="Report a problem"
-          detail="Tell us if something looks off"
-          href={PROBLEM_HREF}
-        />
-      </MenuList>
-      {isHost && (
-        <section className="stack-tight">
-          <h3 className="eyebrow">Host tools</h3>
-          <MenuList label="Host tools">
-            <MenuItem
-              icon={<AnnounceIcon />}
-              title="Announce an event"
-              detail="Set everyone a quick challenge"
-              onClick={() => onOpen("events")}
-            />
-            <MenuItem
-              icon={<MapIcon />}
-              title={pubs.length ? "Edit the pub route" : "Add your pubs"}
-              detail={routeSummary(pubs)}
-              href="/game/route"
-            />
-            <MenuItem
-              icon={<DrinkIcon />}
-              title="Edit drinks and pars"
-              detail="Change what’s played at each hole"
-              href="/game/drinks"
-            />
-          </MenuList>
-        </section>
-      )}
-      {actions.canEndRound && (
-        <MenuList>
+        {actions.canEndRound && (
           <MenuItem
             danger
-            icon={<FlagIcon />}
             title="Finish the round"
-            detail="Locks the scores and crowns a winner"
             onClick={() => onOpen("finish")}
           />
-        </MenuList>
-      )}
+        )}
+      </MenuList>
+      <a
+        className="btn-text more-problem"
+        href={PROBLEM_HREF}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Report a problem
+      </a>
     </>
   );
 }
@@ -336,8 +298,8 @@ export function MoreSheet({
   initialEvents,
   penalties,
   onChange,
-  onInvite,
   onCourse,
+  onWildcard,
   onClose,
 }: Props) {
   const [view, setView] = useState<View>("more");
@@ -380,7 +342,8 @@ export function MoreSheet({
           <Overview
             pubs={pubs}
             actions={actions}
-            onInvite={onInvite}
+            onCourse={onCourse}
+            onWildcard={onWildcard}
             onOpen={open}
           />
         )}
