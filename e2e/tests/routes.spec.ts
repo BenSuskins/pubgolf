@@ -1,53 +1,21 @@
 import { test, expect } from '../fixtures/test-fixtures';
 
-test.describe('Routes on How To Play', () => {
-  test('displays the default course', async ({ page }) => {
-    await page.goto('/how-to-play');
+test('How to play lists every hole of the default course', async ({ page }) => {
+  await page.goto('/how-to-play');
+  const course = page.getByRole('list', { name: 'The starting course' });
+  await expect(course.getByRole('listitem')).toHaveCount(9);
+  await expect(course.getByText(/^Par \d+$/)).toHaveCount(9);
+  for (const drink of ['Tequila', 'Sambuca', 'VK', 'Smirnoff Ice']) {
+    await expect(course.getByText(drink, { exact: true })).toBeVisible();
+  }
+  await expect(course.locator('.track-badge').filter({ hasText: 'Track A' })).toHaveCount(9);
+});
 
-    await expect(page.getByRole('heading', { name: /The Course/i })).toBeVisible();
+test('the guide leads home, and a round’s own rules lead back to the round', async ({ authenticatedPage: page }) => {
+  await page.goto('/how-to-play');
+  await page.getByRole('link', { name: 'Pub Golf home' }).click();
+  await expect(page).toHaveURL(/\/$/);
 
-    await expect(page.getByText('Tequila')).toBeVisible();
-    await expect(page.getByText('Sambuca')).toBeVisible();
-
-    await expect(page.getByRole('columnheader', { name: 'Track A' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Track B' })).toBeVisible();
-  });
-
-  test('displays all 9 holes', async ({ page }) => {
-    await page.goto('/how-to-play');
-
-    const table = page.locator('table');
-    for (let i = 1; i <= 9; i++) {
-      await expect(
-        table.getByRole('cell', { name: String(i), exact: true }).first()
-      ).toBeVisible();
-    }
-  });
-
-  test('displays par values for each hole', async ({ page }) => {
-    await page.goto('/how-to-play');
-
-    await expect(page.getByRole('columnheader', { name: 'Par' })).toBeVisible();
-  });
-
-  test('displays drinks for last hole', async ({ page }) => {
-    await page.goto('/how-to-play');
-
-    await expect(page.getByText('VK')).toBeVisible();
-    await expect(page.getByText('Smirnoff Ice')).toBeVisible();
-  });
-
-  test('back link returns home when not opened from a game', async ({ page }) => {
-    await page.goto('/how-to-play');
-
-    await page.getByRole('link', { name: /back to home/i }).click();
-
-    await expect(page).toHaveURL(/\/$/);
-  });
-
-  test('back link returns to the scoreboard when opened from a game', async ({ authenticatedPage: page }) => {
-    await page.goto('/how-to-play?from=game');
-
-    await expect(page.getByRole('link', { name: /back to leaderboard/i })).toBeVisible();
-  });
+  await page.goto('/how-to-play?from=game');
+  await expect(page.getByRole('link', { name: 'Back to the round' })).toBeVisible();
 });

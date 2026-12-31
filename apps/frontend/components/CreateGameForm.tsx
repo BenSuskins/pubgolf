@@ -2,13 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createGame } from "@/lib/api";
+import { createGame, type PenaltyOption } from "@/lib/api";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 import { ErrorMessage } from "./ui/ErrorMessage";
 
-type Props = { trackCount?: number; penaltyNames?: string[] };
+type Props = { trackCount?: number; penalties?: PenaltyOption[] };
+
+function penaltyDetail(penalties?: PenaltyOption[]) {
+  if (!penalties?.length) return "Take a penalty score for a drink you skip.";
+  const costs = penalties.map(
+    ({ name, points }) => `${name}: ${points} strokes.`,
+  );
+  return ["For a drink you don’t finish.", ...costs].join(" ");
+}
 
 type RoundOptions = {
   singleTrack: boolean;
@@ -20,7 +27,7 @@ type RoundSettingsProps = {
   options: RoundOptions;
   onChange: (options: RoundOptions) => void;
   trackCount: number;
-  penaltyNames?: string[];
+  penalties?: PenaltyOption[];
   disabled: boolean;
 };
 
@@ -28,32 +35,30 @@ function RoundSettings({
   options,
   onChange,
   trackCount,
-  penaltyNames,
+  penalties,
   disabled,
 }: RoundSettingsProps) {
   const settings = [
     [
       "singleTrack",
-      "Drink track B",
-      "Offer a second drink choice at each hole.",
+      "Two drinks to choose from",
+      "Everyone picks track A or B and sticks with it.",
     ],
+    ["penaltiesDisabled", "Penalties", penaltyDetail(penalties)],
     [
-      "penaltiesDisabled",
-      "Penalties",
-      penaltyNames?.length
-        ? `Allow ${penaltyNames.join(" or ")} instead of a sip count.`
-        : "Allow Skip and Chunder instead of a sip count.",
+      "wildcardsDisabled",
+      "Wildcards",
+      "Everyone gets one card to draw during the round.",
     ],
-    ["wildcardsDisabled", "Wildcards", "Give each player one card per round."],
   ] as const;
 
   return (
     <fieldset className="club-options" disabled={disabled}>
-      <legend className="eyebrow">Round settings</legend>
+      <legend className="eyebrow">House rules</legend>
       {settings
         .filter(([key]) => {
           if (key === "singleTrack") return trackCount > 1;
-          if (key === "penaltiesDisabled") return penaltyNames?.length !== 0;
+          if (key === "penaltiesDisabled") return penalties?.length !== 0;
           return true;
         })
         .map(([key, title, detail]) => (
@@ -77,10 +82,10 @@ function RoundSettings({
   );
 }
 
-export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
+export function CreateGameForm({ trackCount = 2, penalties }: Props = {}) {
   const [options, setOptions] = useState({
     singleTrack: trackCount === 1,
-    penaltiesDisabled: penaltyNames?.length === 0,
+    penaltiesDisabled: penalties?.length === 0,
     wildcardsDisabled: false,
   });
   const [name, setName] = useState("");
@@ -94,7 +99,7 @@ export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
     setError("");
 
     if (name.trim().length < 2) {
-      setError("Enter a name with at least 2 characters.");
+      setError("Your name needs at least 2 letters.");
       return;
     }
 
@@ -108,7 +113,7 @@ export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
       setError(
         err instanceof Error
           ? err.message
-          : "Couldn't start the round. Try again.",
+          : "We couldn’t start your round. Try again.",
       );
     } finally {
       setLoading(false);
@@ -116,10 +121,11 @@ export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
   };
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
+    <form onSubmit={(event) => void handleSubmit(event)} className="stack">
       <Input
         id="create-name"
-        label="Your Name"
+        label="Your name"
+        autoComplete="nickname"
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -132,23 +138,20 @@ export function CreateGameForm({ trackCount = 2, penaltyNames }: Props = {}) {
         options={options}
         onChange={setOptions}
         trackCount={trackCount}
-        penaltyNames={penaltyNames}
+        penalties={penalties}
         disabled={loading}
       />
-      <p className="text-sm text-[var(--color-text-secondary)]">
-        Edit drinks, pars and the pub route in Host mode after creating your
-        round.
+      <p className="text-sm">
+        You can set the drinks, pars and pubs once your round is ready.
       </p>
-      {error && <ErrorMessage message={error} variant="inline" />}
-      <Button
+      {error && <ErrorMessage message={error} />}
+      <button
         type="submit"
         disabled={loading}
-        loading={loading}
-        size="lg"
-        className="w-full text-xl"
+        className="btn-main btn-gradient"
       >
-        {loading ? "Creating..." : "Tee off →"}
-      </Button>
+        {loading ? "Setting up…" : "Start the round"}
+      </button>
     </form>
   );
 }

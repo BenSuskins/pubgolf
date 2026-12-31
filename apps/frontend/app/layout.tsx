@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anton, Space_Grotesk } from "next/font/google";
 import Link from "next/link";
 import { Toaster } from "sonner";
+import { PROBLEM_HREF } from "@/lib/constants";
 import "./globals.css";
 
 const anton = Anton({
@@ -78,34 +79,15 @@ export default function RootLayout({
         className={`${anton.variable} ${spaceGrotesk.variable} antialiased min-h-screen flex flex-col`}
       >
         <div className="flex-1">{children}</div>
-        <footer className="text-center space-y-1 py-4">
-          <p className="text-[11px] text-[var(--color-text-faint)] space-x-1">
-            <a
-              href="https://github.com/BenSuskins/pubgolf/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[var(--color-text-secondary)] hover:underline"
-            >
-              Report an issue
+        <footer className="site-footer">
+          <nav aria-label="About Pub Golf">
+            <a href={PROBLEM_HREF} target="_blank" rel="noopener noreferrer">
+              Report a problem
             </a>
-            <span>·</span>
-            <Link
-              href="/terms"
-              className="hover:text-[var(--color-text-secondary)] hover:underline"
-            >
-              Terms & Conditions
-            </Link>
-            <span>·</span>
-            <Link
-              href="/privacy"
-              className="hover:text-[var(--color-text-secondary)] hover:underline"
-            >
-              Privacy Policy
-            </Link>
-          </p>
-          <p className="text-[10.5px] text-[var(--color-text-faintest)]">
-            © 2026 Ben Suskins · Pub Golf
-          </p>
+            <Link href="/terms">Terms &amp; Conditions</Link>
+            <Link href="/privacy">Privacy Policy</Link>
+          </nav>
+          <p>© 2026 Ben Suskins · Pub Golf</p>
         </footer>
         <Toaster />
       </body>

@@ -22,22 +22,16 @@ function renderSheet(
 }
 
 describe("AddRouteSheet", () => {
-  test("should state that par is inherited and list the values", () => {
+  test("should say that pars stay the same", () => {
     renderSheet();
 
-    expect(
-      screen.getByText(/share the same pars \(4, 3, 2\)/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/pars stay the same/i)).toBeInTheDocument();
   });
 
   test("should show par per hole as read-only text, not an input", () => {
     renderSheet();
 
-    expect(
-      screen
-        .getByLabelText("Hole 1 par is 4, shared across tracks")
-        .tagName.toLowerCase(),
-    ).toBe("span");
+    expect(screen.getByText("Par 4").tagName.toLowerCase()).toBe("span");
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
   });
 
@@ -54,9 +48,7 @@ describe("AddRouteSheet", () => {
       screen.getByLabelText("New track drink for hole 2"),
       "Rioja",
     );
-    await user.click(
-      screen.getByRole("button", { name: "Create drink track" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add this track" }));
 
     expect(onCreate).toHaveBeenCalledWith("Wine Walk", ["Merlot", "Rioja", ""]);
   });
@@ -65,11 +57,9 @@ describe("AddRouteSheet", () => {
     const user = userEvent.setup();
     const { onCreate } = renderSheet();
 
-    await user.click(
-      screen.getByRole("button", { name: "Create drink track" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add this track" }));
 
-    expect(screen.getByText("Give the track a name")).toBeInTheDocument();
+    expect(screen.getByText("Give your track a name.")).toBeInTheDocument();
     expect(onCreate).not.toHaveBeenCalled();
   });
 
@@ -78,19 +68,19 @@ describe("AddRouteSheet", () => {
     const { onCreate } = renderSheet();
 
     await user.type(screen.getByLabelText("Track name"), "ale trail");
-    await user.click(
-      screen.getByRole("button", { name: "Create drink track" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add this track" }));
 
-    expect(screen.getByText("Track names must be unique")).toBeInTheDocument();
+    expect(
+      screen.getByText("You already have a track with that name."),
+    ).toBeInTheDocument();
     expect(onCreate).not.toHaveBeenCalled();
   });
 
-  test("should dismiss without creating on cancel", async () => {
+  test("should dismiss without creating on close", async () => {
     const user = userEvent.setup();
     const { onCreate, onClose } = renderSheet();
 
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(onClose).toHaveBeenCalled();
     expect(onCreate).not.toHaveBeenCalled();

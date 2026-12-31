@@ -2,149 +2,143 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { setPubs } from "@/lib/api";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { PlaceSearchResult, Pub } from "@/lib/types";
+import { BackToRound } from "@/components/BackLink";
 import PubSearchAutocomplete from "@/components/PubSearchAutocomplete";
-import PubSlotList from "@/components/PubSlotList";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
-import dynamic from "next/dynamic";
 
 const MiniMapPreview = dynamic(() => import("@/components/MiniMapPreview"), {
   ssr: false,
-  loading: () => (
-    <div
-      className="h-64 lg:h-[32rem] rounded-2xl grid place-items-center"
-      role="status"
-    >
-      Loading map…
-    </div>
-  ),
 });
 
 const REQUIRED_PUB_COUNT = 9;
 
-function RouteHeader({ title, pubCount }: { title: string; pubCount: number }) {
+function progress(count: number) {
+  if (count === REQUIRED_PUB_COUNT)
+    return "All nine stops are in. Check the order, then save.";
+  return `${count} of ${REQUIRED_PUB_COUNT} added. Pick a pub for hole ${count + 1}.`;
+}
+
+function saveLabel(count: number, saving: boolean) {
+  if (saving) return "Saving…";
+  const missing = REQUIRED_PUB_COUNT - count;
+  if (!missing) return "Save the route";
+  return `${missing} more ${missing === 1 ? "pub" : "pubs"} to go`;
+}
+
+function RouteSoFar({
+  pubs,
+  onRemoveLast,
+}: {
+  pubs: Pub[];
+  onRemoveLast: () => void;
+}) {
   return (
-    <div>
-      <Link href="/game" className="round-back">
-        ← Skip for now
-      </Link>
-      <div className="current-stop mt-3">
-        <p className="eyebrow">
-          {pubCount} of {REQUIRED_PUB_COUNT} pubs
-        </p>
-        <h1 className="font-display">{title}</h1>
-        <p className="text-sm text-[var(--color-text-outline)]">
-          {pubCount === REQUIRED_PUB_COUNT
-            ? "Check the order before saving."
-            : "Choose a pub for hole " + (pubCount + 1) + "."}
-        </p>
-      </div>
-    </div>
+    <section className="stack-tight">
+      <h2 className="eyebrow">Your route so far</h2>
+      <ol className="pub-list" aria-label="Your route so far">
+        {pubs.map((pub, index) => (
+          <li key={index}>
+            <span className="stop-number" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span>{pub.name}</span>
+            {/* Removing from the middle would move every later hole. */}
+            {index === pubs.length - 1 && (
+              <button
+                type="button"
+                data-danger
+                onClick={onRemoveLast}
+                aria-label={`Remove ${pub.name}`}
+              >
+                Remove
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
 export default function RouteBuilder({ initialPubs }: { initialPubs: Pub[] }) {
-  const [selectedPubs, setSelectedPubs] = useState<Pub[]>(initialPubs);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [pubs, setSelectedPubs] = useState<Pub[]>(initialPubs);
   const [saving, setSaving] = useState(false);
-  const editingExisting = initialPubs.length > 0;
   const [error, setError] = useState("");
   const router = useRouter();
   const { getGameCode, getPlayerId } = useLocalStorage();
+  const complete = pubs.length === REQUIRED_PUB_COUNT;
 
-  const handlePubSelect = (place: PlaceSearchResult) => {
-    if (selectedPubs.length < REQUIRED_PUB_COUNT) {
-      setSelectedPubs([
-        ...selectedPubs,
-        {
-          name: place.name,
-          latitude: place.latitude,
-          longitude: place.longitude,
-        },
-      ]);
-    }
-  };
+  const add = ({ name, latitude, longitude }: PlaceSearchResult) =>
+    setSelectedPubs((current) =>
+      [...current, { name, latitude, longitude }].slice(0, REQUIRED_PUB_COUNT),
+    );
 
-  const handlePubRemove = (index: number) => {
-    setSelectedPubs(selectedPubs.filter((_, i) => i !== index));
-  };
-
-  const handleSaveRoute = async () => {
+  const save = async () => {
     const gameCode = getGameCode();
     const playerId = getPlayerId();
     if (!gameCode || !playerId) {
-      router.push("/play");
+      router.push("/");
       return;
     }
-
     setError("");
     setSaving(true);
     try {
-      await setPubs(gameCode, playerId, selectedPubs);
+      await setPubs(gameCode, playerId, pubs);
       router.push("/game");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Couldn't save the pub route. Try again.",
+          : "We couldn’t save your route. Try again.",
       );
       setSaving(false);
     }
   };
 
-  const isComplete = selectedPubs.length === REQUIRED_PUB_COUNT;
-  const saveLabel = isComplete
-    ? "Save pub route"
-    : `Save pub route (${selectedPubs.length}/${REQUIRED_PUB_COUNT})`;
-
   return (
-    <main className="page-container min-h-full flex flex-col py-6">
-      <div className="space-y-4 flex-1 flex flex-col">
-        <RouteHeader
-          title={editingExisting ? "Edit pub route" : "Add pub route"}
-          pubCount={selectedPubs.length}
-        />
-
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <div className="min-w-0 space-y-4">
+    <main className="editor-page editor-wide">
+      <BackToRound />
+      <div>
+        <h1 className="font-display">
+          {initialPubs.length ? "Edit the pub route" : "Add your pubs"}
+        </h1>
+        <p role="status">{progress(pubs.length)}</p>
+      </div>
+      <div className="editor-columns">
+        <div className="stack">
+          {!complete && (
             <PubSearchAutocomplete
-              value={searchQuery}
-              onChange={setSearchQuery}
-              onSelect={handlePubSelect}
-              biasLatitude={selectedPubs[0]?.latitude}
-              biasLongitude={selectedPubs[0]?.longitude}
+              onSelect={add}
+              biasLatitude={pubs[0]?.latitude}
+              biasLongitude={pubs[0]?.longitude}
             />
-
-            {selectedPubs.length > 0 && (
-              <PubSlotList pubs={selectedPubs} onRemove={handlePubRemove} />
-            )}
-
-            {error && <ErrorMessage message={error} variant="inline" />}
-
-            <div className="flex-1" />
-
-            <button
-              type="button"
-              onClick={() => void handleSaveRoute()}
-              disabled={saving || !isComplete}
-              className="w-full py-[18px] px-4 btn-gradient rounded-2xl text-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
-            >
-              {saving ? "Saving…" : saveLabel}
-            </button>
-          </div>
-          <div className="min-w-0 lg:sticky lg:top-6">
-            {selectedPubs.length > 0 ? (
-              <MiniMapPreview pubs={selectedPubs} />
-            ) : (
-              <div className="hidden lg:flex glass min-h-80 items-center justify-center rounded-2xl p-8 text-center text-[var(--color-text-secondary)]">
-                Add your first pub to preview the pub route.
-              </div>
-            )}
-          </div>
+          )}
+          {pubs.length > 0 && (
+            <RouteSoFar
+              pubs={pubs}
+              onRemoveLast={() => setSelectedPubs(pubs.slice(0, -1))}
+            />
+          )}
+          {error && <ErrorMessage message={error} />}
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={saving || !complete}
+            className="btn-main btn-gradient"
+          >
+            {saveLabel(pubs.length, saving)}
+          </button>
         </div>
+        {pubs.length > 0 && (
+          <div className="route-map route-map-large">
+            <MiniMapPreview pubs={pubs} />
+          </div>
+        )}
       </div>
     </main>
   );

@@ -6,7 +6,6 @@ import { ApiError } from "@/lib/apiTransport";
 
 // Mock next/navigation
 const mockPush = mock(() => {});
-const mockSearchParams = new URLSearchParams();
 void mock.module("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
@@ -16,7 +15,6 @@ void mock.module("next/navigation", () => ({
     refresh: mock(() => {}),
     prefetch: mock(() => {}),
   }),
-  useSearchParams: () => mockSearchParams,
 }));
 
 // Mock useLocalStorage
@@ -54,8 +52,6 @@ describe("JoinGameForm", () => {
       playerId: "player-789",
       playerName: "Test Player",
     });
-    // Clear search params
-    mockSearchParams.delete("gameCode");
   });
 
   describe("rendering", () => {
@@ -104,7 +100,7 @@ describe("JoinGameForm", () => {
       await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       expect(
-        screen.getByText(/enter a name with at least 2 characters/i),
+        screen.getByText(/your name needs at least 2 letters/i),
       ).toBeInTheDocument();
     });
 
@@ -115,19 +111,17 @@ describe("JoinGameForm", () => {
       await user.type(screen.getByLabelText(/your name/i), "Test User");
       await user.click(screen.getByRole("button", { name: /join the round/i }));
 
-      expect(
-        screen.getByText(/enter the game code to join the round/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/pop in the game code/i)).toBeInTheDocument();
     });
 
     test("should not show errors initially", () => {
       render(<JoinGameForm />);
 
       expect(
-        screen.queryByText(/enter a name with at least 2 characters/i),
+        screen.queryByText(/your name needs at least 2 letters/i),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByText(/enter the game code to join the round/i),
+        screen.queryByText(/pop in the game code/i),
       ).not.toBeInTheDocument();
     });
   });
@@ -220,7 +214,7 @@ describe("JoinGameForm", () => {
       await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       await user.click(
-        await screen.findByRole("button", { name: /rejoin as test player/i }),
+        await screen.findByRole("button", { name: /let me back in/i }),
       );
       expect(mockJoinGame).toHaveBeenLastCalledWith(
         "WXYZ",
@@ -241,7 +235,7 @@ describe("JoinGameForm", () => {
       "requires a fresh join after changing $field",
       async ({ field, value, name, code }) => {
         mockJoinGame.mockRejectedValueOnce(
-          new ApiError(400, "This name is already taken.", "duplicate-name"),
+          new ApiError(400, "That name is taken.", "duplicate-name"),
         );
         const user = userEvent.setup();
         render(<JoinGameForm />);
@@ -251,16 +245,16 @@ describe("JoinGameForm", () => {
           screen.getByRole("button", { name: /join the round/i }),
         );
         expect(
-          await screen.findByRole("button", { name: /rejoin as test player/i }),
+          await screen.findByRole("button", { name: /let me back in/i }),
         ).toBeInTheDocument();
 
         await user.clear(screen.getByLabelText(field));
         await user.type(screen.getByLabelText(field), value);
         expect(
-          screen.queryByRole("button", { name: /rejoin as/i }),
+          screen.queryByRole("button", { name: /let me back in/i }),
         ).not.toBeInTheDocument();
         expect(
-          screen.queryByText("This name is already taken."),
+          screen.queryByText(/already a Test Player/),
         ).not.toBeInTheDocument();
 
         await user.click(
@@ -284,7 +278,7 @@ describe("JoinGameForm", () => {
         await screen.findByText("This action is already taken"),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: /rejoin as/i }),
+        screen.queryByRole("button", { name: /let me back in/i }),
       ).not.toBeInTheDocument();
     });
 
@@ -314,27 +308,21 @@ describe("JoinGameForm", () => {
       await user.click(screen.getByRole("button", { name: /join the round/i }));
 
       await waitFor(() => {
-        expect(
-          screen.getByText(/couldn't join the round/i),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/couldn’t get you in/i)).toBeInTheDocument();
       });
     });
   });
 
   describe("auto-focus behavior", () => {
-    test("should pre-fill game code when in URL", () => {
-      mockSearchParams.set("gameCode", "ABC123");
-
-      render(<JoinGameForm />);
+    test("should pre-fill the game code from an invite", () => {
+      render(<JoinGameForm invitedTo="abc123" />);
 
       const gameCodeInput = screen.getByLabelText(/game code/i);
       expect(gameCodeInput).toHaveValue("ABC123");
     });
 
     test("should have ref attached to name input for auto-focus", () => {
-      mockSearchParams.set("gameCode", "ABC123");
-
-      render(<JoinGameForm />);
+      render(<JoinGameForm invitedTo="abc123" />);
 
       const nameInput = screen.getByLabelText(/your name/i);
       expect(nameInput).toBeInTheDocument();

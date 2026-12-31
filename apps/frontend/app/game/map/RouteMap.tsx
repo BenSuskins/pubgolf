@@ -1,169 +1,144 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { roundLabels } from "@/lib/roundLanguage";
-import { getRoute } from "@/lib/api";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
-import type { RouteData } from "@/lib/types";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { BackLink } from "@/components/BackLink";
+import { DrinkChoices } from "@/components/DrinkChoices";
+import { MessagePage } from "@/components/MessagePage";
+import { getRoute } from "@/lib/api";
+import type { GameState, PubLocation, RouteData } from "@/lib/types";
+import { shortPubName, walkingDirections } from "@/lib/walking";
 
 const GameMap = dynamic(() => import("@/components/GameMap"), {
   ssr: false,
   loading: () => (
-    <div className="h-full grid place-items-center" role="status">
-      Loading map…
+    <div className="grid h-full place-items-center" role="status">
+      Loading the map…
     </div>
   ),
 });
 
-const NO_ROUTE = "The host has not added a pub route yet.";
-
-function LoadingMap() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)]">
-      <div className="text-center">
-        <div className="w-16 h-16 border-4 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-[var(--color-text-secondary)]">Loading map...</p>
-      </div>
-    </div>
-  );
-}
-
-function MapUnavailable({
-  error,
-  onRetry,
-}: {
-  error: string;
-  onRetry: () => void;
-}) {
-  const isTransient = error !== NO_ROUTE;
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] p-4">
-      <div className="max-w-md w-full text-center space-y-4">
-        <div className="text-4xl">🗺️</div>
-        <h1 className="round-title">Map unavailable</h1>
-        <p className="text-[var(--color-text-secondary)]">
-          {error || "Couldn't load the map. Try again."}
-        </p>
-        <div className="flex flex-col gap-3">
-          {isTransient && (
-            <button
-              onClick={onRetry}
-              className="inline-block px-6 py-3 btn-gradient rounded-lg"
-            >
-              Try Again
-            </button>
-          )}
-          <Link
-            href="/game"
-            className="inline-block px-6 py-3 glass rounded-lg border border-[var(--color-border)]"
-          >
-            Back to Leaderboard
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function RouteMap({
-  initialRoute,
-}: {
+type Props = {
+  game: GameState;
+  playerId: string;
   initialRoute: RouteData | null;
+};
+
+function useUserLocation() {
+  const [location, setLocation] = useState<[number, number]>();
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => setLocation([coords.longitude, coords.latitude]),
+      // The map works without it, and the player chose not to share it.
+      () => {},
+    );
+  }, []);
+  return location;
+}
+
+function PubCard({
+  pub,
+  game,
+  isCurrent,
+}: {
+  pub: PubLocation;
+  game: GameState;
+  isCurrent: boolean;
 }) {
-  const [routeData, setRouteData] = useState(initialRoute);
-  const [userLocation, setUserLocation] = useState<
-    [number, number] | undefined
-  >();
-  const [loading, setLoading] = useState(!initialRoute);
-  const [error, setError] = useState(
-    initialRoute?.pubs.length === 0 ? NO_ROUTE : "",
+  const hole = game.holes.find((candidate) => candidate.hole === pub.hole);
+  const directions = walkingDirections(pub);
+  return (
+    <section className="map-card" aria-label="Selected pub" aria-live="polite">
+      <p className="eyebrow">
+        {isCurrent && "You’re here · "}Hole {pub.hole}
+        {hole && " · Par " + hole.par}
+      </p>
+      <h1 className="font-display">{shortPubName(pub.name)}</h1>
+      {hole && <DrinkChoices hole={hole} />}
+      {directions && (
+        <a
+          className="btn-main btn-gradient"
+          href={directions}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Walk there
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      )}
+    </section>
   );
-  const router = useRouter();
-  const { getGameCode } = useLocalStorage();
+}
 
-  const fetchRouteData = useCallback(async () => {
-    const gameCode = getGameCode();
-    if (!gameCode) {
-      router.push("/play");
-      return;
-    }
+export default function RouteMap({ game, playerId, initialRoute }: Props) {
+  const [route, setRoute] = useState(initialRoute);
+  const [loading, setLoading] = useState(false);
+  const userLocation = useUserLocation();
+  const player = game.players.find((candidate) => candidate.id === playerId);
+  const currentHole =
+    game.status === "ACTIVE" ? player?.currentHole : undefined;
+  const [selected, setSelected] = useState(currentHole ?? 1);
 
+  const retry = useCallback(async () => {
+    setLoading(true);
     try {
-      const data = await getRoute(gameCode);
-      setError("");
-      if (data.pubs.length === 0) {
-        setError(NO_ROUTE);
-        return;
-      }
-      setRouteData(data);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Couldn't load the pub route. Try again.",
-      );
+      setRoute(await getRoute(game.gameCode));
+    } catch {
+      setRoute(null);
     } finally {
       setLoading(false);
     }
-  }, [getGameCode, router]);
+  }, [game.gameCode]);
 
-  useEffect(() => {
-    if (!initialRoute) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state changes after the request, not during the effect
-      void fetchRouteData();
-    }
-
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setUserLocation([
-            position.coords.longitude,
-            position.coords.latitude,
-          ]);
-        },
-        (err) => {
-          console.log("Geolocation permission denied or unavailable:", err);
-        },
-      );
-    }
-  }, [fetchRouteData, initialRoute]);
-
-  if (loading) return <LoadingMap />;
-
-  if (error || !routeData) {
+  if (!route)
     return (
-      <MapUnavailable
-        error={error}
-        onRetry={() => {
-          setLoading(true);
-          void fetchRouteData();
-        }}
-      />
+      <MessagePage
+        title="The map won’t load"
+        detail="Check your signal and try again. Your scores are safe."
+      >
+        <button
+          type="button"
+          className="btn-main btn-gradient"
+          disabled={loading}
+          onClick={() => void retry()}
+        >
+          {loading ? "Loading…" : "Try again"}
+        </button>
+        <BackLink href="/game" label="Back to the round" />
+      </MessagePage>
     );
-  }
+  if (!route.pubs.length)
+    return (
+      <MessagePage
+        title="No pubs yet"
+        detail="Your host hasn’t added a pub route to this round."
+      >
+        <BackLink href="/game" label="Back to the round" />
+      </MessagePage>
+    );
 
+  const pub = route.pubs.find((p) => p.hole === selected) ?? route.pubs[0];
   return (
-    <div className="h-[calc(100dvh-5rem)] min-h-[28rem] flex flex-col bg-[var(--color-bg)]">
-      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-        <Link href="/game" className="round-back">
-          ← Back to Leaderboard
-        </Link>
-        <h1 className="round-title">{roundLabels.route}</h1>
-      </header>
-
-      <div className="min-h-0 flex-1">
-        <noscript>
-          <ol>
-            {routeData.pubs.map((pub) => (
-              <li key={pub.hole}>{pub.name}</li>
-            ))}
-          </ol>
-        </noscript>
-        <GameMap routeData={routeData} userLocation={userLocation} />
-      </div>
-    </div>
+    <main className="map-page">
+      <GameMap
+        routeData={route}
+        userLocation={userLocation}
+        selectedHole={pub.hole}
+        playedHoles={player?.scores.flatMap((score, index) =>
+          score == null ? [] : [index + 1],
+        )}
+        onSelect={setSelected}
+      />
+      <BackLink href="/game?open=route" label="Pub route" />
+      <noscript>
+        <ol>
+          {route.pubs.map((stop) => (
+            <li key={stop.hole}>{stop.name}</li>
+          ))}
+        </ol>
+      </noscript>
+      <PubCard pub={pub} game={game} isCurrent={pub.hole === currentHole} />
+    </main>
   );
 }

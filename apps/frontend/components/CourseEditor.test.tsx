@@ -9,17 +9,17 @@ const holes: RouteHole[] = [
   { hole: 2, par: 3, drinks: { "Route A": "Beer", "Route B": "Vodka" } },
 ];
 
-const save = () => screen.getByRole("button", { name: "SAVE COURSE" });
+const save = () => screen.getByRole("button", { name: "Save the course" });
 
 /** The par stepper reads as a group; its value is the text inside. */
 const par = (hole: number) =>
   screen.getByRole("group", { name: `Hole ${hole} par` });
 const stepUp = (hole: number) =>
-  screen.getByRole("button", { name: `Increase hole ${hole} par` });
+  screen.getByRole("button", { name: `Raise par for hole ${hole}` });
 const stepDown = (hole: number) =>
-  screen.getByRole("button", { name: `Decrease hole ${hole} par` });
+  screen.getByRole("button", { name: `Lower par for hole ${hole}` });
 
-/** Tap a chip to view that track; tap the selected one again to rename it. */
+/** Tap a tab to view that track. */
 async function selectTrack(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
@@ -32,13 +32,9 @@ async function renameTrack(
   name: string,
   position: number,
 ) {
-  // The first tap selects the track; a second tap on the selected one opens rename.
-  await user.click(screen.getByRole("button", { name }));
-  const label = `Track ${position} name`;
-  if (!screen.queryByLabelText(label)) {
-    await user.click(screen.getByRole("button", { name }));
-  }
-  return screen.getByLabelText(label);
+  await selectTrack(user, name);
+  await user.click(screen.getByRole("button", { name: "Rename track" }));
+  return screen.getByLabelText(`Track ${position} name`);
 }
 
 describe("CourseEditor", () => {
@@ -166,15 +162,13 @@ describe("CourseEditor", () => {
       const user = userEvent.setup();
       render(<CourseEditor holes={holes} onSave={mock(async () => {})} />);
 
-      await user.click(screen.getByRole("button", { name: "+ Drink track" }));
+      await user.click(screen.getByRole("button", { name: "Add a track" }));
       await user.type(screen.getByLabelText("Track name"), "Wine Walk");
       await user.type(
         screen.getByLabelText("New track drink for hole 1"),
         "Merlot",
       );
-      await user.click(
-        screen.getByRole("button", { name: "Create drink track" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Add this track" }));
 
       expect(screen.getByLabelText("Hole 1 drink on Wine Walk")).toHaveValue(
         "Merlot",
@@ -190,7 +184,7 @@ describe("CourseEditor", () => {
       render(<CourseEditor holes={holes} onSave={onSave} />);
 
       await selectTrack(user, "Track B");
-      await user.click(screen.getByRole("button", { name: /remove track b/i }));
+      await user.click(screen.getByRole("button", { name: "Remove track" }));
       await user.click(save());
 
       await waitFor(() => {
@@ -223,7 +217,7 @@ describe("CourseEditor", () => {
         screen.getByLabelText("Hole 1 drink on Track A"),
         "Cider",
       );
-      await user.click(screen.getByRole("button", { name: /reset/i }));
+      await user.click(screen.getByRole("button", { name: "Undo my changes" }));
 
       expect(screen.getByLabelText("Hole 1 drink on Track A")).toHaveValue(
         "Tequila",

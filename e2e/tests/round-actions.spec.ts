@@ -8,11 +8,11 @@ test('walking directions follow the player’s current pub without leaving the l
   await page.goto('/play');
   await storeSession(page, host);
   await page.goto('/game');
-  await expect(page.getByRole('link', { name: /Walking directions/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Walk there/ })).toHaveCount(0);
 
   await saveTestRoute(host);
   await page.reload();
-  const directions = page.getByRole('link', { name: /Walking directions to Pub 1/ });
+  const directions = page.getByRole('link', { name: /Walk there to Pub 1/ });
   await expect(directions).toBeInViewport();
   expect((await directions.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await expect(directions).toHaveAttribute('href', /destination=51\.51%2C-0\.09&travelmode=walking$/);
@@ -27,8 +27,8 @@ test('walking directions follow the player’s current pub without leaving the l
   await expect(page).toHaveURL('/game');
 
   await page.getByRole('button', { name: 'Log your sips' }).click();
-  await page.getByRole('button', { name: 'Log it' }).click();
-  const next = page.getByRole('link', { name: /Walking directions to Pub 2/ });
+  await page.getByRole('dialog').getByRole('button', { name: 'Log your sips' }).click();
+  const next = page.getByRole('link', { name: /Walk there to Pub 2/ });
   await expect(next).toBeVisible();
   const href = await next.getAttribute('href');
   expect(Number(new URL(href!).searchParams.get('destination')?.split(',')[0])).toBeCloseTo(51.511, 7);
@@ -50,18 +50,18 @@ test('guests see added and changed pub routes without reloading the round', asyn
   const dialog = page.getByRole('dialog', { name: 'Pub route' });
   await expect(dialog.getByRole('heading', { name: 'Hole 1 · Pub 1' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  const directions = page.getByRole('link', { name: /Walking directions to Pub 1/ });
+  const directions = page.getByRole('link', { name: /Walk there to Pub 1/ });
   await expect(directions).toHaveAttribute('href', /destination=51\.51%2C-0\.09/);
 
   await saveTestRoute(host, 'Updated pub', 51.52);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  const updated = page.getByRole('link', { name: /Walking directions to Updated pub 1/ });
+  const updated = page.getByRole('link', { name: /Walk there to Updated pub 1/ });
   await expect(updated).toHaveAttribute('href', /destination=51\.52%2C-0\.09/);
   await expect(directions).toHaveCount(0);
 
   await page.route('**/api/v1/games/*/route', route => route.fulfill({ status: 503 }));
   const failed = page.waitForResponse(response => response.url().endsWith('/route') && response.status() === 503);
-  await page.getByRole('button', { name: 'Pub route', exact: true }).click();
+  await page.getByRole('button', { name: 'Route', exact: true }).click();
   await failed;
   await expect(dialog.getByRole('heading', { name: 'Hole 1 · Updated pub 1' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -78,61 +78,70 @@ test('players can inspect every drink track, follow a mapped route and return to
   await page.goto('/game');
   await page.getByRole('button', { name: 'Course', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('listitem')).toHaveCount(9);
+  await expect(dialog.getByRole('region', { name: 'Current hole' })).toBeVisible();
+  await expect(dialog.getByRole('listitem')).toHaveCount(8);
   await expect(dialog.getByText('Tequila')).toBeVisible();
   await expect(dialog.getByText('Sambuca')).toBeVisible();
-  await expect(dialog.getByRole('link', { name: 'Add pub route' })).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Add your pubs' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Round menu' }).click();
-  await expect(dialog.getByRole('button', { name: /Events|Course|End Round/ })).toHaveCount(0);
-  await expect(dialog.getByRole('heading', { name: 'Round rules' })).toBeVisible();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(dialog.getByText('Host tools')).toHaveCount(0);
+  await dialog.getByRole('button', { name: /House rules/ }).click();
+  await expect(page.getByRole('dialog', { name: 'House rules' })).toBeVisible();
   await expect(dialog.getByText('Penalties')).toBeVisible();
   await expect(page).toHaveURL('/game');
 
   await saveTestRoute(host);
-  await page.reload();
-  await page.getByRole('button', { name: 'Pub route' }).click();
+  await page.goto('/game');
+  await page.getByRole('button', { name: 'Route', exact: true }).click();
   await expect(dialog.getByText('Pub 9')).toBeVisible();
-  await expect(dialog.getByRole('link', { name: 'Edit pub route' })).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Edit pubs' })).toHaveCount(0);
   await dialog.getByRole('link', { name: 'Open map' }).click();
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
   await expect(page.locator('.pub-pin')).toHaveCount(9);
   await page.locator('.pub-pin').nth(4).click();
-  await expect(page.getByRole('link', { name: /Walking directions/ })).toHaveAttribute('href', /directionsmode=walking/);
-  await page.goBack();
+  await expect(page.getByRole('link', { name: /Walk there/ })).toHaveAttribute('href', /travelmode=walking$/);
+  await expect(page.getByRole('heading', { name: 'Pub 5', exact: true })).toBeVisible();
+  await expect(page.locator('.pub-pin[aria-pressed=true]')).toHaveText('5');
+  await page.getByRole('link', { name: 'Pub route', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Pub route' }).getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   await page.getByRole('button', { name: 'Log your sips' }).click();
-  await expect(dialog.getByText(/Pub 1/)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Hole 1 · Pub 1', exact: true })).toBeVisible();
+  await expect(dialog).toHaveCount(1);
   await expect(dialog.locator('.track-badge')).toHaveText(['Track A', 'Track B']);
   await expect(dialog.locator('.score-drinks')).toContainText('Par 1');
 });
 
 test('a wildcard is assigned once and the player can reopen the result', async ({ authenticatedPage: page }) => {
   await page.goto('/game');
-  await page.getByRole('button', { name: 'Draw wildcard' }).click();
-  await page.getByRole('button', { name: 'Draw for hole 1' }).click();
-  await expect(page.getByText('Your wildcard · Hole 1')).toBeVisible({ timeout: 10000 });
+  await page.getByRole('button', { name: 'Wildcard', exact: true }).click();
+  await page.getByRole('button', { name: 'Draw a card for hole 1' }).click();
+  await expect(page.getByText(/Play this card on hole 1/)).toBeVisible({ timeout: 10000 });
   const first = await page.locator('.deal-face').innerText();
   await page.reload();
-  await page.getByRole('button', { name: 'My wildcard' }).click();
+  await page.getByRole('button', { name: 'Wildcard', exact: true }).click();
   await expect(page.locator('.deal-face')).toHaveText(first, { useInnerText: true });
-  await expect(page.getByRole('button', { name: /Draw for hole/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Draw a card/ })).toHaveCount(0);
 });
 
-test('the menu stays in place between rules, host mode and confirmations', async ({ authenticatedPage: page }) => {
+test('More goes deeper within one sheet and comes back a step at a time', async ({ authenticatedPage: page }) => {
   await page.goto('/game');
-  await page.getByRole('button', { name: 'Round menu' }).click();
-  const menu = page.getByRole('dialog', { name: 'Round menu' });
-  await expect(menu.getByText('Scoring', { exact: true })).toBeVisible();
-  await expect(menu.getByRole('button', { name: /Invite players|Pub route/ })).toHaveCount(0);
-  await menu.getByRole('button', { name: 'Events' }).click();
-  await menu.getByRole('button', { name: 'End Round' }).click();
-  const confirm = page.getByRole('dialog', { name: 'End Round?' });
-  await expect(confirm).toBeVisible();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  const titled = (name: string) => page.getByRole('dialog', { name, exact: true });
+  await expect(titled('More').getByText('Host tools')).toBeVisible();
+
+  await sheet.getByRole('button', { name: /House rules/ }).click();
+  await expect(titled('House rules').getByText('One sip, one stroke')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(titled('More')).toBeVisible();
+
+  await sheet.getByRole('button', { name: /Finish the round/ }).click();
+  await expect(titled('Finish the round?')).toBeVisible();
+  await expect(sheet).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await expect(confirm).toHaveCount(0);
-  await expect(menu).toBeVisible();
-  await menu.getByRole('button', { name: 'Rules' }).click();
-  await expect(menu.getByText('Scoring', { exact: true })).toBeVisible();
+  await expect(sheet).toHaveCount(0);
   await expect(page).toHaveURL('/game');
 });
 
@@ -145,7 +154,7 @@ test('opening a sheet never scrolls its backdrop to the focused control', async 
       }
     }, true);
   });
-  for (const name of ['Course', 'Invite players', 'Log your sips']) {
+  for (const name of ['Course', 'Invite', 'Log your sips']) {
     await page.getByRole('button', { name, exact: true }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet).toBeVisible();
@@ -169,74 +178,45 @@ test('the course leads with the current hole and keeps played scores and both tr
   await page.goto('/game');
   await page.getByRole('button', { name: 'Course', exact: true }).click();
   const course = page.getByRole('dialog', { name: 'Course' });
-  const current = course.getByRole('list', { name: 'Current hole' });
+  const current = course.getByRole('region', { name: 'Current hole' });
   await expect(current.getByRole('heading', { name: 'Hole 6' })).toBeInViewport();
   await expect(current.getByText('Spirit w/ Mixer')).toHaveCount(1);
   await expect(current.locator('.track-badge')).toHaveText(['Track A', 'Track B']);
   await expect(course.getByRole('list', { name: 'Up next' }).getByRole('listitem')).toHaveCount(2);
   await expect(course.getByRole('list', { name: 'Played' }).getByText('Score 0')).toBeVisible();
-  await expect(course.getByRole('listitem')).toHaveCount(9);
-  await expect(course.getByRole('link', { name: 'Add pub route' })).toBeInViewport();
+  await expect(course.getByRole('listitem')).toHaveCount(8);
+  await expect(course.getByRole('link', { name: 'Add your pubs' })).toBeInViewport();
 });
 
 test('reduced motion reveals the same saved wildcard without a second draw', async ({ authenticatedPage: page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/randomise');
   await expect(page.locator('.deal-card')).toHaveCSS('transition-duration', '0s');
-  await page.getByRole('button', { name: 'Draw for hole 1' }).click();
-  await expect(page.getByText('Your wildcard · Hole 1')).toBeVisible();
+  await page.getByRole('button', { name: 'Draw a card for hole 1' }).click();
+  await expect(page.getByText(/Play this card on hole 1/)).toBeVisible();
   const outcome = await page.locator('.deal-face strong').innerText();
-  await page.reload();
-  await expect(page.locator('.deal-face strong')).toHaveText(outcome);
-  await expect(page.getByRole('button', { name: 'Wildcard used' })).toBeDisabled();
+  await page.goto('/randomise');
+  await expect(page.locator('.deal-face strong')).toHaveText(outcome, { useInnerText: true });
+  await expect(page.getByRole('button', { name: /Draw a card/ })).toHaveCount(0);
 });
 
-test('narrow round menu stays vertical and preserves course edits across sections', async ({ authenticatedPage: page }) => {
+test('every view in More only scrolls vertically on a narrow screen', async ({ authenticatedPage: page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/game');
-  await page.getByRole('button', { name: 'Round menu' }).click();
-  const menu = page.getByRole('dialog', { name: 'Round menu' });
-  const panel = menu.locator('.menu-section');
-  const tabs = menu.getByRole('group', { name: 'Round sections' });
-  await expect(tabs.getByRole('button')).toHaveCount(3);
-  const top = await tabs.evaluate(el => el.getBoundingClientRect().top);
-  const drink = menu.getByLabel('Hole 1 drink on Track A');
+  await page.goto('/game?open=more');
+  const sheet = page.getByRole('dialog');
+  const content = sheet.locator('.sheet-content');
 
-  for (const section of ['Rules', 'Course', 'Events']) {
-    await tabs.getByRole('button', { name: section }).click();
-    await expect(panel).toHaveAccessibleName(section);
-    await expect.poll(() => panel.evaluate(el => el.scrollTop)).toBe(0);
-    if (section === 'Course') await drink.fill('Ginger ale');
-    if (section === 'Events') await expect(menu.getByText('Photo Op!')).toBeVisible();
-    expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
-    await panel.evaluate(el => el.scrollTo(80, el.scrollHeight));
-    expect(await panel.evaluate(el => el.scrollLeft)).toBe(0);
-    expect(await tabs.evaluate(el => el.getBoundingClientRect().top)).toBe(top);
-    if (section === 'Rules') await expect(menu.getByText('Smirnoff Ice')).toBeInViewport();
+  for (const name of [/House rules/, /Announce an event/, /Finish the round/]) {
+    await sheet.getByRole('button', { name }).click();
+    await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+    expect(await content.evaluate(el => el.scrollTop)).toBe(0);
+    await content.evaluate(el => el.scrollTo(80, el.scrollHeight));
+    expect(await content.evaluate(el => el.scrollLeft)).toBe(0);
+    expect(await content.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+    await expect(sheet.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+    await sheet.getByRole('button', { name: 'Back', exact: true }).click();
   }
-  await tabs.getByRole('button', { name: 'Course' }).click();
-  await expect(drink).toHaveValue('Ginger ale');
-  await menu.getByRole('button', { name: 'Close' }).click();
-  await expect(menu).toHaveCount(0);
-});
-
-test('host previews a round event and can cancel without activating it', async ({ authenticatedPage: page }) => {
-  await page.goto('/game');
-  await page.getByRole('button', { name: 'Round menu' }).click();
-  const menu = page.getByRole('dialog', { name: 'Round menu' });
-  await menu.getByRole('button', { name: 'Events' }).click();
-  const photo = menu.getByRole('button', { name: /Photo Op!/ });
-  await photo.click();
-  const confirm = page.getByRole('dialog', { name: /Activate "Photo Op!"/ });
-  await confirm.getByRole('button', { name: 'Cancel' }).click();
-  await expect(confirm).toHaveCount(0);
-  await expect(photo).toBeEnabled();
-  await menu.getByRole('button', { name: 'Custom event' }).click();
-  await expect(page.getByLabel('Event name')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByLabel('Event name')).toHaveCount(0);
-  await expect(menu).toBeVisible();
 });
 
 test('reconnection keeps the leaderboard and refresh action within a narrow page at large text sizes', async ({
@@ -247,8 +227,8 @@ test('reconnection keeps the leaderboard and refresh action within a narrow page
   await page.goto('/game');
   await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 
-  const warning = page.getByRole('status').filter({ hasText: 'Reconnecting' });
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+  const warning = page.getByRole('status').filter({ hasText: 'lost connection' });
+  const refresh = page.getByRole('button', { name: 'Try again', exact: true });
   await expect(warning).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
@@ -257,13 +237,13 @@ test('reconnection keeps the leaderboard and refresh action within a narrow page
   expect(banner!.x + banner!.width).toBeLessThanOrEqual(320);
   expect(action!.x + action!.width).toBeLessThanOrEqual(320);
   expect(action!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height);
-  await page.getByRole('button', { name: 'Round menu' }).focus();
+  await page.getByRole('button', { name: 'Invite', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(refresh).toBeFocused();
   await expect(refresh).toBeInViewport();
 });
 
-test('the fixed score dock keeps full action labels and leaves the leaderboard usable at large text sizes', async ({
+test('the floating bar keeps full action labels and leaves the leaderboard usable at large text sizes', async ({
   page, createGameViaApi, joinGameViaApi,
 }) => {
   const host = await createGameViaApi('Morgan Green');
@@ -276,7 +256,8 @@ test('the fixed score dock keeps full action labels and leaves the leaderboard u
 
   const dock = page.getByRole('navigation', { name: 'Round actions' });
   const course = dock.getByRole('button', { name: 'Course', exact: true });
-  const wildcard = dock.getByRole('button', { name: 'Draw wildcard' });
+  const wildcard = dock.getByRole('button', { name: 'Wildcard', exact: true });
+  const more = dock.getByRole('button', { name: 'More', exact: true });
   const log = dock.getByRole('button', { name: 'Log your sips' });
   await expect(log).toBeVisible();
   expect((await course.boundingBox())!.y).toBeCloseTo((await log.boundingBox())!.y);
@@ -296,8 +277,7 @@ test('the fixed score dock keeps full action labels and leaves the leaderboard u
   expect(await wildcard.evaluate(button => {
     const text = button.lastChild!;
     const word = document.createRange();
-    word.setStart(text, 5);
-    word.setEnd(text, 13);
+    word.selectNode(text);
     return word.getClientRects().length;
   })).toBe(1);
 
@@ -309,7 +289,9 @@ test('the fixed score dock keeps full action labels and leaves the leaderboard u
   await page.keyboard.press('Tab');
   await expect(wildcard).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(more).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(log).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Log it' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Hole 1' })).toBeVisible();
 });

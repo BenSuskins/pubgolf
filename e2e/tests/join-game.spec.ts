@@ -4,12 +4,10 @@ test.describe('Join Game', () => {
   test('joins an existing game successfully', async ({ page, createGameViaApi }) => {
     const hostSession = await createGameViaApi('GameHost');
 
-    await page.goto('/play');
-
-    await page.getByRole('button', { name: 'Join a Round' }).click();
+    await page.goto('/play?mode=join');
     await page.locator('#join-name').fill('NewPlayer');
     await page.locator('#game-code').fill(hostSession.gameCode);
-    await page.getByRole('button', { name: 'Join the Round' }).click();
+    await page.getByRole('button', { name: 'Join the round' }).click();
 
     await expect(page).toHaveURL('/game');
     await expect(page.getByText('GameHost')).toBeVisible();
@@ -17,41 +15,39 @@ test.describe('Join Game', () => {
   });
 
   test('shows error for non-existent game code', async ({ page }) => {
-    await page.goto('/play');
-
-    await page.getByRole('button', { name: 'Join a Round' }).click();
+    await page.goto('/play?mode=join');
     await page.locator('#join-name').fill('LostPlayer');
     await page.locator('#game-code').fill('INVALID999');
-    await page.getByRole('button', { name: 'Join the Round' }).click();
+    await page.getByRole('button', { name: 'Join the round' }).click();
 
-    await expect(page.getByText(/not found/i)).toBeVisible();
-    await expect(page).toHaveURL('/play');
+    await expect(page.getByText(/couldn’t find that round/i)).toBeVisible();
+    await expect(page).toHaveURL('/play?mode=join');
   });
 
   test('shows error for duplicate player name', async ({ page, createGameViaApi }) => {
     const hostSession = await createGameViaApi('DuplicateName');
 
-    await page.goto('/play');
-
-    await page.getByRole('button', { name: 'Join a Round' }).click();
+    await page.goto('/play?mode=join');
     await page.locator('#join-name').fill('DuplicateName');
     await page.locator('#game-code').fill(hostSession.gameCode);
-    await page.getByRole('button', { name: 'Join the Round' }).click();
+    await page.getByRole('button', { name: 'Join the round' }).click();
 
-    await expect(page.getByText(/already taken/i)).toBeVisible();
+    await expect(page.getByText(/already a DuplicateName in this round/)).toBeVisible();
+    await page.getByRole('button', { name: 'That’s me, let me back in' }).click();
+    await expect(page).toHaveURL('/game');
+    await expect(page.locator('ol[aria-label="Leaderboard"] > li')).toHaveCount(1);
   });
 
   test('changing a duplicate name clears rejoin and joins as a different player', async ({ page, createGameViaApi }) => {
     const hostSession = await createGameViaApi('OriginalPlayer');
-    await page.goto('/play');
-    await page.getByRole('button', { name: 'Join a Round' }).click();
+    await page.goto('/play?mode=join');
     await page.locator('#game-code').fill(hostSession.gameCode);
     await page.locator('#join-name').fill('OriginalPlayer');
     await page.getByRole('button', { name: /Join the round/i }).click();
-    await expect(page.getByRole('button', { name: /rejoin as OriginalPlayer/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /let me back in/i })).toBeVisible();
     await page.locator('#join-name').fill('DifferentPlayer');
-    await expect(page.getByRole('button', { name: /rejoin as/i })).toHaveCount(0);
-    await expect(page.getByText(/already taken/i)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /let me back in/i })).toHaveCount(0);
+    await expect(page.getByText(/already a /i)).toHaveCount(0);
     await page.getByRole('button', { name: /Join the round/i }).click();
     await expect(page).toHaveURL('/game');
     await expect(page.getByText('DifferentPlayer', { exact: true })).toBeVisible();

@@ -17,36 +17,12 @@ export function drinkTrackRule(trackNames: string[]): string {
 
   const names = keys.map((key) => drinkTrackLabel(key, keys));
   if (names.length === 0) {
-    return "Pick your drink track at the start. No switching mid-round.";
+    return "Pick your drink track at the start and stick with it all round.";
   }
   if (names.length === 1) {
-    return `Everyone plays ${names[0]}. One drink track, no switching mid-round.`;
+    return "Everyone plays the same drinks.";
   }
-  return `Pick ${orList(names)} at the start. No switching mid-round.`;
+  return `Pick ${orList(names)} at the start and stick with it all round.`;
 }
 
-/** The rules for a course, with the track rule named after that course's tracks. */
-export function buildRules(
-  trackNames: string[] = [],
-  wildcardsDisabled = false,
-): string[] {
-  return [
-    "Finish your drink in as few sips as possible. Your score = your sips.",
-    drinkTrackRule(trackNames),
-    ...(wildcardsDisabled
-      ? []
-      : [
-          "Use Wildcard once per round for a surprise on your next unplayed hole.",
-        ]),
-    "The lowest total score wins the round.",
-  ];
-}
-
-/** Generic rules, used before a course has loaded. */
-export const RULES = buildRules();
-
-/** The rules page, showing the default course everyone can read about. */
-export const RULES_HREF = "/how-to-play";
-
-/** Game rules use the current course instead of the public default course. */
-export const GAME_RULES_HREF = "/game/rules";
+export const PROBLEM_HREF = "https://github.com/BenSuskins/pubgolf/issues";

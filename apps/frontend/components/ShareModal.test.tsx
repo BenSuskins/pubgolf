@@ -2,6 +2,20 @@ import { describe, test, expect, mock, beforeEach } from "bun:test";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ShareModal } from "./ShareModal";
+import type { Player } from "@/lib/types";
+
+const players: Player[] = ["Ben", "Priya"].map((name) => ({
+  id: name,
+  name,
+  scores: [],
+  currentHole: 1,
+  rank: 1,
+  holesPlayed: 0,
+  parRelative: 0,
+  totalScore: 0,
+  randomise: null,
+  penalties: [],
+}));
 
 // Mock react-qr-code
 void mock.module("react-qr-code", () => ({
@@ -29,32 +43,42 @@ describe("ShareModal", () => {
 
   describe("rendering", () => {
     test("should render modal with title", () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
-      expect(screen.getByText("Invite players")).toBeInTheDocument();
+      expect(screen.getByText("Invite your mates")).toBeInTheDocument();
     });
 
     test("should display game code in uppercase", () => {
-      render(<ShareModal gameCode="abcd" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="abcd" players={players} onClose={mockOnClose} />,
+      );
 
       expect(screen.getByText("ABCD")).toBeInTheDocument();
     });
 
     test("should render QR code component", async () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
       expect(await screen.findByTestId("qr-code")).toBeInTheDocument();
     });
 
-    test('should render "Copy Invite Link" and "Done" buttons', () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+    test("should show who has joined", () => {
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
-      expect(screen.getByText("Copy invite link")).toBeInTheDocument();
-      expect(screen.getByText("Done")).toBeInTheDocument();
+      expect(screen.getByText("2 players in this round")).toBeInTheDocument();
+      expect(screen.getByText("Priya")).toBeInTheDocument();
     });
 
     test('should display "Game code" label', () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
       expect(screen.getByText("Game code")).toBeInTheDocument();
     });
@@ -62,28 +86,34 @@ describe("ShareModal", () => {
 
   describe("accessibility", () => {
     test("should have correct ARIA attributes", () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveAttribute("aria-modal", "true");
-      expect(dialog).toHaveAccessibleName("Invite players");
+      expect(dialog).toHaveAccessibleName("Invite your mates");
     });
 
     test("should have accessible labels on buttons", () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
       expect(
-        screen.getByRole("button", { name: /copy invite link/i }),
+        screen.getByRole("button", { name: /share the invite/i }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /close share modal/i }),
+        screen.getByRole("button", { name: /close/i }),
       ).toBeInTheDocument();
     });
   });
 
   describe("keyboard navigation", () => {
     test("should close modal on Escape key", () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
       fireEvent.keyDown(document, { key: "Escape" });
 
@@ -112,9 +142,15 @@ describe("ShareModal", () => {
           navigator.clipboard.writeText = mock(() =>
             Promise.reject(new Error("Clipboard unavailable")),
           );
-          render(<ShareModal gameCode="demo" onClose={mockOnClose} />);
+          render(
+            <ShareModal
+              gameCode="demo"
+              players={players}
+              onClose={mockOnClose}
+            />,
+          );
           const copy = screen.getByRole("button", {
-            name: /copy invite link/i,
+            name: /share the invite/i,
           });
           await user.click(copy);
           const link = await screen.findByRole("textbox", {
@@ -125,7 +161,7 @@ describe("ShareModal", () => {
           );
           expect(link).toHaveAttribute("readonly");
           expect(screen.getByRole("status")).toHaveTextContent(
-            "Couldn’t copy automatically",
+            "We couldn’t copy the link",
           );
           expect(screen.getAllByRole("textbox")).toHaveLength(1);
           expect(copy).toHaveFocus();
@@ -142,30 +178,65 @@ describe("ShareModal", () => {
       },
     );
 
-    test('should show "Copied!" text after successful copy', async () => {
+    test("should say that the link was copied", async () => {
       const user = userEvent.setup();
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
-      await user.click(screen.getByText("Copy invite link"));
+      await user.click(screen.getByText("Share the invite"));
 
       await waitFor(() => {
-        expect(screen.getByText("Link copied")).toBeInTheDocument();
+        expect(screen.getByText(/invite link copied/i)).toBeInTheDocument();
       });
     });
   });
 
-  describe("close functionality", () => {
-    test("should call onClose when Done button clicked", async () => {
-      const user = userEvent.setup();
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+  describe("sharing", () => {
+    test("should open the phone's own share sheet when there is one", async () => {
+      const share = mock(() => Promise.resolve());
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: share,
+      });
+      try {
+        const user = userEvent.setup();
+        render(
+          <ShareModal
+            gameCode="abcd"
+            players={players}
+            onClose={mockOnClose}
+          />,
+        );
+        await user.click(screen.getByText("Share the invite"));
+        expect(share).toHaveBeenCalledWith(
+          expect.objectContaining({
+            url: `${window.location.origin}/play?gameCode=ABCD`,
+          }),
+        );
+        expect(screen.getByRole("status")).toHaveTextContent("");
+      } finally {
+        Reflect.deleteProperty(navigator, "share");
+      }
+    });
+  });
 
-      await user.click(screen.getByText("Done"));
+  describe("close functionality", () => {
+    test("should call onClose when Close button clicked", async () => {
+      const user = userEvent.setup();
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
 
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
     test("should call onClose when clicking backdrop", () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
       // Click on the backdrop (the outer div)
       const dialog = screen.getByRole("dialog");
@@ -175,10 +246,12 @@ describe("ShareModal", () => {
     });
 
     test("should not close when clicking modal content", () => {
-      render(<ShareModal gameCode="ABCD" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="ABCD" players={players} onClose={mockOnClose} />,
+      );
 
       // Click on the modal title (inside the modal)
-      fireEvent.click(screen.getByText("Invite players"));
+      fireEvent.click(screen.getByText("Invite your mates"));
 
       expect(mockOnClose).not.toHaveBeenCalled();
     });
@@ -186,7 +259,9 @@ describe("ShareModal", () => {
 
   describe("share link generation", () => {
     test("should generate share link with game code", async () => {
-      render(<ShareModal gameCode="WXYZ" onClose={mockOnClose} />);
+      render(
+        <ShareModal gameCode="WXYZ" players={players} onClose={mockOnClose} />,
+      );
 
       const qrCode = await screen.findByTestId("qr-code");
       expect(qrCode.getAttribute("data-value")).toBe(

@@ -43,7 +43,7 @@ describe("formatParRelative", () => {
 describe("Leaderboard", () => {
   test("should show empty message when there are no players", () => {
     render(<Leaderboard players={[]} pars={pars} />);
-    expect(screen.getByText(/no players yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/nobody’s here yet/i)).toBeInTheDocument();
   });
 
   test("shows the order and rank supplied by the backend", () => {
@@ -218,7 +218,7 @@ describe("Leaderboard", () => {
     expect(other.queryAllByRole("button")).toHaveLength(0);
   });
 
-  test("should mark the host with a crown", () => {
+  test("should mark the host", () => {
     const players = [
       buildPlayer({
         id: "p1",
@@ -228,9 +228,7 @@ describe("Leaderboard", () => {
       }),
     ];
     render(<Leaderboard players={players} pars={pars} hostPlayerId="p1" />);
-    expect(
-      screen.getByRole("img", { name: /round host/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Host")).toBeInTheDocument();
   });
 
   test("should have no accessibility violations", async () => {

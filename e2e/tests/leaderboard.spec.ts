@@ -120,7 +120,7 @@ test('scorecard keeps all nine hole actions at least 44px and edits the intended
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '100%'; });
   await scorecard.getByRole('button', { name: 'Hole 1, score 0, edit' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Increment' }).click();
-  await page.getByRole('button', { name: 'Update score' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'One more sip' }).click();
+  await page.getByRole('button', { name: 'Update your score' }).click();
   await expect(scorecard.getByRole('button', { name: 'Hole 1, score 1, edit' })).toBeVisible();
 });

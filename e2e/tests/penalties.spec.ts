@@ -1,43 +1,43 @@
 import { test, expect } from '../fixtures/test-fixtures';
 
 test.describe('Penalties', () => {
-  test('displays penalty selection buttons on submit score page', async ({ authenticatedPage }) => {
+  test('displays penalty selection buttons on the score sheet', async ({ authenticatedPage }) => {
     const page = authenticatedPage;
 
     await page.goto('/submit-score');
 
-    await expect(page.getByRole('button', { name: /\+5/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /\+10/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Skip a drink/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tactical chunder/ })).toBeVisible();
   });
 
   test('submits a score with SKIP penalty', async ({ authenticatedPage }) => {
     const page = authenticatedPage;
 
-    await page.goto('/submit-score');
-
+    await page.goto('/game');
     await page.getByRole('button', { name: /^Hole 3,/ }).click();
-    await page.getByRole('button', { name: /\+5/ }).click();
+    await page.getByRole('button', { name: /Skip a drink/ }).click();
 
-    await expect(page.getByText(/Skip a drink/i)).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Sips' }).getByText('5')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Log It' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Log your sips' }).click();
 
-    await expect(page).toHaveURL('/game');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /penalty$/ })).toBeVisible();
   });
 
   test('submits a score with CHUNDER penalty', async ({ authenticatedPage }) => {
     const page = authenticatedPage;
 
-    await page.goto('/submit-score');
-
+    await page.goto('/game');
     await page.getByRole('button', { name: /^Hole 5,/ }).click();
-    await page.getByRole('button', { name: /\+10/ }).click();
+    await page.getByRole('button', { name: /Tactical chunder/ }).click();
 
-    await expect(page.getByText(/Tactical chunder/i)).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Sips' }).getByText('10')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Log It' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Log your sips' }).click();
 
-    await expect(page).toHaveURL('/game');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /penalty$/ })).toBeVisible();
   });
 
   test('disables sips input when penalty is selected', async ({ authenticatedPage }) => {
@@ -45,9 +45,9 @@ test.describe('Penalties', () => {
 
     await page.goto('/submit-score');
 
-    await page.getByRole('button', { name: /\+5/ }).click();
+    await page.getByRole('button', { name: /Skip a drink/ }).click();
 
-    await expect(page.getByRole('button', { name: 'Increment' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'One more sip' })).toBeDisabled();
   });
 
   test('re-enables sips input when penalty is deselected', async ({ authenticatedPage }) => {
@@ -55,11 +55,11 @@ test.describe('Penalties', () => {
 
     await page.goto('/submit-score');
 
-    const skipButton = page.getByRole('button', { name: /\+5/ });
+    const skipButton = page.getByRole('button', { name: /Skip a drink/ });
     await skipButton.click();
-    await expect(page.getByRole('button', { name: 'Increment' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'One more sip' })).toBeDisabled();
 
     await skipButton.click();
-    await expect(page.getByRole('button', { name: 'Increment' })).not.toBeDisabled();
+    await expect(page.getByRole('button', { name: 'One more sip' })).not.toBeDisabled();
   });
 });

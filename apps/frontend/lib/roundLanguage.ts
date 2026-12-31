@@ -3,12 +3,12 @@ import type { RouteHole } from "./types";
 // docs/GLOSSARY.md. Keep gameCode, randomise and drink keys intact on the wire.
 export const roundLabels = {
   gameCode: "Game code",
-  invite: "Invite players",
-  menu: "Round menu",
-  route: "Pub route",
+  invite: "Invite your mates",
+  more: "More",
+  route: "Route",
+  pubRoute: "Pub route",
   course: "Course",
-  wildcard: "Draw wildcard",
-  result: "My wildcard",
+  wildcard: "Wildcard",
   score: "Log your sips",
 };
 

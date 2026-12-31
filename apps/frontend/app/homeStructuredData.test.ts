@@ -20,15 +20,15 @@ describe("homeStructuredData", () => {
   test("keeps the WebApplication node describing the app itself", () => {
     expect(nodeOfType("WebApplication")).toMatchObject({
       name: "Pub Golf",
-      url: "https://pubgolf.me/play",
+      url: "https://pubgolf.me",
       applicationCategory: "GameApplication",
     });
   });
 
-  test("keeps the website at root and points the application to play", () => {
+  test("points the website and the application to the homepage", () => {
     const urls = homeStructuredData["@graph"].map((node) => node.url);
 
-    expect(urls).toEqual(["https://pubgolf.me", "https://pubgolf.me/play"]);
+    expect(urls).toEqual(["https://pubgolf.me", "https://pubgolf.me"]);
   });
 
   test("serialises to valid JSON-LD", () => {

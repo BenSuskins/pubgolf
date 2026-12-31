@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 // Bump when page content meaningfully changes; a request-time date would make
 // every crawl look like fresh content and erode trust in the sitemap.
-const guideContentChange = new Date("2026-11-03");
+const guideContentChange = new Date("2026-12-31");
 const legalContentChange = new Date("2026-11-01");
 
 export default function sitemap(): MetadataRoute.Sitemap {

@@ -1,25 +1,32 @@
 "use client";
 
+import { eventCopy } from "@/lib/catalogCopy";
 import type { ActiveEvent } from "@/lib/types";
+import { AnnounceIcon } from "./icons";
 
 interface EventBannerProps {
   event: ActiveEvent;
+  /** Only the host can end an event. */
+  onEnd?: () => void;
+  ending?: boolean;
+  error?: string;
 }
 
-export function EventBanner({ event }: EventBannerProps) {
+export function EventBanner({ event, onEnd, ending, error }: EventBannerProps) {
+  const { title, description } = eventCopy(event);
   return (
-    <div className="surface-gold rounded-[18px] p-4 flex items-start gap-3 animate-fade-in">
-      <span className="text-[15px]" role="img" aria-label="Event">
-        📣
-      </span>
-      <div className="flex-1 min-w-0 wrap-anywhere">
-        <h3 className="text-[var(--color-accent)] font-bold text-base">
-          {event.title} active
-        </h3>
-        <p className="text-[var(--color-text-outline)] text-sm mt-1">
-          {event.description}
-        </p>
+    <section className="event-banner" aria-label="Live event">
+      <AnnounceIcon size={26} />
+      <div>
+        <h2>{title} is on</h2>
+        {description && <p>{description}</p>}
+        {error && <p role="alert">{error}</p>}
       </div>
-    </div>
+      {onEnd && (
+        <button type="button" disabled={ending} onClick={onEnd}>
+          {ending ? "Ending…" : "End it"}
+        </button>
+      )}
+    </section>
   );
 }

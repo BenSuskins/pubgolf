@@ -33,7 +33,7 @@ function timedFetch(
       }
       if (error instanceof TypeError) {
         throw new Error(
-          "Could not connect. Check your connection and the round before trying again.",
+          "We couldn’t connect. Check your signal and your round, then try again.",
         );
       }
       throw error;
@@ -46,23 +46,23 @@ const FRIENDLY_MESSAGES: Record<string, string | undefined> = {
     "Enter your name to continue.",
   "Validation failed: host: Host name must not be blank":
     "Enter your name to continue.",
-  "Only the host can activate events": "Only the host can start an event.",
+  "Only the host can activate events": "Only the host can announce an event.",
   "Only the host can end events": "Only the host can end an event.",
   "Only the host can set pubs for this game":
     "Only the host can change the pub route.",
   "Only the host can change drinks and pars":
     "Only the host can change the course.",
-  "Only the host can complete this game": "Only the host can end the round.",
+  "Only the host can complete this game": "Only the host can finish the round.",
   "Invalid custom event":
     "Check the event name and description, then try again.",
-  "This game has ended": "This round has ended.",
-  "Game is already completed": "This round has ended.",
+  "This game has ended": "This round has finished.",
+  "Game is already completed": "This round has finished.",
   "Cannot submit score to completed game":
-    "This round has ended, so scores can no longer be changed.",
+    "This round has finished, so scores can no longer be changed.",
   "Cannot activate event on completed game":
-    "This round has ended, so events can no longer be started.",
+    "This round has finished, so events can no longer be started.",
   "Cannot change the course of a completed game":
-    "This round has ended, so the course can no longer be changed.",
+    "This round has finished, so the course can no longer be changed.",
 };
 
 // Rewrites known backend messages into copy a player can act on.
@@ -72,13 +72,13 @@ function friendlyMessage(status: number, backendMessage: string): string {
     : undefined;
   if (known) return known;
   if (isDuplicateName(backendMessage)) {
-    return "That name's already taken in this round — try another.";
+    return "That name’s already taken in this round. Try another.";
   }
   if (backendMessage.includes("does not belong to game")) {
-    return "You're not part of this round. Rejoin to continue.";
+    return "You’re not in this round any more. Join again to carry on.";
   }
   if (status === 404 && /^Game `.*` not found/.test(backendMessage)) {
-    return "Round not found — check the game code.";
+    return "We couldn’t find that round. Check the game code.";
   }
   if (backendMessage.includes("modified concurrently")) {
     return "Someone else updated the round at the same time. Try again.";

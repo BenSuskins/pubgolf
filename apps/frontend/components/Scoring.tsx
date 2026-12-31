@@ -1,13 +1,16 @@
 "use client";
 
-import { defaultLimits, type ScoreLimits } from "@/lib/roundRules";
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import type { Player, RouteHole, PenaltyType, PubLocation } from "@/lib/types";
 import type { PenaltyOption } from "@/lib/api";
+import { defaultLimits, type ScoreLimits } from "@/lib/roundRules";
+import { parDifference } from "@/lib/scoring";
+import type { Player, RouteHole, PenaltyType, PubLocation } from "@/lib/types";
+import { shortPubName } from "@/lib/walking";
 import { BottomSheet } from "./ui/BottomSheet";
+import { ErrorMessage } from "./ui/ErrorMessage";
 import { DrinkChoices } from "./DrinkChoices";
-import { Counter } from "./ui/Counter";
+import { MinusIcon, PlusIcon } from "./icons";
 
 type Props = {
   player: Player;
@@ -28,7 +31,7 @@ export function Scoring({
   ...props
 }: Props & { selected: number | null; onClose: () => void }) {
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={false}>
       {selected !== null && (
         <ScoreSheet
           key={selected}
@@ -41,80 +44,75 @@ export function Scoring({
   );
 }
 
-function parDifference(difference: number): string {
-  if (difference === 0) return "On par";
-  return Math.abs(difference) + (difference < 0 ? " under par" : " over par");
-}
-
-type ScorePresetsProps = {
-  par: number;
-  parSelected: boolean;
-  penalties: PenaltyOption[];
-  penalty: PenaltyType | null;
-  disabled: boolean;
-  onPar: () => void;
-  onPenalty: (penalty: PenaltyType | null) => void;
-};
-
-function ScorePresets({
-  par,
-  parSelected,
-  penalties,
-  penalty,
+function SipCounter({
+  value,
+  limits,
   disabled,
-  onPar,
-  onPenalty,
-}: ScorePresetsProps) {
+  onChange,
+}: {
+  value: number;
+  limits: ScoreLimits;
+  disabled: boolean;
+  onChange: (value: number) => void;
+}) {
   return (
-    <div className="score-presets">
-      <button disabled={disabled} aria-pressed={parSelected} onClick={onPar}>
-        Par <b>{par}</b>
+    <div className="sip-counter" role="group" aria-label="Sips">
+      <button
+        type="button"
+        aria-label="One fewer sip"
+        disabled={disabled || value <= limits.minScore}
+        onClick={() => onChange(value - 1)}
+      >
+        <MinusIcon />
       </button>
-      {penalties.map((p) => (
-        <button
-          key={p.type}
-          disabled={disabled}
-          aria-label={p.name + ", " + p.points + " strokes"}
-          aria-pressed={penalty === p.type}
-          onClick={() =>
-            onPenalty(p.type === penalty ? null : (p.type as PenaltyType))
-          }
-        >
-          {p.type === "SKIP" ? "Skip" : "Chunder"} <b>{p.points}</b>
-        </button>
-      ))}
+      <output className="font-display">{value}</output>
+      <button
+        type="button"
+        aria-label="One more sip"
+        disabled={disabled || value >= limits.maxScore}
+        onClick={() => onChange(value + 1)}
+      >
+        <PlusIcon />
+      </button>
     </div>
   );
 }
 
-function ScoreActions({
-  saving,
-  saveLabel,
-  onCancel,
-  onSave,
+function Penalties({
+  options,
+  selected,
+  disabled,
+  onSelect,
 }: {
-  saving: boolean;
-  saveLabel: string;
-  onCancel: () => void;
-  onSave: () => void;
+  options: PenaltyOption[];
+  selected: PenaltyType | null;
+  disabled: boolean;
+  onSelect: (penalty: PenaltyType | null) => void;
 }) {
+  if (!options.length) return null;
   return (
-    <div className="flex gap-4 mt-5">
-      <button
-        className="px-3 text-sm text-[var(--color-text-secondary)]"
-        disabled={saving}
-        onClick={onCancel}
-      >
-        Cancel
-      </button>
-      <button
-        className="btn-gradient flex-1 rounded-2xl py-4 text-lg"
-        disabled={saving}
-        onClick={onSave}
-      >
-        {saving ? "Saving…" : saveLabel}
-      </button>
-    </div>
+    <section className="stack-tight">
+      <h3 className="eyebrow">Didn’t finish it?</h3>
+      <div className="button-pair">
+        {options.map((option) => (
+          <button
+            key={option.type}
+            type="button"
+            className="btn-quiet penalty"
+            disabled={disabled}
+            aria-pressed={selected === option.type}
+            onClick={() =>
+              onSelect(
+                option.type === selected ? null : (option.type as PenaltyType),
+              )
+            }
+          >
+            {option.name}
+            <b>{option.points} strokes</b>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -131,26 +129,32 @@ function ScoreSheet({
   const course = holes[hole - 1];
   const previous = player.scores[hole - 1];
   const savedPenalty = player.penalties.find((p) => p.hole === hole);
-  const [score, setScore] = useState(savedPenalty ? 0 : (previous ?? 0));
+  const [score, setScore] = useState(
+    savedPenalty ? course.par : (previous ?? course.par),
+  );
   const [penalty, setPenalty] = useState<PenaltyType | null>(
     savedPenalty?.type ?? null,
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const pub = pubs.find((p) => p.hole === hole)?.name.split(",")[0];
+  const pub = pubs.find((p) => p.hole === hole)?.name;
   const selected =
     penalties.find((p) => p.type === penalty) ??
     (penalty ? savedPenalty : null);
-  const saveLabel = previous == null ? "Log it" : "Update score";
+  const saveLabel = previous == null ? "Log your sips" : "Update your score";
+
   async function save() {
     if (saving) return;
     setSaving(true);
+    setError("");
     try {
       await onSave(hole, selected?.points ?? score, penalty);
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Couldn’t save. Try again.",
+        err instanceof Error
+          ? err.message
+          : "We couldn’t save that. Try again.",
       );
       setSaving(false);
     }
@@ -158,59 +162,47 @@ function ScoreSheet({
 
   return (
     <BottomSheet
-      title={["Hole " + hole, pub].filter(Boolean).join(" · ")}
+      title={["Hole " + hole, pub && shortPubName(pub)]
+        .filter(Boolean)
+        .join(" · ")}
       locked={saving}
       onClose={onClose}
     >
-      <div className="score-drinks">
-        <DrinkChoices hole={course} />
-        <span className="stop-par">Par {course.par}</span>
-      </div>
-      <div className="score-entry">
-        <div className="eyebrow text-[var(--color-text-secondary)] mb-3">
-          {penalty ? "Penalty score" : "Sips taken"}
+      <div className="stack">
+        <div className="score-drinks">
+          <DrinkChoices hole={course} />
+          <span className="stop-par">Par {course.par}</span>
         </div>
-        <Counter
-          value={selected?.points ?? score}
-          onChange={setScore}
-          min={limits.minScore}
-          max={limits.maxScore}
-          disabled={saving || !!penalty}
-          ariaLabel="Sips counter"
-          centerControls
+        <div className="score-entry">
+          <p>{penalty ? "Your penalty score" : "How many sips did it take?"}</p>
+          <SipCounter
+            value={selected?.points ?? score}
+            limits={limits}
+            disabled={saving || !!penalty}
+            onChange={setScore}
+          />
+          <p className="score-result" aria-live="polite">
+            {penalty
+              ? "This replaces your sips"
+              : parDifference(score - course.par)}
+          </p>
+        </div>
+        <Penalties
+          options={penalties}
+          selected={penalty}
+          disabled={saving}
+          onSelect={setPenalty}
         />
-        <p
-          className="mt-3 text-sm text-[var(--color-accent)]"
-          aria-live="polite"
+        {error && <ErrorMessage message={error} />}
+        <button
+          type="button"
+          className="btn-main btn-gradient"
+          disabled={saving}
+          onClick={() => void save()}
         >
-          {penalty
-            ? "Replaces your sip count"
-            : parDifference(score - course.par)}
-        </p>
+          {saving ? "Saving…" : saveLabel}
+        </button>
       </div>
-      <ScorePresets
-        par={course.par}
-        parSelected={!penalty && score === course.par}
-        penalties={penalties}
-        penalty={penalty}
-        disabled={saving}
-        onPar={() => {
-          setPenalty(null);
-          setScore(course.par);
-        }}
-        onPenalty={setPenalty}
-      />
-      {error && (
-        <p role="alert" className="mt-4 text-sm text-[var(--color-error)]">
-          {error}
-        </p>
-      )}
-      <ScoreActions
-        saving={saving}
-        saveLabel={saveLabel}
-        onCancel={onClose}
-        onSave={() => void save()}
-      />
     </BottomSheet>
   );
 }

@@ -57,19 +57,14 @@ export const slideFromTopVariants: Variants = {
 };
 
 export const slideFromBottomVariants: Variants = {
-  initial: { y: "100%", opacity: 0 },
+  initial: { y: "100%" },
   animate: {
     y: "0%",
-    opacity: 1,
-    transition: {
-      y: { type: "tween", duration: 0.32, ease: [0.22, 1, 0.36, 1] },
-      opacity: { duration: 0.12 },
-    },
+    transition: { type: "tween", duration: 0.5, ease: [0.32, 0.72, 0, 1] },
   },
   exit: {
     y: "100%",
-    opacity: 0,
-    transition: { duration: 0.24, ease: [0.32, 0, 0.67, 0] },
+    transition: { type: "tween", duration: 0.26, ease: [0.4, 0, 1, 1] },
   },
 };
 

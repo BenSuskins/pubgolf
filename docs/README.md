@@ -19,9 +19,9 @@ scores come in.
 
 - Real-time leaderboard updates through SSE
 - Custom game creation with configurable rules
-- Host panel: per-game drinks and pars, pub route, and live events
+- Host tools: per-game drinks and pars, pub route, and live events
 - QR code game invitations
-- Randomise wheel for in-game twists (double drink, half score, etc.)
+- One Wildcard each for in-game twists (double drink, half score, etc.)
 - Penalty tracking per hole
 
 ## Tech Stack

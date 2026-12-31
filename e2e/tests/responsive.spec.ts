@@ -3,7 +3,7 @@ import { test, expect, saveTestRoute, storeSession } from '../fixtures/test-fixt
 
 for (const width of [375, 768, 1024, 1440]) {
   test(`public and game layouts fit a ${width}px viewport`, async ({ page, createGameViaApi }) => {
-    // Each viewport covers eleven pages, full-page screenshots and a WebGL map.
+    // Each viewport covers over a dozen pages, full-page screenshots and a WebGL map.
     test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -14,18 +14,21 @@ for (const width of [375, 768, 1024, 1440]) {
 
     const pages = [
       '/',
-      '/play',
+      '/play?mode=host',
+      '/play?mode=join',
       '/how-to-play',
       '/game',
       '/game/rules',
-      '/submit-score',
-      '/randomise',
-      `/game/${session.gameCode}/host`,
+      '/game?open=score',
+      '/game?open=wildcard',
+      '/game?open=more',
+      '/game?open=route',
+      '/game/drinks',
       '/game/route',
     ];
     for (const path of pages) {
       await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await expect(page.locator('h1').first()).toBeVisible();
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
         .toBe(true);
@@ -37,28 +40,9 @@ for (const width of [375, 768, 1024, 1440]) {
             .first()
         ).toHaveCSS('opacity', '1');
       }
-      const name = path === '/' ? 'landing' : path.replaceAll('/', '-');
+      const name = path === '/' ? 'landing' : path.replaceAll(/[/?=]/g, '-');
       await page.screenshot({ path: `../plans/qa/${width}-${name}.png`, fullPage: true, animations: 'disabled' });
     }
-
-    await page.goto(`/game/${session.gameCode}/host`);
-    await page.getByRole('button', { name: 'Course', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Course', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    await expect(page.getByRole('heading', { name: 'Drinks & Pars' })).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-      .toBe(true);
-    await page.screenshot({ path: `../plans/qa/${width}-host-course.png`, fullPage: true, animations: 'disabled' });
-    await page.getByRole('button', { name: 'Events', exact: true }).click();
-    await page.getByRole('button', { name: 'Custom Event', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Custom Event' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
 
     await saveTestRoute(session);
     const workerResponse = page.waitForResponse(
@@ -68,7 +52,7 @@ for (const width of [375, 768, 1024, 1440]) {
     );
     await page.goto('/game/map');
     expect((await workerResponse).ok()).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Pub route', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pub 1', exact: true })).toBeVisible();
     await expect(page.locator('.maplibregl-canvas')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeVisible();
     await expect
@@ -77,9 +61,9 @@ for (const width of [375, 768, 1024, 1440]) {
     await page.screenshot({ path: `../plans/qa/${width}-map.png`, fullPage: true, animations: 'disabled' });
 
     await page.goto('/game');
-    await page.getByRole('button', { name: 'Invite players', exact: true }).click();
+    await page.getByRole('button', { name: 'Invite', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Copy invite link to clipboard' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Share the invite' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });

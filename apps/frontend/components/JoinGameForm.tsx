@@ -1,69 +1,64 @@
 "use client";
 
 import { useState, useEffect, useRef, type RefObject } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { roundLabels } from "@/lib/roundLanguage";
 import { joinGame } from "@/lib/api";
 import { ApiError } from "@/lib/apiTransport";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 import { ErrorMessage } from "./ui/ErrorMessage";
 
 function entryProblem(name: string, gameCode: string): string | null {
   if (name.trim().length < 2) {
-    return "Enter a name with at least 2 characters.";
+    return "Your name needs at least 2 letters.";
   }
-  if (!gameCode.trim()) return "Enter the game code to join the round.";
+  if (!gameCode.trim()) return "Pop in the game code from your host.";
   return null;
 }
 
 const emptyFeedback = { message: "", offerRejoin: false };
 
-function joinFailure(error: unknown, rejoining: boolean) {
+function joinFailure(error: unknown, name: string, rejoining: boolean) {
+  const nameTaken =
+    error instanceof ApiError && error.reason === "duplicate-name";
+  if (nameTaken && !rejoining)
+    return {
+      message: `There’s already a ${name} in this round. If that’s you, jump back in. If not, add an initial to your name.`,
+      offerRejoin: true,
+    };
   return {
     message:
       error instanceof Error
         ? error.message
-        : "Couldn't join the round. Try again.",
-    offerRejoin:
-      !rejoining &&
-      error instanceof ApiError &&
-      error.reason === "duplicate-name",
+        : "We couldn’t get you in. Try again.",
+    offerRejoin: false,
   };
 }
 
 /** An invite link fills in the code, so the player only has a name to type. */
 function useFocusWhenInvited(
   nameInputRef: RefObject<HTMLInputElement | null>,
-  searchParams: { get: (name: string) => string | null },
+  invited: boolean,
 ) {
   useEffect(() => {
-    const codeFromUrl = searchParams.get("gameCode");
-    if (codeFromUrl) {
-      // Let the entry transition finish before opening a mobile keyboard.
-      const timer = setTimeout(() => {
-        nameInputRef.current?.focus();
-      }, 250);
-
-      return () => clearTimeout(timer);
-    }
-  }, [nameInputRef, searchParams]);
+    if (!invited) return;
+    // Let the entry transition finish before opening a mobile keyboard.
+    const timer = setTimeout(() => nameInputRef.current?.focus(), 250);
+    return () => clearTimeout(timer);
+  }, [nameInputRef, invited]);
 }
 
-export function JoinGameForm() {
+export function JoinGameForm({ invitedTo }: { invitedTo?: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [name, setName] = useState("");
-  const [gameCode, setGameCode] = useState(
-    () => searchParams.get("gameCode")?.toUpperCase() ?? "",
-  );
+  const [gameCode, setGameCode] = useState(invitedTo?.toUpperCase() ?? "");
   const [feedback, setFeedback] = useState(emptyFeedback);
   const [loading, setLoading] = useState(false);
   const { setGameSession } = useLocalStorage();
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  useFocusWhenInvited(nameInputRef, searchParams);
+  useFocusWhenInvited(nameInputRef, !!invitedTo);
 
   const join = async (rejoin: boolean) => {
     setFeedback(emptyFeedback);
@@ -85,7 +80,7 @@ export function JoinGameForm() {
       router.push("/game");
       router.refresh();
     } catch (err) {
-      setFeedback(joinFailure(err, rejoin));
+      setFeedback(joinFailure(err, name.trim(), rejoin));
     } finally {
       setLoading(false);
     }
@@ -104,7 +99,7 @@ export function JoinGameForm() {
     <form
       onSubmit={handleSubmit}
       onChange={clearEntryFeedback}
-      className="space-y-4"
+      className="stack"
     >
       <Input
         id="game-code"
@@ -113,14 +108,16 @@ export function JoinGameForm() {
         value={gameCode}
         onChange={(e) => setGameCode(e.target.value.toUpperCase())}
         placeholder="e.g. PAR780"
+        autoComplete="off"
         disabled={loading}
-        className="font-display text-lg tracking-[0.06em] text-[var(--color-accent)]"
+        className="font-display"
         fullWidth
       />
       <Input
         ref={nameInputRef}
         id="join-name"
-        label="Your Name"
+        label="Your name"
+        autoComplete="nickname"
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -128,29 +125,24 @@ export function JoinGameForm() {
         disabled={loading}
         fullWidth
       />
-      {feedback.message && (
-        <ErrorMessage message={feedback.message} variant="inline" />
-      )}
+      {feedback.message && <ErrorMessage message={feedback.message} />}
       {feedback.offerRejoin && (
-        <Button
+        <button
           type="button"
           onClick={() => void join(true)}
           disabled={loading}
-          variant="secondary"
-          className="w-full"
+          className="btn-main btn-gradient"
         >
-          That&apos;s me — rejoin as {name.trim()}
-        </Button>
+          That’s me, let me back in
+        </button>
       )}
-      <Button
+      <button
         type="submit"
         disabled={loading}
-        loading={loading}
-        size="lg"
-        className="w-full text-xl"
+        className={feedback.offerRejoin ? "btn-quiet" : "btn-main btn-gradient"}
       >
-        {loading ? "Joining..." : "Join the round →"}
-      </Button>
+        {loading ? "Joining…" : "Join the round"}
+      </button>
     </form>
   );
 }

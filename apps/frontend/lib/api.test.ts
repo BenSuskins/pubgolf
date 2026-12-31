@@ -337,7 +337,7 @@ describe("API functions", () => {
     test("explains a network failure without exposing browser error text", async () => {
       mockFetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
       await expect(createGame("Ben")).rejects.toThrow(
-        "Could not connect. Check your connection and the round before trying again.",
+        "We couldn’t connect. Check your signal and your round, then try again.",
       );
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
@@ -409,7 +409,7 @@ describe("API functions", () => {
       );
 
       await expect(joinGame("ABCD", "Ben")).rejects.toMatchObject({
-        message: "That name's already taken in this round — try another.",
+        message: "That name’s already taken in this round. Try another.",
         reason: "duplicate-name",
       });
     });
@@ -422,7 +422,7 @@ describe("API functions", () => {
       );
 
       await expect(getGameState("NOPE123")).rejects.toThrow(
-        "Round not found — check the game code.",
+        "We couldn’t find that round. Check the game code.",
       );
     });
 
@@ -473,7 +473,7 @@ describe("API functions", () => {
         }),
       );
       await expect(joinGame("ABCD", "Ben")).rejects.toThrow(
-        "This round has ended.",
+        "This round has finished.",
       );
     });
 

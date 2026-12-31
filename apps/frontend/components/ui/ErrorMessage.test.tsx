@@ -49,9 +49,7 @@ describe("ErrorMessage", () => {
     test("should apply inline styles for inline variant", () => {
       render(<ErrorMessage message="Error" variant="inline" />);
       const alert = screen.getByRole("alert");
-      expect(alert.className).toContain("flex");
-      expect(alert.className).toContain("items-start");
-      expect(alert.className).toContain("text-sm");
+      expect(alert.className).toContain("notice-error");
     });
   });
 

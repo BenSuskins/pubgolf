@@ -81,7 +81,7 @@ export function useSavedScore({
     onSnapshot: (state: GameState) => void,
   ) {
     if (!isCurrentSession()) {
-      throw new Error("Round changed. Refresh before saving.");
+      throw new Error("You’ve switched rounds. Refresh before you save.");
     }
     await submitScore(gameCode, playerId, hole, score, penalty);
     toast("Hole " + hole + " saved", { position: "top-center" });

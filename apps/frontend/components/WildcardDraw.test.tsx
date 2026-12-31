@@ -1,6 +1,7 @@
 import { beforeEach, expect, mock, test } from "bun:test";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { WildcardDraw } from "./WildcardDraw";
+import { WildcardSheet } from "./WildcardSheet";
 import type { Player } from "@/lib/types";
 
 const draw = mock(async () => ({ hole: 2, result: "Free Choice" }));
@@ -33,31 +34,49 @@ const player: Player = {
   randomise: null,
 };
 
+const onClose = mock();
 beforeEach(() => draw.mockClear());
 
 test("draws once for the first unplayed hole and announces the result", async () => {
-  render(<WildcardDraw gameCode="PAR001" player={player} />);
-  const button = screen.getByRole("button", { name: "Draw for hole 2" });
+  render(<WildcardDraw onClose={onClose} gameCode="PAR001" player={player} />);
+  const button = screen.getByRole("button", { name: "Draw a card for hole 2" });
   fireEvent.click(button);
   fireEvent.click(button);
-  expect(await screen.findByText("Your wildcard · Hole 2")).toBeVisible();
-  expect(screen.getByRole("status")).toHaveTextContent("Hole 2 · Free Choice");
+  expect(await screen.findByText(/Play this card on hole 2/)).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("Hole 2: Free choice");
   expect(draw).toHaveBeenCalledTimes(1);
-  expect(button).toBeDisabled();
+  expect(screen.queryByRole("button", { name: /draw/i })).toBeNull();
 });
 
-test("shows relative odds and rejects a session change", async () => {
-  render(<WildcardDraw gameCode="ACE999" player={player} />);
-  fireEvent.click(await screen.findByText("Cards and odds"));
-  expect(await screen.findByText("25.0%")).toBeVisible();
+test("refuses to draw after a session change", () => {
+  render(<WildcardDraw onClose={onClose} gameCode="ACE999" player={player} />);
   fireEvent.click(screen.getByRole("button"));
-  expect(screen.getByRole("alert")).toHaveTextContent("Round changed");
+  expect(screen.getByRole("alert")).toHaveTextContent("switched rounds");
   expect(draw).not.toHaveBeenCalled();
 });
 
-test("reopens a saved card after the last hole", async () => {
+test("shows relative odds and comes back to the card", async () => {
+  render(
+    <WildcardSheet
+      onClose={onClose}
+      onDraw={() => {}}
+      gameCode="PAR001"
+      player={player}
+    />,
+  );
+  fireEvent.click(await screen.findByText("See what’s in the deck"));
+  const drinks = screen.getByRole("list", { name: "Drinks" });
+  expect(within(drinks).getByText("75%")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(
+    screen.getByRole("button", { name: "Draw a card for hole 2" }),
+  ).toBeVisible();
+});
+
+test("reopens a saved card after the last hole", () => {
   render(
     <WildcardDraw
+      onClose={onClose}
       gameCode="PAR001"
       player={{
         ...player,
@@ -66,14 +85,15 @@ test("reopens a saved card after the last hole", async () => {
       }}
     />,
   );
-  await screen.findByText("Cards and odds");
   expect(screen.getByText("Beer")).toBeVisible();
-  expect(screen.getByRole("button")).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Back to the round" }));
+  expect(onClose).toHaveBeenCalled();
 });
 
 test("does not offer a draw after all holes are played", () => {
   render(
     <WildcardDraw
+      onClose={onClose}
       gameCode="PAR001"
       player={{ ...player, scores: [1, 0, 3] }}
     />,

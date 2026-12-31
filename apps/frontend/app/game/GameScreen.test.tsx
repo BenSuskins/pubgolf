@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { GameState, PubLocation, RouteData } from "@/lib/types";
 
 const getGameState = mock(async (): Promise<GameState> => {
@@ -50,6 +50,9 @@ void mock.module("@/hooks/useGameStream", () => ({
     publish = onGameStateUpdate;
     return { connectionError: null };
   },
+}));
+void mock.module("@/components/MiniMapPreview", () => ({
+  default: () => null,
 }));
 const { default: GameScreen } = await import("./GameScreen");
 
@@ -118,7 +121,7 @@ test("links to the displayed pub only while its hole is unplayed", async () => {
     { hole: 3, name: "Third pub", latitude: 51.52, longitude: -0.03 },
   ]);
   const directions = screen.getByRole("link", {
-    name: /Walking directions to Second pub/,
+    name: /Walk there to Second pub/,
   });
   expect(directions).toHaveAttribute(
     "href",
@@ -128,12 +131,12 @@ test("links to the displayed pub only while its hole is unplayed", async () => {
   await act(async () =>
     publish({
       ...game,
-      players: [{ ...game.players[0], scores: [0, 0, null] }],
+      players: [{ ...game.players[0], scores: [0, 3, null] }],
     }),
   );
-  expect(screen.queryByRole("link", { name: /Walking directions/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Walk there/ })).toBeNull();
   await act(async () => publish({ ...game, status: "COMPLETED" }));
-  expect(screen.queryByRole("link", { name: /Walking directions/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Walk there/ })).toBeNull();
 });
 
 test("keeps directions hidden for unmapped or unusable coordinates", async () => {
@@ -142,12 +145,12 @@ test("keeps directions hidden for unmapped or unusable coordinates", async () =>
     { hole: 2, name: "Invalid pub", latitude: 91, longitude: -0.03 },
   ]);
   expect(screen.getByRole("heading", { name: "Invalid pub" })).toBeVisible();
-  expect(screen.queryByRole("link", { name: /Walking directions/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Walk there/ })).toBeNull();
   await act(async () =>
     publish({ ...game, players: [{ ...game.players[0], currentHole: 3 }] }),
   );
   expect(screen.getByRole("heading", { name: "Hole 3" })).toBeVisible();
-  expect(screen.queryByRole("link", { name: /Walking directions/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Walk there/ })).toBeNull();
 });
 
 test("refreshes a mapped route on focus and coalesces wake events", async () => {
@@ -170,7 +173,7 @@ test("refreshes a mapped route on focus and coalesces wake events", async () => 
   );
   expect(screen.getByRole("heading", { name: "New pub" })).toBeVisible();
   expect(
-    screen.getByRole("link", { name: /Walking directions to New pub/ }),
+    screen.getByRole("link", { name: /Walk there to New pub/ }),
   ).toHaveAttribute(
     "href",
     expect.stringContaining("destination=51.52%2C-0.04"),
@@ -198,7 +201,7 @@ test("refreshes the course when opened and preserves the route if refresh fails"
   getRoute.mockResolvedValueOnce({ pubs: [], route: null });
   await act(async () => window.dispatchEvent(new Event("focus")));
   expect(screen.getByRole("dialog", { name: "Course" })).toBeVisible();
-  expect(screen.queryByRole("link", { name: /Walking directions/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Walk there/ })).toBeNull();
 });
 
 test("keeps the server leaderboard visible when a wake-up refresh fails", async () => {
@@ -209,7 +212,7 @@ test("keeps the server leaderboard visible when a wake-up refresh fails", async 
     document.dispatchEvent(new Event("visibilitychange"));
   });
   expect(getGameState).toHaveBeenCalledTimes(1);
-  expect(screen.getByText(/Showing the last update/)).toBeVisible();
+  expect(screen.getByText(/These are from the last update/)).toBeVisible();
   expect(screen.getByText("Alice")).toBeVisible();
 });
 
@@ -226,6 +229,17 @@ test("a late wake-up response cannot replace newer live standings", async () => 
   expect(screen.getByText(/Hole 3 of 9/)).toBeVisible();
 });
 
+/** The sheet's own button shares its name with the bar's, which sits behind it. */
+async function saveSips() {
+  await act(async () => {
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Log your sips",
+      }),
+    );
+  });
+}
+
 async function clickButton(name: RegExp) {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
@@ -238,13 +252,13 @@ test("waits for the saved score before opening the next hole", async () => {
   const refresh = Promise.withResolvers<GameState>();
   getGameState.mockReturnValueOnce(refresh.promise);
   await clickButton(/log your sips/i);
-  await clickButton(/log it/i);
+  await saveSips();
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(submitScore).toHaveBeenCalledTimes(1);
   await act(async () => {
     refresh.resolve({
       ...game,
-      players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }],
+      players: [{ ...game.players[0], currentHole: 3, scores: [0, 3, null] }],
     });
   });
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -260,21 +274,21 @@ test("recovers penalty choices when server options were unavailable", async () =
     screen.getByRole("button", { name: /Tactical chunder/ }),
   ).toBeVisible();
   await clickButton(/Skip a drink/);
-  await clickButton(/log it/i);
+  await saveSips();
   expect(submitScore).toHaveBeenCalledWith("ABC123", "a", 2, 5, "SKIP");
 });
 
 test("a failed post-save refresh blocks stale edits until live standings recover", async () => {
   const game = await openLeaderboard();
   await clickButton(/log your sips/i);
-  await clickButton(/log it/i);
-  expect(screen.getByText(/Score saved. Refresh/)).toBeVisible();
+  await saveSips();
+  expect(screen.getByText(/score is saved, but/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /log your sips/i })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Hole 2,/ })).toBeNull();
   await act(async () => {
     publish({
       ...game,
-      players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }],
+      players: [{ ...game.players[0], currentHole: 3, scores: [0, 3, null] }],
     });
   });
   await clickButton(/log your sips/i);
@@ -286,26 +300,26 @@ test("retries a delayed leaderboard in place without writing the score again", a
   const game = await openLeaderboard();
   getGameState.mockResolvedValueOnce(game);
   await clickButton(/log your sips/i);
-  await clickButton(/log it/i);
+  await saveSips();
 
   const retry = Promise.withResolvers<GameState>();
   getGameState.mockReturnValueOnce(retry.promise);
-  await clickButton(/^retry leaderboard$/i);
-  await clickButton(/^retry leaderboard$/i);
-  expect(screen.getByText(/Refreshing the leaderboard/)).toBeVisible();
+  await clickButton(/^try again$/i);
+  await clickButton(/^try again$/i);
+  expect(screen.getByText(/Updating the leaderboard/)).toBeVisible();
   expect(screen.getByText("Alice")).toBeVisible();
   expect(getGameState).toHaveBeenCalledTimes(2);
   await act(async () => {
     retry.reject(new Error("offline"));
   });
-  expect(screen.getByText(/Score saved/)).toBeVisible();
+  expect(screen.getByText(/score is saved, but/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /log your sips/i })).toBeNull();
 
   getGameState.mockResolvedValueOnce({
     ...game,
-    players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }],
+    players: [{ ...game.players[0], currentHole: 3, scores: [0, 3, null] }],
   });
-  await clickButton(/^retry leaderboard$/i);
+  await clickButton(/^try again$/i);
   await clickButton(/log your sips/i);
   expect(screen.getByRole("dialog", { name: /Hole 3/ })).toBeVisible();
   expect(submitScore).toHaveBeenCalledTimes(1);
@@ -314,7 +328,7 @@ test("retries a delayed leaderboard in place without writing the score again", a
 test("a live score confirmation wins over a stale retry; unrelated updates do not unlock scoring", async () => {
   const game = await openLeaderboard();
   await clickButton(/log your sips/i);
-  await clickButton(/log it/i);
+  await saveSips();
   await act(async () => {
     publish({ ...game, players: [{ ...game.players[0], rank: 2 }] });
   });
@@ -322,17 +336,15 @@ test("a live score confirmation wins over a stale retry; unrelated updates do no
 
   const retry = Promise.withResolvers<GameState>();
   getGameState.mockReturnValueOnce(retry.promise);
-  await clickButton(/^retry leaderboard$/i);
+  await clickButton(/^try again$/i);
   await act(async () => {
     publish({
       ...game,
-      players: [{ ...game.players[0], currentHole: 3, scores: [0, 0, null] }],
+      players: [{ ...game.players[0], currentHole: 3, scores: [0, 3, null] }],
     });
     retry.resolve(game);
   });
-  expect(
-    screen.queryByRole("button", { name: /retry leaderboard/i }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
   await clickButton(/log your sips/i);
   expect(screen.getByRole("dialog", { name: /Hole 3/ })).toBeVisible();
   expect(submitScore).toHaveBeenCalledTimes(1);
@@ -354,9 +366,9 @@ test("live capabilities override the legacy host and status checks", async () =>
   });
   expect(
     screen.queryByRole("button", {
-      name: /Invite players|Draw wildcard|Log your sips/,
+      name: /Invite|Wildcard|Log your sips/,
     }),
   ).toBeNull();
-  await clickButton(/Round menu/);
-  expect(screen.queryByRole("button", { name: "Events" })).toBeNull();
+  await clickButton(/^More$/);
+  expect(screen.queryByRole("button", { name: /event/i })).toBeNull();
 });
