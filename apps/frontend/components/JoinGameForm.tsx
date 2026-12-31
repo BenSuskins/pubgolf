@@ -18,6 +18,21 @@ function entryProblem(name: string, gameCode: string): string | null {
   return null;
 }
 
+const emptyFeedback = { message: "", offerRejoin: false };
+
+function joinFailure(error: unknown, rejoining: boolean) {
+  return {
+    message:
+      error instanceof Error
+        ? error.message
+        : "Couldn't join the round. Try again.",
+    offerRejoin:
+      !rejoining &&
+      error instanceof ApiError &&
+      error.reason === "duplicate-name",
+  };
+}
+
 /** An invite link fills in the code, so the player only has a name to type. */
 function useFocusWhenInvited(
   nameInputRef: RefObject<HTMLInputElement | null>,
@@ -43,21 +58,19 @@ export function JoinGameForm() {
   const [gameCode, setGameCode] = useState(
     () => searchParams.get("gameCode")?.toUpperCase() ?? "",
   );
-  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState(emptyFeedback);
   const [loading, setLoading] = useState(false);
-  const [offerRejoin, setOfferRejoin] = useState(false);
   const { setGameSession } = useLocalStorage();
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   useFocusWhenInvited(nameInputRef, searchParams);
 
   const join = async (rejoin: boolean) => {
-    setError("");
-    setOfferRejoin(false);
+    setFeedback(emptyFeedback);
 
     const problem = entryProblem(name, gameCode);
     if (problem) {
-      setError(problem);
+      setFeedback({ message: problem, offerRejoin: false });
       return;
     }
 
@@ -72,23 +85,14 @@ export function JoinGameForm() {
       router.push("/game");
       router.refresh();
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Couldn't join the round. Try again.";
-      setError(message);
-      // A duplicate name usually means the same person on a new device or after
-      // cleared storage; offer to reclaim the player instead of dead-ending.
-      if (
-        !rejoin &&
-        err instanceof ApiError &&
-        err.reason === "duplicate-name"
-      ) {
-        setOfferRejoin(true);
-      }
+      setFeedback(joinFailure(err, rejoin));
     } finally {
       setLoading(false);
     }
+  };
+
+  const clearEntryFeedback = () => {
+    setFeedback(emptyFeedback);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -97,7 +101,11 @@ export function JoinGameForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      onChange={clearEntryFeedback}
+      className="space-y-4"
+    >
       <Input
         id="game-code"
         label={roundLabels.gameCode}
@@ -120,8 +128,10 @@ export function JoinGameForm() {
         disabled={loading}
         fullWidth
       />
-      {error && <ErrorMessage message={error} variant="inline" />}
-      {offerRejoin && (
+      {feedback.message && (
+        <ErrorMessage message={feedback.message} variant="inline" />
+      )}
+      {feedback.offerRejoin && (
         <Button
           type="button"
           onClick={() => void join(true)}
