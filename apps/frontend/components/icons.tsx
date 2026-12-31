@@ -69,12 +69,3 @@ export const MoreIcon = () => (
     <circle cx="19" cy="12" r="1.9" />
   </svg>
 );
-export const MapIcon = () => (
-  <LineIcon size={24} path="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14" />
-);
-export const CardsIcon = () => (
-  <LineIcon
-    size={24}
-    path="M9 3h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M4 7v12a3 3 0 0 0 3 3h8"
-  />
-);

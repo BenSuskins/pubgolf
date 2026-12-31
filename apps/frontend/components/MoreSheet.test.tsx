@@ -38,6 +38,8 @@ const { MoreSheet } = await import("./MoreSheet");
 
 const onClose = mock();
 const onChange = mock();
+const onCourse = mock();
+const onWildcard = mock();
 
 function open(isHost = true, activeEvent: GameState["activeEvent"] = null) {
   render(
@@ -56,7 +58,8 @@ function open(isHost = true, activeEvent: GameState["activeEvent"] = null) {
       }}
       onChange={onChange}
       onInvite={mock()}
-      onCourse={mock()}
+      onCourse={onCourse}
+      onWildcard={onWildcard}
       onClose={onClose}
     />,
   );
@@ -70,6 +73,14 @@ const press = (name: RegExp) =>
 beforeEach(() => {
   for (const spy of [onClose, onChange, activateEvent, completeGame])
     spy.mockClear();
+});
+
+test("leads to the course and the wildcard", async () => {
+  open(false);
+  await press(/^Course$/);
+  expect(onCourse).toHaveBeenCalled();
+  await press(/^Wildcard$/);
+  expect(onWildcard).toHaveBeenCalled();
 });
 
 test("keeps the host tools from everyone else", () => {

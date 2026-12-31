@@ -186,9 +186,8 @@ test("refreshes the course when opened and preserves the route if refresh fails"
     pubs: [{ hole: 2, name: "New pub", latitude: 51.52, longitude: -0.04 }],
     route: null,
   });
-  await act(async () =>
-    fireEvent.click(screen.getByRole("button", { name: "Course" })),
-  );
+  await clickButton(/^More$/);
+  await clickButton(/^Course$/);
   expect(screen.getByRole("dialog", { name: "Pub route" })).toBeVisible();
   expect(
     screen.getByRole("heading", { name: /Hole 2 · New pub/ }),
@@ -366,9 +365,9 @@ test("live capabilities override the legacy host and status checks", async () =>
   });
   expect(
     screen.queryByRole("button", {
-      name: /Invite|Wildcard|Log your sips/,
+      name: /Invite|Log your sips/,
     }),
   ).toBeNull();
   await clickButton(/^More$/);
-  expect(screen.queryByRole("button", { name: /event/i })).toBeNull();
+  expect(screen.queryByRole("button", { name: /event|wildcard/i })).toBeNull();
 });

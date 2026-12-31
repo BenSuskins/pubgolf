@@ -87,7 +87,10 @@ test('invite shows live arrivals and round settings survive joining', async ({ p
   await expect(page.getByRole('region', { name: '1 mate is in' }).getByText('Aria')).toBeVisible();
   await page.getByRole('link', { name: 'Go to the round' }).click();
   await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /wildcard/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Course', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /wildcard/i })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Log your sips' }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByText('Tequila')).toBeVisible();

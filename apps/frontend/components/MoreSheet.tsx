@@ -9,6 +9,7 @@ import type {
   PlayerCapabilities,
   PubLocation,
 } from "@/lib/types";
+import { roundLabels as labels } from "@/lib/roundLanguage";
 import { HouseRules } from "./HouseRules";
 import { WriteEvent } from "./WriteEvent";
 import { BottomSheet } from "./ui/BottomSheet";
@@ -24,6 +25,8 @@ type Props = {
   onChange: (game: GameState) => void;
   onInvite: () => void;
   onCourse: () => void;
+  /** Missing when wildcards are off or there is nothing left to draw. */
+  onWildcard?: () => void;
   onClose: () => void;
 };
 
@@ -60,14 +63,23 @@ function Overview({
   pubs,
   actions,
   onInvite,
+  onCourse,
+  onWildcard,
   onOpen,
-}: Pick<Props, "pubs" | "actions" | "onInvite"> & {
+}: Pick<Props, "pubs" | "actions" | "onInvite" | "onCourse" | "onWildcard"> & {
   onOpen: (view: View) => void;
 }) {
   const isHost = actions.canEditCourse;
   return (
     <>
       <MenuList>
+        <MenuItem
+          title={pubs.length ? labels.pubRoute : labels.course}
+          onClick={onCourse}
+        />
+        {onWildcard && (
+          <MenuItem title={labels.wildcard} onClick={onWildcard} />
+        )}
         <MenuItem title="House rules" onClick={() => onOpen("rules")} />
         {!isHost && actions.canInvitePlayers && (
           <MenuItem title="Invite your mates" onClick={onInvite} />
@@ -295,6 +307,7 @@ export function MoreSheet({
   onChange,
   onInvite,
   onCourse,
+  onWildcard,
   onClose,
 }: Props) {
   const [view, setView] = useState<View>("more");
@@ -338,6 +351,8 @@ export function MoreSheet({
             pubs={pubs}
             actions={actions}
             onInvite={onInvite}
+            onCourse={onCourse}
+            onWildcard={onWildcard}
             onOpen={open}
           />
         )}

@@ -126,7 +126,8 @@ test.describe('Host Course Editing', () => {
 
     await page.goto('/game');
     await expect(page.getByText('Wine 1', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Course', exact: true }).click();
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Course', exact: true }).click();
     const course = page.getByRole('dialog');
     await expect(course.getByText('Wine Walk', { exact: true })).toHaveCount(9);
     await expect(course.getByText('Wine 9', { exact: true })).toBeVisible();

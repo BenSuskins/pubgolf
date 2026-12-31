@@ -17,7 +17,7 @@ import { MoreSheet } from "./MoreSheet";
 import { RouteSheet } from "./RouteSheet";
 import { ShareModal } from "./ShareModal";
 import { WildcardSheet } from "./WildcardSheet";
-import { CardsIcon, InviteIcon, MapIcon, MoreIcon } from "./icons";
+import { InviteIcon, MoreIcon } from "./icons";
 
 export type RoundSheet = "invite" | "more" | "route" | "wildcard";
 
@@ -54,32 +54,18 @@ export function RoundHeader({ onInvite }: { onInvite?: () => void }) {
   );
 }
 
+/** Scoring is the one big action. Everything else is a tap away in More. */
 function FloatingBar({
-  hasRoute,
-  hasWildcard,
-  onOpen,
+  onMore,
   onScore,
 }: {
-  hasRoute: boolean;
-  hasWildcard: boolean;
-  onOpen: (sheet: RoundSheet) => void;
+  onMore: () => void;
   onScore?: () => void;
 }) {
   return (
     <nav aria-label="Round actions" className="floating-bar">
-      <button type="button" onClick={() => onOpen("route")}>
-        <MapIcon />
-        {hasRoute ? labels.route : labels.course}
-      </button>
-      {hasWildcard && (
-        <button type="button" onClick={() => onOpen("wildcard")}>
-          <CardsIcon />
-          {labels.wildcard}
-        </button>
-      )}
-      <button type="button" onClick={() => onOpen("more")}>
+      <button type="button" aria-label={labels.more} onClick={onMore}>
         <MoreIcon />
-        {labels.more}
       </button>
       {onScore && (
         <button type="button" className="btn-gradient" onClick={onScore}>
@@ -142,6 +128,7 @@ function RoundSheets({
           onChange={onChange}
           onInvite={() => onOpen("invite")}
           onCourse={() => onOpen("route")}
+          onWildcard={hasWildcard ? () => onOpen("wildcard") : undefined}
           onClose={onClose}
         />
       )}
@@ -245,12 +232,7 @@ export function RoundNavigation({
           {children}
         </div>
       </div>
-      <FloatingBar
-        hasRoute={pubs.length > 0}
-        hasWildcard={hasWildcard}
-        onOpen={show}
-        onScore={onScore}
-      />
+      <FloatingBar onMore={() => show("more")} onScore={onScore} />
       <RoundSheets
         sheet={sheet}
         openings={openings}

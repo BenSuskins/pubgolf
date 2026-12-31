@@ -46,7 +46,8 @@ test('guests see added and changed pub routes without reloading the round', asyn
   await expect(page.getByRole('heading', { name: 'Hole 1', exact: true })).toBeVisible();
 
   await saveTestRoute(host);
-  await page.getByRole('button', { name: 'Course', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Course', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Pub route' });
   await expect(dialog.getByRole('heading', { name: 'Hole 1 · Pub 1' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -61,7 +62,8 @@ test('guests see added and changed pub routes without reloading the round', asyn
 
   await page.route('**/api/v1/games/*/route', route => route.fulfill({ status: 503 }));
   const failed = page.waitForResponse(response => response.url().endsWith('/route') && response.status() === 503);
-  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Pub route', exact: true }).click();
   await failed;
   await expect(dialog.getByRole('heading', { name: 'Hole 1 · Updated pub 1' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -76,7 +78,8 @@ test('players can inspect every drink track, follow a mapped route and return to
   await page.goto('/play');
   await storeSession(page, player);
   await page.goto('/game');
-  await page.getByRole('button', { name: 'Course', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Course', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('region', { name: 'Current hole' })).toBeVisible();
   await expect(dialog.getByRole('listitem')).toHaveCount(8);
@@ -93,7 +96,8 @@ test('players can inspect every drink track, follow a mapped route and return to
 
   await saveTestRoute(host);
   await page.goto('/game');
-  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Pub route', exact: true }).click();
   await expect(dialog.getByText('Pub 9')).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'Edit pubs' })).toHaveCount(0);
   await dialog.getByRole('link', { name: 'Open map' }).click();
@@ -115,12 +119,14 @@ test('players can inspect every drink track, follow a mapped route and return to
 
 test('a wildcard is assigned once and the player can reopen the result', async ({ authenticatedPage: page }) => {
   await page.goto('/game');
-  await page.getByRole('button', { name: 'Wildcard', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Wildcard', exact: true }).click();
   await page.getByRole('button', { name: 'Draw a card for hole 1' }).click();
   await expect(page.getByText(/Play this card on hole 1/)).toBeVisible({ timeout: 10000 });
   const first = await page.locator('.deal-face').innerText();
   await page.reload();
-  await page.getByRole('button', { name: 'Wildcard', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Wildcard', exact: true }).click();
   await expect(page.locator('.deal-face')).toHaveText(first, { useInnerText: true });
   await expect(page.getByRole('button', { name: /Draw a card/ })).toHaveCount(0);
 });
@@ -154,7 +160,7 @@ test('opening a sheet never scrolls its backdrop to the focused control', async 
       }
     }, true);
   });
-  for (const name of ['Course', 'Invite', 'Log your sips']) {
+  for (const name of ['More', 'Invite', 'Log your sips']) {
     await page.getByRole('button', { name, exact: true }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet).toBeVisible();
@@ -176,7 +182,8 @@ test('the course leads with the current hole and keeps played scores and both tr
   await page.goto('/play');
   await storeSession(page, session);
   await page.goto('/game');
-  await page.getByRole('button', { name: 'Course', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Course', exact: true }).click();
   const course = page.getByRole('dialog', { name: 'Course' });
   const current = course.getByRole('region', { name: 'Current hole' });
   await expect(current.getByRole('heading', { name: 'Hole 6' })).toBeInViewport();
@@ -243,7 +250,7 @@ test('reconnection keeps the leaderboard and refresh action within a narrow page
   await expect(refresh).toBeInViewport();
 });
 
-test('the floating bar keeps full action labels and leaves the leaderboard usable at large text sizes', async ({
+test('the floating bar fits its actions and leaves the leaderboard usable at large text sizes', async ({
   page, createGameViaApi, joinGameViaApi,
 }) => {
   const host = await createGameViaApi('Morgan Green');
@@ -255,41 +262,26 @@ test('the floating bar keeps full action labels and leaves the leaderboard usabl
   await page.goto('/game');
 
   const dock = page.getByRole('navigation', { name: 'Round actions' });
-  const course = dock.getByRole('button', { name: 'Course', exact: true });
-  const wildcard = dock.getByRole('button', { name: 'Wildcard', exact: true });
   const more = dock.getByRole('button', { name: 'More', exact: true });
   const log = dock.getByRole('button', { name: 'Log your sips' });
   await expect(log).toBeVisible();
-  expect((await course.boundingBox())!.y).toBeCloseTo((await log.boundingBox())!.y);
+  expect((await more.boundingBox())!.y).toBeCloseTo((await log.boundingBox())!.y);
 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.reload();
   await page.addStyleTag({ content: 'html { font-size: 200%; }' });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await expect.poll(async () => {
-    const wildcardBox = (await wildcard.boundingBox())!;
-    const logBox = (await log.boundingBox())!;
-    return logBox.y - (wildcardBox.y + wildcardBox.height);
-  }).toBeGreaterThanOrEqual(0);
-  const courseBox = (await course.boundingBox())!;
-  const wildcardBox = (await wildcard.boundingBox())!;
-  expect((await log.boundingBox())!.width).toBeGreaterThan(courseBox.width + wildcardBox.width);
-  expect(await wildcard.evaluate(button => {
-    const text = button.lastChild!;
-    const word = document.createRange();
-    word.selectNode(text);
-    return word.getClientRects().length;
-  })).toBe(1);
+  const moreBox = (await more.boundingBox())!;
+  const logBox = (await log.boundingBox())!;
+  expect(logBox.x).toBeGreaterThanOrEqual(moreBox.x + moreBox.width);
+  expect(logBox.x + logBox.width).toBeLessThanOrEqual(320);
+  expect(await log.evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true);
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const last = (await page.getByRole('button', { name: /Taylor Green/ }).boundingBox())!;
   expect(last.y).toBeGreaterThanOrEqual(0);
   expect(last.y + last.height).toBeLessThan((await dock.boundingBox())!.y);
-  await course.focus();
-  await page.keyboard.press('Tab');
-  await expect(wildcard).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(more).toBeFocused();
+  await more.focus();
   await page.keyboard.press('Tab');
   await expect(log).toBeFocused();
   await page.keyboard.press('Enter');
