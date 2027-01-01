@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
+	"github.com/felixge/httpsnoop"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -79,39 +79,14 @@ func (m *Metrics) Handler() http.Handler {
 	return promhttp.HandlerFor(m.registry, promhttp.HandlerOpts{})
 }
 
-type responseWriter struct {
-	http.ResponseWriter
-	status int
-}
-
-func (w *responseWriter) WriteHeader(status int) {
-	if w.status == 0 {
-		w.status = status
-		w.ResponseWriter.WriteHeader(status)
-	}
-}
-
-func (w *responseWriter) Write(data []byte) (int, error) {
-	if w.status == 0 {
-		w.WriteHeader(http.StatusOK)
-	}
-	return w.ResponseWriter.Write(data)
-}
-func (w *responseWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 func (m *Metrics) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		start := time.Now()
-		record := &responseWriter{ResponseWriter: writer}
-		next.ServeHTTP(record, request)
-		status := record.status
-		if status == 0 {
-			status = http.StatusOK
-		}
+		captured := httpsnoop.CaptureMetrics(next, writer, request)
 		pattern := request.Pattern
 		if pattern == "" {
 			pattern = "unmatched"
 		}
-		m.requests.WithLabelValues(request.Method, pattern, strconv.Itoa(status)).
-			Observe(time.Since(start).Seconds())
+		m.requests.WithLabelValues(request.Method, pattern, strconv.Itoa(captured.Code)).
+			Observe(captured.Duration.Seconds())
 	})
 }
