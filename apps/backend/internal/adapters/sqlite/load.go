@@ -2,17 +2,19 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
-	"github.com/jmoiron/sqlx"
+	"github.com/georgysavva/scany/v2/sqlscan"
 )
 
-func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (*domain.Round, error) {
+func loadGame(ctx context.Context, transaction *sql.Tx, code string) (*domain.Round, error) {
 	var record gameRecord
-	err := transaction.GetContext(
+	err := sqlscan.Get(
 		ctx,
+		transaction,
 		&record,
 		"SELECT id,code,status,host_player_id,version,active_event,route,penalties_disabled,wildcards_disabled FROM games WHERE code=? COLLATE NOCASE",
 		code,
@@ -55,10 +57,11 @@ func loadGame(ctx context.Context, transaction *sqlx.Tx, code string) (*domain.R
 	return restored, nil
 }
 
-func loadPlayers(ctx context.Context, transaction *sqlx.Tx, gameID string) ([]domain.PlayerSnapshot, error) {
+func loadPlayers(ctx context.Context, transaction *sql.Tx, gameID string) ([]domain.PlayerSnapshot, error) {
 	var records []playerRecord
-	if err := transaction.SelectContext(
+	if err := sqlscan.Select(
 		ctx,
+		transaction,
 		&records,
 		"SELECT id,name,randomise FROM players WHERE game_id=? ORDER BY position",
 		gameID,
@@ -76,7 +79,7 @@ func loadPlayers(ctx context.Context, transaction *sqlx.Tx, gameID string) ([]do
 	return players, nil
 }
 
-func loadPlayer(ctx context.Context, transaction *sqlx.Tx, record playerRecord) (domain.PlayerSnapshot, error) {
+func loadPlayer(ctx context.Context, transaction *sql.Tx, record playerRecord) (domain.PlayerSnapshot, error) {
 	player := domain.PlayerSnapshot{
 		ID:        record.ID,
 		Name:      record.Name,
@@ -87,8 +90,9 @@ func loadPlayer(ctx context.Context, transaction *sqlx.Tx, record playerRecord) 
 		return player, err
 	}
 	var records []scoreRecord
-	if err := transaction.SelectContext(
+	if err := sqlscan.Select(
 		ctx,
+		transaction,
 		&records,
 		"SELECT hole,score,modified,penalty FROM scores WHERE player_id=? ORDER BY hole",
 		player.ID,
@@ -108,10 +112,11 @@ func loadPlayer(ctx context.Context, transaction *sqlx.Tx, record playerRecord) 
 	return player, nil
 }
 
-func loadHoles(ctx context.Context, transaction *sqlx.Tx, gameID string) ([]domain.CourseHoleSnapshot, error) {
+func loadHoles(ctx context.Context, transaction *sql.Tx, gameID string) ([]domain.CourseHoleSnapshot, error) {
 	var records []holeRecord
-	if err := transaction.SelectContext(
+	if err := sqlscan.Select(
 		ctx,
+		transaction,
 		&records,
 		"SELECT hole,par,drinks FROM holes WHERE game_id=? ORDER BY hole",
 		gameID,
@@ -129,10 +134,11 @@ func loadHoles(ctx context.Context, transaction *sqlx.Tx, gameID string) ([]doma
 	return holes, nil
 }
 
-func loadPubs(ctx context.Context, transaction *sqlx.Tx, gameID string) ([]domain.PubSnapshot, error) {
+func loadPubs(ctx context.Context, transaction *sql.Tx, gameID string) ([]domain.PubSnapshot, error) {
 	var records []pubRecord
-	if err := transaction.SelectContext(
+	if err := sqlscan.Select(
 		ctx,
+		transaction,
 		&records,
 		"SELECT hole,name,latitude,longitude FROM pubs WHERE game_id=? ORDER BY hole",
 		gameID,

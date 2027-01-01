@@ -38,7 +38,7 @@ func Run(ctx context.Context, configuration Configuration) error {
 	handler := buildHandler(configuration, repository, broadcaster, measurements)
 	server := &http.Server{
 		Addr:              ":" + configuration.Port,
-		Handler:           measurements.Middleware(handler),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
@@ -73,7 +73,11 @@ func buildHandler(
 	return httpapi.New(
 		rounds,
 		application.NewPlaceSearch(placeSearcher),
-		httpapi.Options{Origins: configuration.Origins, Metrics: measurements.Handler()},
+		httpapi.Options{
+			Origins: configuration.Origins,
+			Metrics: measurements.Handler(),
+			Observe: measurements.Middleware,
+		},
 	)
 }
 

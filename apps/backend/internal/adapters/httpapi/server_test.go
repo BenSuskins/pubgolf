@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/httpapi"
+	"github.com/BenSuskins/pubgolf/backend/internal/adapters/metrics"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/nominatim"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/roundupdates"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/sqlite"
@@ -291,6 +292,41 @@ func TestRoundConfigAgreesWithIndividualCatalogues(t *testing.T) {
 		code, legacy := callAPI(t, api, "GET", "/api/v1"+item.path, "", "")
 		if code != http.StatusOK || !reflect.DeepEqual(config[item.key], legacy[item.field]) {
 			t.Errorf("round config mismatch for %s", item.key)
+		}
+	}
+}
+
+func TestRequestsAreMeasuredByMatchedRoute(t *testing.T) {
+	measurements := metrics.New()
+	handler := httpapi.New(nil, nil, httpapi.Options{
+		Metrics: measurements.Handler(),
+		Observe: measurements.Middleware,
+	})
+	serve := func(method, path string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(method, path, nil))
+		return response
+	}
+	for _, request := range []struct {
+		method, path string
+		status       int
+	}{
+		{"GET", "/actuator/health", http.StatusOK},
+		{"HEAD", "/actuator/health", http.StatusOK},
+		{"POST", "/actuator/health", http.StatusMethodNotAllowed},
+		{"GET", "/missing", http.StatusNotFound},
+	} {
+		if got := serve(request.method, request.path).Code; got != request.status {
+			t.Errorf("%s %s: got %d, want %d", request.method, request.path, got, request.status)
+		}
+	}
+	scrape := serve("GET", "/actuator/prometheus").Body.String()
+	for _, labels := range []string{
+		`{method="GET",status="200",uri="GET /actuator/health"}`,
+		`{method="GET",status="404",uri="unmatched"}`,
+	} {
+		if !strings.Contains(scrape, "http_server_requests_seconds_count"+labels+" 1") {
+			t.Error("missing", labels)
 		}
 	}
 }

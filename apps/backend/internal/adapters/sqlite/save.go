@@ -2,14 +2,14 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"time"
 
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
-	"github.com/jmoiron/sqlx"
 )
 
-func saveGame(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapshot) error {
+func saveGame(ctx context.Context, transaction *sql.Tx, game domain.RoundSnapshot) error {
 	active, err := encode(storedEvent(game.ActiveGameplayEvent))
 	if err != nil {
 		return err
@@ -64,7 +64,7 @@ func classifyInsertError(err error) error {
 	return err
 }
 
-func replaceChildren(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapshot) error {
+func replaceChildren(ctx context.Context, transaction *sql.Tx, game domain.RoundSnapshot) error {
 	for _, table := range []string{"players", "holes", "pubs"} {
 		if _, err := transaction.ExecContext(ctx, "DELETE FROM "+table+" WHERE game_id=?", game.ID); err != nil {
 			return err
@@ -83,7 +83,7 @@ func replaceChildren(ctx context.Context, transaction *sqlx.Tx, game domain.Roun
 
 func savePlayer(
 	ctx context.Context,
-	transaction *sqlx.Tx,
+	transaction *sql.Tx,
 	gameID string,
 	position int,
 	player domain.PlayerSnapshot,
@@ -120,7 +120,7 @@ func savePlayer(
 	return nil
 }
 
-func saveHoles(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapshot) error {
+func saveHoles(ctx context.Context, transaction *sql.Tx, game domain.RoundSnapshot) error {
 	for _, hole := range game.Holes {
 		drinks, err := encode(storedDrinks(hole.Drinks))
 		if err != nil {
@@ -140,7 +140,7 @@ func saveHoles(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnaps
 	return nil
 }
 
-func savePubs(ctx context.Context, transaction *sqlx.Tx, game domain.RoundSnapshot) error {
+func savePubs(ctx context.Context, transaction *sql.Tx, game domain.RoundSnapshot) error {
 	for _, pub := range game.PubRoute.Pubs {
 		if _, err := transaction.ExecContext(
 			ctx,
