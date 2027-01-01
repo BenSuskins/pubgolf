@@ -16,7 +16,7 @@ func (r *RoundRepository) migrate() error {
 	if err != nil {
 		return err
 	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, r.database.DB, files)
+	provider, err := goose.NewProvider(goose.DialectSQLite3, r.database, files)
 	if err != nil {
 		return err
 	}

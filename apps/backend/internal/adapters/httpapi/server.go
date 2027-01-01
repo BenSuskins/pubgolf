@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
+
 	"github.com/BenSuskins/pubgolf/backend/internal/application"
 )
 
@@ -14,8 +17,10 @@ import (
 var specification embed.FS
 
 type Options struct {
-	Origins   []string
-	Metrics   http.Handler
+	Origins []string
+	Metrics http.Handler
+	// Observe records each request. It runs inside the router so it can read the matched route.
+	Observe   func(http.Handler) http.Handler
 	Heartbeat time.Duration
 }
 type server struct {
@@ -33,15 +38,19 @@ func New(rounds *application.Service, places *application.PlaceSearch, options O
 		places:  places,
 		options: options,
 	}
-	router := http.NewServeMux()
+	router := chi.NewRouter()
+	if options.Observe != nil {
+		router.Use(options.Observe)
+	}
+	router.Use(server.cors, chimiddleware.GetHead)
 	for _, endpoint := range server.endpoints() {
 		router.HandleFunc(endpoint.pattern, endpoint.handler)
 	}
 	server.registerOperations(router)
-	return server.cors(router)
+	return router
 }
 
-func (s *server) registerOperations(router *http.ServeMux) {
+func (s *server) registerOperations(router chi.Router) {
 	router.HandleFunc("GET /actuator/health", func(writer http.ResponseWriter, request *http.Request) {
 		write(writer, http.StatusOK, healthResponse{Status: "UP"})
 	})

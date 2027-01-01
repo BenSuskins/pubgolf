@@ -26,10 +26,10 @@ scores come in.
 
 ## Tech Stack
 
-- Go 1.27.5 / net/http (backend)
+- Go 1.27.5 / chi (backend)
 - Next.js (App Router) / React / TypeScript / Tailwind CSS (frontend)
 - Bun (frontend/e2e package manager + test runner)
-- SQLite with sqlx and Goose migrations (storage)
+- SQLite with scany and Goose migrations (storage)
 - Browser EventSource for real-time updates
 - Playwright (e2e), Go tests (backend), Bun Test + Happy DOM (frontend)
 - Podman / Docker (local infra)

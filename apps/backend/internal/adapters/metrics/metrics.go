@@ -79,14 +79,15 @@ func (m *Metrics) Handler() http.Handler {
 	return promhttp.HandlerFor(m.registry, promhttp.HandlerOpts{})
 }
 
+// Middleware must run inside the router, which sets the pattern on the request it passes on.
 func (m *Metrics) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		captured := httpsnoop.CaptureMetrics(next, writer, request)
-		pattern := request.Pattern
-		if pattern == "" {
-			pattern = "unmatched"
+		route := "unmatched"
+		if request.Pattern != "" {
+			route = request.Method + " " + request.Pattern
 		}
-		m.requests.WithLabelValues(request.Method, pattern, strconv.Itoa(captured.Code)).
+		m.requests.WithLabelValues(request.Method, route, strconv.Itoa(captured.Code)).
 			Observe(captured.Duration.Seconds())
 	})
 }

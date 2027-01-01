@@ -74,7 +74,7 @@ revalidates permission, and saves with a version check. A routing failure saves 
   `RoundRepository`, `PubRouteCalculator`, and `PlaceSearcher` describe concrete capabilities.
   `DomainEventPublisher` carries facts; `RoundStatePublisher` and `RoundStateSubscriber` carry browser snapshots.
 - **Library reuse.** `go-sse` handles event framing and flushing; the roundupdates adapter keeps bounded
-  per-browser queues. `sqlx` maps SQL rows, Goose runs migrations, `google/uuid` handles UUIDs,
+  per-browser queues. `chi` routes requests, `scany` maps SQL rows, Goose runs migrations, `google/uuid` handles UUIDs,
   and `errgroup` coordinates server goroutines. Go rate and semaphore packages schedule place searches.
   These libraries stay in adapters or bootstrap.
 - **Complexity limits.** Pinned golangci-lint v2.16.0 runs locally and in CI. Functions have

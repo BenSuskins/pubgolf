@@ -9,17 +9,16 @@ import (
 	"log/slog"
 	"net/url"
 
-	"github.com/jmoiron/sqlx"
 	_ "modernc.org/sqlite"
 
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
-type RoundRepository struct{ database *sqlx.DB }
+type RoundRepository struct{ database *sql.DB }
 
 func Open(path string) (*RoundRepository, error) {
 	address := "file:" + (&url.URL{Path: path}).EscapedPath()
-	database, err := sqlx.Open(
+	database, err := sql.Open(
 		"sqlite",
 		address+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)",
 	)
@@ -37,7 +36,7 @@ func Open(path string) (*RoundRepository, error) {
 func (r *RoundRepository) Close() error { return r.database.Close() }
 
 func (r *RoundRepository) FindByCode(ctx context.Context, code string) (*domain.Round, error) {
-	transaction, err := r.database.BeginTxx(ctx, &sql.TxOptions{ReadOnly: true})
+	transaction, err := r.database.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +52,7 @@ func (r *RoundRepository) FindByCode(ctx context.Context, code string) (*domain.
 }
 
 func (r *RoundRepository) Save(ctx context.Context, game *domain.Round) error {
-	transaction, err := r.database.BeginTxx(ctx, nil)
+	transaction, err := r.database.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
@@ -72,7 +71,7 @@ func (r *RoundRepository) Save(ctx context.Context, game *domain.Round) error {
 	return nil
 }
 
-func rollback(transaction *sqlx.Tx) {
+func rollback(transaction *sql.Tx) {
 	if err := transaction.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
 		slog.Error("Transaction rollback failed", "error", err)
 	}
