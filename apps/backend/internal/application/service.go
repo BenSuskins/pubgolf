@@ -79,12 +79,12 @@ func (s *Service) update(
 func (s *Service) publish(ctx context.Context, round *domain.Round, events []domain.DomainEvent) {
 	if s.deps.DomainEvents != nil {
 		if err := s.deps.DomainEvents.PublishDomainEvents(ctx, events); err != nil {
-			slog.Error("Committed domain event publication failed", "game", round.Code(), "error", err)
+			slog.ErrorContext(ctx, "committed domain event publication failed", "error", err)
 		}
 	}
 	if s.deps.RoundStates != nil {
 		if err := s.deps.RoundStates.PublishRoundState(ctx, round.Snapshot()); err != nil {
-			slog.Error("Committed game state publication failed", "game", round.Code(), "error", err)
+			slog.ErrorContext(ctx, "committed game state publication failed", "error", err)
 		}
 	}
 }

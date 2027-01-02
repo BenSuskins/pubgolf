@@ -13,7 +13,7 @@ import (
 func serve(ctx context.Context, server *http.Server) error {
 	group, lifetime := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		slog.Info("Pub Golf backend listening", "address", server.Addr)
+		slog.InfoContext(ctx, "server started", "listen", server.Addr)
 		err := server.ListenAndServe()
 		if errors.Is(err, http.ErrServerClosed) {
 			return nil
@@ -22,6 +22,7 @@ func serve(ctx context.Context, server *http.Server) error {
 	})
 	group.Go(func() error {
 		<-lifetime.Done()
+		slog.InfoContext(ctx, "server stopping")
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return server.Shutdown(shutdown)

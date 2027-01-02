@@ -105,6 +105,7 @@ jobs:
       image: ghcr.io/bensuskins/pubgolf-backend
       context: ./apps/backend
       push: ${{ github.ref == 'refs/heads/main' }}
+      build-args: VERSION=${{ github.sha }}
       tags: |
         latest
         ${{ github.sha }}

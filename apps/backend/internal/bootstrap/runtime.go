@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -16,10 +17,22 @@ import (
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/random"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/roundupdates"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/sqlite"
+	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
 	"github.com/BenSuskins/pubgolf/backend/internal/application"
 )
 
 func Run(ctx context.Context, configuration Configuration) error {
+	observability, err := telemetry.Start(ctx, "pubgolf-backend")
+	if err != nil {
+		return err
+	}
+	runError := run(ctx, configuration, metrics.New(observability.Registry()))
+	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	return errors.Join(runError, observability.Shutdown(shutdown))
+}
+
+func run(ctx context.Context, configuration Configuration, measurements *metrics.Metrics) error {
 	if err := os.MkdirAll(filepath.Dir(configuration.DatabasePath), 0o750); err != nil {
 		return err
 	}
@@ -29,12 +42,11 @@ func Run(ctx context.Context, configuration Configuration) error {
 	}
 	defer func() {
 		if err := repository.Close(); err != nil {
-			slog.Error("Database close failed", "error", err)
+			slog.ErrorContext(ctx, "database close failed", "error", err)
 		}
 	}()
 	broadcaster := roundupdates.New(16)
 	defer broadcaster.Close()
-	measurements := metrics.New()
 	handler := buildHandler(configuration, repository, broadcaster, measurements)
 	server := &http.Server{
 		Addr:              ":" + configuration.Port,
@@ -52,13 +64,16 @@ func buildHandler(
 	broadcaster *roundupdates.Broadcaster,
 	measurements *metrics.Metrics,
 ) http.Handler {
-	client := providerHTTPClient()
 	pubRouteCalculator := osrm.PubRouteCalculator{
 		BaseURL: configuration.RoutingBaseURL,
 		Profile: configuration.RoutingProfile,
-		Client:  client,
+		Client:  telemetry.Client("pub_routes", providerHTTPClient()),
 	}
-	placeSearcher := nominatim.NewPlaceSearcher(configuration.SearchBaseURL, client, time.Second)
+	placeSearcher := nominatim.NewPlaceSearcher(
+		configuration.SearchBaseURL,
+		telemetry.Client("place_search", providerHTTPClient()),
+		time.Second,
+	)
 	rounds := application.NewService(repository, application.Dependencies{
 		NewRoundID:            random.NewRoundID,
 		NewPlayerID:           random.NewPlayerID,
@@ -75,8 +90,7 @@ func buildHandler(
 		application.NewPlaceSearch(placeSearcher),
 		httpapi.Options{
 			Origins: configuration.Origins,
-			Metrics: measurements.Handler(),
-			Observe: measurements.Middleware,
+			Observe: telemetry.Middleware(httpapi.HealthPath),
 		},
 	)
 }

@@ -53,7 +53,7 @@ func (s *Service) calculatePubRoute(ctx context.Context, route domain.PubRoute) 
 	}
 	calculated, err := s.deps.PubRoutes.CalculatePubRoute(ctx, route)
 	if err != nil {
-		slog.Warn("Route calculation failed; saving pubs without geometry", "error", err)
+		slog.WarnContext(ctx, "route calculation failed; saving pubs without geometry", "error", err)
 		return route
 	}
 	return calculated

@@ -27,7 +27,7 @@ func (s *server) course(writer http.ResponseWriter, request *http.Request) {
 		)
 	}
 	game, err := s.rounds.SetCourse(request.Context(), request.PathValue("code"), identifier, course)
-	respondGame(writer, game, err)
+	respondGame(writer, request, game, err)
 }
 
 func (s *server) pubs(writer http.ResponseWriter, request *http.Request) {
@@ -45,7 +45,7 @@ func (s *server) pubs(writer http.ResponseWriter, request *http.Request) {
 	}
 	_, err := s.rounds.SetPubRoute(request.Context(), request.PathValue("code"), identifier, pubs)
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	write(writer, http.StatusCreated, nil)
@@ -54,7 +54,7 @@ func (s *server) pubs(writer http.ResponseWriter, request *http.Request) {
 func (s *server) route(writer http.ResponseWriter, request *http.Request) {
 	game, err := s.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	pubs := make([]pubResponse, 0, len(game.PubRoute.Pubs))

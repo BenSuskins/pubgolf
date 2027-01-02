@@ -22,7 +22,7 @@ func eventOptions() []eventOptionResponse {
 func (s *server) activeEvent(writer http.ResponseWriter, request *http.Request) {
 	game, err := s.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	write(writer, http.StatusOK, activeEventStateResponse{ActiveEvent: eventResponse(game.ActiveGameplayEvent)})
@@ -34,7 +34,7 @@ func (s *server) activateEvent(writer http.ResponseWriter, request *http.Request
 		return
 	}
 	if strings.TrimSpace(input.EventID) == "" {
-		failure(writer, domain.Fail(domain.Invalid, "Validation failed: eventId: Event ID must not be blank"))
+		failure(writer, request, domain.Fail(domain.Invalid, "Validation failed: eventId: Event ID must not be blank"))
 		return
 	}
 	identifier, ok := actor(writer, request)
@@ -47,7 +47,7 @@ func (s *server) activateEvent(writer http.ResponseWriter, request *http.Request
 		identifier,
 		input.EventID,
 	)
-	respondGame(writer, game, err)
+	respondGame(writer, request, game, err)
 }
 
 func (s *server) customEvent(writer http.ResponseWriter, request *http.Request) {
@@ -66,7 +66,7 @@ func (s *server) customEvent(writer http.ResponseWriter, request *http.Request) 
 		input.Title,
 		input.Description,
 	)
-	respondGame(writer, game, err)
+	respondGame(writer, request, game, err)
 }
 
 func (s *server) endEvent(writer http.ResponseWriter, request *http.Request) {
@@ -75,5 +75,5 @@ func (s *server) endEvent(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	game, err := s.rounds.EndGameplayEvent(request.Context(), request.PathValue("code"), identifier)
-	respondGame(writer, game, err)
+	respondGame(writer, request, game, err)
 }

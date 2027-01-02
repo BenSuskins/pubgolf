@@ -10,6 +10,10 @@ RUN apk add --no-cache ca-certificates && addgroup -S pubgolf && adduser -S -G p
 COPY --from=build /pubgolf /usr/local/bin/pubgolf
 USER pubgolf
 ENV PORT=8080 DATABASE_PATH=/data/pubgolf-go.db
-EXPOSE 8080
+# Names the release in logs, metrics and traces. It is last, so a new commit keeps the layers above.
+ARG VERSION=dev
+ENV SERVICE_VERSION=$VERSION
+# 9090 serves metrics and profiles. Never route public traffic to it.
+EXPOSE 8080 9090
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1
 ENTRYPOINT ["/usr/local/bin/pubgolf"]

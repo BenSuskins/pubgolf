@@ -2,32 +2,25 @@ package metrics
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
-	"github.com/felixge/httpsnoop"
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/collectors"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
+// Metrics counts what players did. Package telemetry measures the requests.
 type Metrics struct {
-	registry                               *prometheus.Registry
 	created, joined, randomised, completed prometheus.Counter
 	scores                                 *prometheus.CounterVec
-	requests                               *prometheus.HistogramVec
 }
 
-func New() *Metrics {
-	registry := prometheus.NewRegistry()
+func New(registry prometheus.Registerer) *Metrics {
 	counter := func(name string) prometheus.Counter {
 		value := prometheus.NewCounter(prometheus.CounterOpts{Name: name, Help: "Committed Pub Golf actions."})
 		registry.MustRegister(value)
 		return value
 	}
 	metrics := &Metrics{
-		registry:   registry,
 		created:    counter("pubgolf_game_started_total"),
 		joined:     counter("pubgolf_player_joined_total"),
 		randomised: counter("pubgolf_game_randomise_total"),
@@ -41,19 +34,6 @@ func New() *Metrics {
 	for hole := 1; hole <= domain.HoleCount; hole++ {
 		metrics.scores.WithLabelValues(strconv.Itoa(hole))
 	}
-	metrics.requests = prometheus.NewHistogramVec(
-		prometheus.HistogramOpts{
-			Name:    "http_server_requests_seconds",
-			Help:    "HTTP request duration.",
-			Buckets: prometheus.DefBuckets,
-		},
-		[]string{"method", "uri", "status"},
-	)
-	registry.MustRegister(metrics.requests)
-	registry.MustRegister(
-		collectors.NewGoCollector(),
-		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-	)
 	return metrics
 }
 
@@ -73,21 +53,4 @@ func (m *Metrics) PublishDomainEvents(_ context.Context, events []domain.DomainE
 		}
 	}
 	return nil
-}
-
-func (m *Metrics) Handler() http.Handler {
-	return promhttp.HandlerFor(m.registry, promhttp.HandlerOpts{})
-}
-
-// Middleware must run inside the router, which sets the pattern on the request it passes on.
-func (m *Metrics) Middleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		captured := httpsnoop.CaptureMetrics(next, writer, request)
-		route := "unmatched"
-		if request.Pattern != "" {
-			route = request.Method + " " + request.Pattern
-		}
-		m.requests.WithLabelValues(request.Method, route, strconv.Itoa(captured.Code)).
-			Observe(captured.Duration.Seconds())
-	})
 }

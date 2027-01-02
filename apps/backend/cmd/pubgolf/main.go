@@ -12,7 +12,7 @@ import (
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("Backend stopped", "error", err)
+		slog.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
 }

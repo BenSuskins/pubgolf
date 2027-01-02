@@ -19,7 +19,8 @@ The Go module lives in `apps/backend`. Use Go 1.27.5 and Bun for frontend tools.
 
 - `internal/domain` owns the protected Round aggregate, its rules, typed facts, and failures.
 - `internal/application` owns `Service` (the round use cases), PlaceSearch, and their ports.
-- `internal/adapters` owns HTTP/SSE, SQLite, upstream HTTP, metrics, and fakes.
+- `internal/adapters` owns HTTP/SSE, SQLite, upstream HTTP, product metrics, telemetry, and fakes.
+  `telemetry` is the same in every Go service: edit it in `repo-templates`, never here.
 - `cmd/pubgolf` handles process signals. `internal/bootstrap` wires adapters and owns the server lifecycle.
 
 Dependencies point inward. Keep HTTP, SQL, JSON encoding, and vendor clients in adapters.
@@ -30,6 +31,7 @@ Keep permission checks inside use cases against the loaded round. Save a whole r
 Make every round change through `Service.update`, so one lock covers load, save, and publish.
 Generate timestamps, identifiers, and random outcomes in `Service`, before applying a change.
 Publish domain facts and browser snapshots independently after commit. Record success metrics from committed facts.
+Never log a player's name or ID, a game code, or anything a person typed.
 Keep external routing calls outside database transactions.
 
 Test pure rules and application use cases through their interfaces.

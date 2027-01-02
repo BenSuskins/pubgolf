@@ -16,13 +16,13 @@ import (
 func (s *server) stream(writer http.ResponseWriter, request *http.Request) {
 	game, subscription, err := s.rounds.Subscribe(request.Context(), request.PathValue("code"))
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	defer subscription.Cancel()
 	session, err := sse.Upgrade(writer, request)
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	writer.Header().Set("Cache-Control", "no-cache")

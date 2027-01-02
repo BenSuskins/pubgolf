@@ -16,9 +16,11 @@ import (
 //go:embed openapi.json
 var specification embed.FS
 
+// HealthPath answers the container health check and Gatus.
+const HealthPath = "/actuator/health"
+
 type Options struct {
 	Origins []string
-	Metrics http.Handler
 	// Observe records each request. It runs inside the router so it can read the matched route.
 	Observe   func(http.Handler) http.Handler
 	Heartbeat time.Duration
@@ -51,25 +53,22 @@ func New(rounds *application.Service, places *application.PlaceSearch, options O
 }
 
 func (s *server) registerOperations(router chi.Router) {
-	router.HandleFunc("GET /actuator/health", func(writer http.ResponseWriter, request *http.Request) {
+	router.HandleFunc("GET "+HealthPath, func(writer http.ResponseWriter, request *http.Request) {
 		write(writer, http.StatusOK, healthResponse{Status: "UP"})
 	})
 	router.HandleFunc(
 		"GET /actuator/info",
 		func(writer http.ResponseWriter, request *http.Request) { write(writer, http.StatusOK, infoResponse{}) },
 	)
-	if s.options.Metrics != nil {
-		router.Handle("GET /actuator/prometheus", s.options.Metrics)
-	}
 	router.HandleFunc("GET /v3/api-docs", func(writer http.ResponseWriter, request *http.Request) {
 		data, err := specification.ReadFile("openapi.json")
 		if err != nil {
-			failure(writer, err)
+			failure(writer, request, err)
 			return
 		}
 		writer.Header().Set("Content-Type", "application/json")
 		if _, err := writer.Write(data); err != nil {
-			slog.Debug("Response interrupted", "error", err)
+			slog.DebugContext(request.Context(), "response interrupted", "error", err)
 		}
 	})
 	router.HandleFunc("GET /swagger-ui/index.html", func(writer http.ResponseWriter, request *http.Request) {
@@ -78,7 +77,7 @@ func (s *server) registerOperations(router chi.Router) {
 			writer,
 			`<!doctype html><html><head><title>Pub Golf API</title><link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"></head><body><div id="swagger-ui"></div><script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script><script>SwaggerUIBundle({url:'/v3/api-docs',dom_id:'#swagger-ui'});</script></body></html>`,
 		); err != nil {
-			slog.Debug("Response interrupted", "error", err)
+			slog.DebugContext(request.Context(), "response interrupted", "error", err)
 		}
 	})
 }

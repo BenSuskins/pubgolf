@@ -3,7 +3,9 @@ package bootstrap
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/BenSuskins/pubgolf/backend/internal/application"
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
@@ -13,7 +15,13 @@ type domainEventPublishers []application.DomainEventPublisher
 
 func (d domainEventPublishers) PublishDomainEvents(ctx context.Context, events []domain.DomainEvent) error {
 	for _, event := range events {
-		slog.Info("Game action committed", "event", event)
+		// The type alone. An event holds the players' identifiers and the code that lets anyone join.
+		slog.InfoContext(
+			ctx,
+			"game action committed",
+			"action",
+			strings.TrimPrefix(fmt.Sprintf("%T", event), "domain."),
+		)
 	}
 	var failures []error
 	for _, publisher := range d {
