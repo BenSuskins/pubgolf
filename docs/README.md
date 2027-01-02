@@ -95,6 +95,15 @@ Verify: visit `http://localhost:3000` — you should see the Pub Golf home page 
 | `NEXT_PUBLIC_API_URL` | no | `https://api.pubgolf.me` | Browser API URL; `make frontend` sets localhost |
 | `API_SERVER_URL` | no | Production API origin | Server-side API URL; Compose uses the backend service address |
 
+Telemetry has its own settings: see
+[the telemetry package](../apps/backend/internal/adapters/telemetry/README.md).
+
+## Telemetry
+
+The backend writes JSON logs, and serves metrics and Go profiles on private port 9090. Every
+response has an `X-Trace-Id` header that finds its log lines. Logs never identify a player or a
+game. `go test ./internal/bootstrap -bench .` measures submitting a score.
+
 ## Testing
 
 `make backend-lint` runs pinned golangci-lint v2.16.0. Cyclomatic complexity must be at most 10.

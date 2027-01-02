@@ -9,8 +9,7 @@ import (
 	"log/slog"
 	"net/url"
 
-	_ "modernc.org/sqlite"
-
+	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
@@ -18,16 +17,15 @@ type RoundRepository struct{ database *sql.DB }
 
 func Open(path string) (*RoundRepository, error) {
 	address := "file:" + (&url.URL{Path: path}).EscapedPath()
-	database, err := sql.Open(
-		"sqlite",
-		address+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)",
+	database, err := telemetry.OpenDatabase(
+		address + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)",
 	)
 	if err != nil {
 		return nil, err
 	}
 	database.SetMaxOpenConns(1)
 	repository := &RoundRepository{database: database}
-	if err = repository.migrate(); err != nil {
+	if err = errors.Join(repository.migrate(), telemetry.WatchDatabase(database)); err != nil {
 		return nil, errors.Join(err, database.Close())
 	}
 	return repository, nil
@@ -73,7 +71,7 @@ func (r *RoundRepository) Save(ctx context.Context, game *domain.Round) error {
 
 func rollback(transaction *sql.Tx) {
 	if err := transaction.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
-		slog.Error("Transaction rollback failed", "error", err)
+		slog.Error("transaction rollback failed", "error", err)
 	}
 }
 

@@ -10,7 +10,7 @@ import (
 func (s *server) search(writer http.ResponseWriter, request *http.Request) {
 	parameters := request.URL.Query()
 	if !parameters.Has("q") {
-		failure(writer, domain.Fail(domain.Invalid, "Required parameter 'q' is not present."))
+		failure(writer, request, domain.Fail(domain.Invalid, "Required parameter 'q' is not present."))
 		return
 	}
 	coordinate := func(name string) (*float64, error) {
@@ -25,17 +25,17 @@ func (s *server) search(writer http.ResponseWriter, request *http.Request) {
 	}
 	latitude, err := coordinate("lat")
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	longitude, err := coordinate("lng")
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	places, err := s.places.SearchPlaces(request.Context(), parameters.Get("q"), latitude, longitude)
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	result := make([]placeResponse, 0, len(places))

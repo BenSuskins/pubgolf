@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"net/http"
+
+	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
 )
 
 func (s *server) cors(next http.Handler) http.Handler {
@@ -17,6 +19,7 @@ func (s *server) cors(next http.Handler) http.Handler {
 				}
 			}
 			if !allowed {
+				telemetry.Refused(request.Context(), "origin is not allowed")
 				write(writer, http.StatusForbidden, errorResponse{Message: "Origin is not allowed"})
 				return
 			}

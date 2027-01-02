@@ -22,7 +22,7 @@ func (s *server) create(writer http.ResponseWriter, request *http.Request) {
 		WildcardsDisabled: input.WildcardsDisabled,
 	})
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	write(writer, http.StatusCreated, identityResponse(game, game.Snapshot().Players[0]))
@@ -39,7 +39,7 @@ func (s *server) join(writer http.ResponseWriter, request *http.Request) {
 	}
 	game, err := s.rounds.JoinRound(request.Context(), request.PathValue("code"), *input.Name, input.Rejoin)
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	for _, player := range game.Snapshot().Players {
@@ -53,7 +53,7 @@ func (s *server) join(writer http.ResponseWriter, request *http.Request) {
 func (s *server) state(writer http.ResponseWriter, request *http.Request) {
 	game, err := s.rounds.Round(request.Context(), request.PathValue("code"))
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	write(writer, http.StatusOK, stateResponse(game))
@@ -81,7 +81,7 @@ func (s *server) score(writer http.ResponseWriter, request *http.Request) {
 		input.Penalty,
 	)
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	write(writer, http.StatusNoContent, nil)
@@ -94,7 +94,7 @@ func (s *server) randomise(writer http.ResponseWriter, request *http.Request) {
 	}
 	game, err := s.rounds.UseWildcard(request.Context(), request.PathValue("code"), identifier)
 	if err != nil {
-		failure(writer, err)
+		failure(writer, request, err)
 		return
 	}
 	for _, player := range game.Snapshot().Players {
@@ -111,7 +111,7 @@ func (s *server) complete(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	if domain.Status(input.Status) != domain.StatusCompleted {
-		failure(writer, domain.Fail(domain.Invalid, "Only a transition to COMPLETED is supported"))
+		failure(writer, request, domain.Fail(domain.Invalid, "Only a transition to COMPLETED is supported"))
 		return
 	}
 	identifier, ok := actor(writer, request)
@@ -119,5 +119,5 @@ func (s *server) complete(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	game, err := s.rounds.CompleteRound(request.Context(), request.PathValue("code"), identifier)
-	respondGame(writer, game, err)
+	respondGame(writer, request, game, err)
 }

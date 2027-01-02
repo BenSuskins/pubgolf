@@ -21,7 +21,7 @@ func Get(ctx context.Context, client *http.Client, address string, destination a
 	}
 	defer func() {
 		if err := response.Body.Close(); err != nil {
-			slog.Warn("Upstream response close failed", "error", err)
+			slog.WarnContext(ctx, "upstream response close failed", "error", err)
 		}
 	}()
 	if response.StatusCode != http.StatusOK {

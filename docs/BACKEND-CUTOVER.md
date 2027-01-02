@@ -50,7 +50,7 @@ production TLS, HTTP/2, buffering, or timeout configuration.
 3. Switch the API route and publish the SSE frontend in the same maintenance window.
 4. Ask existing browser clients to refresh. Old cached STOMP clients cannot use the Go backend.
 5. Clear the old game session through the normal join/create flow and start a new game.
-6. Check `/actuator/health`, `/actuator/prometheus`, logs, and the browser live-update flow.
+6. Check `/actuator/health`, `/metrics` on private port 9090, logs, and the browser live-update flow.
 7. Confirm the metrics scrape and game dashboard use `pubgolf_game_started_total` for created games.
 
 ## Rollback

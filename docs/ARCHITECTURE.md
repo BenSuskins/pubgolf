@@ -29,7 +29,7 @@ flowchart TD
 |--------|----------------|----------|
 | Domain | Protected Round aggregate and its rules, typed domain facts and failures | `apps/backend/internal/domain` |
 | Application | `Service` for the round use cases, PlaceSearch, consumer-owned ports | `apps/backend/internal/application` |
-| Adapters | HTTP/SSE, SQLite, upstream calls, metrics, fake storage | `apps/backend/internal/adapters` |
+| Adapters | HTTP/SSE, SQLite, upstream calls, product metrics, telemetry, fake storage | `apps/backend/internal/adapters` |
 | Bootstrap | Configuration, adapter wiring, server lifecycle | `apps/backend/internal/bootstrap` |
 | Executable | Signals and exit status | `apps/backend/cmd/pubgolf` |
 | Frontend | Screens, REST client, EventSource hook | `apps/frontend` |

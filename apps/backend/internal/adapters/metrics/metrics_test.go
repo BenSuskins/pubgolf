@@ -8,10 +8,13 @@ import (
 
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/metrics"
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func TestScrapePreservesCommittedGameMetricNamesAndHoleLabels(t *testing.T) {
-	adapter := metrics.New()
+	registry := prometheus.NewRegistry()
+	adapter := metrics.New(registry)
 	err := adapter.PublishDomainEvents(context.Background(), []domain.DomainEvent{
 		domain.RoundCreated{},
 		domain.PlayerJoined{},
@@ -23,7 +26,8 @@ func TestScrapePreservesCommittedGameMetricNamesAndHoleLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 	response := httptest.NewRecorder()
-	adapter.Handler().ServeHTTP(response, httptest.NewRequest("GET", "/actuator/prometheus", nil))
+	promhttp.HandlerFor(registry, promhttp.HandlerOpts{}).
+		ServeHTTP(response, httptest.NewRequest("GET", "/metrics", nil))
 	text := response.Body.String()
 	for _, line := range []string{"pubgolf_game_started_total 1", "pubgolf_player_joined_total 1", `pubgolf_score_submitted_total{hole="2"} 1`, "pubgolf_game_randomise_total 1", "pubgolf_game_completed_total 1"} {
 		if !strings.Contains(text, line) {
