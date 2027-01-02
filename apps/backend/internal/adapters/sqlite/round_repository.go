@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"net/url"
 
-	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
+	"github.com/BenSuskins/go-libs/telemetry"
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 )
 
