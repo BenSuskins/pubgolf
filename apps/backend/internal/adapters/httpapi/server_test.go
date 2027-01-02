@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BenSuskins/go-libs/telemetry"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/httpapi"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/nominatim"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/roundupdates"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/sqlite"
-	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
 	"github.com/BenSuskins/pubgolf/backend/internal/application"
 )
 

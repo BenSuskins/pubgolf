@@ -3,7 +3,7 @@ package httpapi
 import (
 	"net/http"
 
-	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
+	"github.com/BenSuskins/go-libs/telemetry"
 )
 
 func (s *server) cors(next http.Handler) http.Handler {

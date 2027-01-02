@@ -48,6 +48,8 @@ linters:
               desc: Dependencies point inwards. Domain code must not import use cases.
             - pkg: github.com/BenSuskins/pubgolf/backend/internal/adapters
               desc: Dependencies point inwards. Domain code must not import adapters.
+            - pkg: github.com/BenSuskins/go-libs/telemetry
+              desc: Telemetry is for adapters and startup code.
         application:
           files:
             - "**/internal/application/**"
@@ -61,6 +63,8 @@ linters:
               desc: Keep JSON encoding in adapters.
             - pkg: github.com/BenSuskins/pubgolf/backend/internal/adapters
               desc: Depend on a port and connect the adapter at startup.
+            - pkg: github.com/BenSuskins/go-libs/telemetry
+              desc: Telemetry is for adapters and startup code.
     errcheck:
       check-blank: true
     gocognit:

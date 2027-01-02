@@ -13,10 +13,10 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/BenSuskins/go-libs/telemetry"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/metrics"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/roundupdates"
 	"github.com/BenSuskins/pubgolf/backend/internal/adapters/sqlite"
-	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
 )
 
 func startService(test testing.TB, logs io.Writer) http.Handler {

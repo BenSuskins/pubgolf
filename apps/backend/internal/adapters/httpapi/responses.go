@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/BenSuskins/pubgolf/backend/internal/adapters/telemetry"
+	"github.com/BenSuskins/go-libs/telemetry"
 	"github.com/BenSuskins/pubgolf/backend/internal/domain"
 	"github.com/google/uuid"
 )

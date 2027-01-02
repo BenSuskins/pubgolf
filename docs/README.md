@@ -96,7 +96,7 @@ Verify: visit `http://localhost:3000` — you should see the Pub Golf home page 
 | `API_SERVER_URL` | no | Production API origin | Server-side API URL; Compose uses the backend service address |
 
 Telemetry has its own settings: see
-[the telemetry package](../apps/backend/internal/adapters/telemetry/README.md).
+[the telemetry package](https://github.com/BenSuskins/go-libs/blob/main/telemetry/README.md).
 
 ## Telemetry
 
