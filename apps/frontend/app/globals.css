@@ -2294,3 +2294,28 @@ body:has(.floating-bar) .site-footer {
     align-items: center;
   }
 }
+
+/* Keep stop names readable and movement controls easy to tap on a phone. */
+.pub-list .route-stop-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.route-stop-actions button[data-direction] {
+  min-width: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.route-stop-actions button:disabled {
+  opacity: 0.4;
+}
+@media (max-width: 360px) {
+  .pub-list .route-stop {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pub-list .route-stop-actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+}

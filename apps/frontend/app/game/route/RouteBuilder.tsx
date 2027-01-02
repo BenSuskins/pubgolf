@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { setPubs } from "@/lib/api";
@@ -15,6 +15,8 @@ const MiniMapPreview = dynamic(() => import("@/components/MiniMapPreview"), {
 });
 
 const REQUIRED_PUB_COUNT = 9;
+type RouteStop = { id: number; pub: Pub };
+type Direction = "earlier" | "later";
 
 function progress(count: number) {
   if (count === REQUIRED_PUB_COUNT)
@@ -30,33 +32,93 @@ function saveLabel(count: number, saving: boolean) {
 }
 
 function RouteSoFar({
-  pubs,
+  stops,
+  saving,
+  onMove,
   onRemoveLast,
 }: {
-  pubs: Pub[];
+  stops: RouteStop[];
+  saving: boolean;
+  onMove: (index: number, direction: Direction) => void;
   onRemoveLast: () => void;
 }) {
+  const [announcement, setAnnouncement] = useState("");
+  const list = useRef<HTMLOListElement>(null);
+  const focusMove = useRef<{ id: number; direction: Direction } | null>(null);
+
+  useLayoutEffect(() => {
+    const target = focusMove.current;
+    if (!target) return;
+    const row = list.current?.querySelector(`[data-stop-id="${target.id}"]`);
+    const preferred = row?.querySelector<HTMLButtonElement>(
+      `[data-direction="${target.direction}"]:not(:disabled)`,
+    );
+    const fallback = row?.querySelector<HTMLButtonElement>(
+      "[data-direction]:not(:disabled)",
+    );
+    (preferred ?? fallback)?.focus();
+    focusMove.current = null;
+  }, [stops]);
+
+  function move(index: number, direction: Direction) {
+    focusMove.current = { id: stops[index].id, direction };
+    onMove(index, direction);
+    setAnnouncement(
+      `${stops[index].pub.name} moved to hole ${index + (direction === "earlier" ? 0 : 2)}.`,
+    );
+  }
+
   return (
     <section className="stack-tight">
       <h2 className="eyebrow">Your route so far</h2>
-      <ol className="pub-list" aria-label="Your route so far">
-        {pubs.map((pub, index) => (
-          <li key={index}>
+      {stops.length > 1 && (
+        <p className="text-sm">
+          Move stops to change the hole order. Scores stay with their hole
+          numbers.
+        </p>
+      )}
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+      <ol ref={list} className="pub-list" aria-label="Your route so far">
+        {stops.map(({ id, pub }, index) => (
+          <li key={id} className="route-stop" data-stop-id={id}>
             <span className="stop-number" aria-hidden="true">
               {index + 1}
             </span>
             <span>{pub.name}</span>
-            {/* Removing from the middle would move every later hole. */}
-            {index === pubs.length - 1 && (
-              <button
-                type="button"
-                data-danger
-                onClick={onRemoveLast}
-                aria-label={`Remove ${pub.name}`}
-              >
-                Remove
-              </button>
-            )}
+            <div className="route-stop-actions">
+              {(["earlier", "later"] as const).map((direction) => (
+                <button
+                  key={direction}
+                  type="button"
+                  data-direction={direction}
+                  disabled={
+                    saving ||
+                    (direction === "earlier"
+                      ? index === 0
+                      : index === stops.length - 1)
+                  }
+                  aria-label={`Move ${pub.name} ${direction} (hole ${index + 1})`}
+                  onClick={() => move(index, direction)}
+                >
+                  <span aria-hidden="true">
+                    {direction === "earlier" ? "↑" : "↓"}
+                  </span>
+                </button>
+              ))}
+              {index === stops.length - 1 && (
+                <button
+                  type="button"
+                  data-danger
+                  disabled={saving}
+                  onClick={onRemoveLast}
+                  aria-label={`Remove ${pub.name}`}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
           </li>
         ))}
       </ol>
@@ -65,17 +127,31 @@ function RouteSoFar({
 }
 
 export default function RouteBuilder({ initialPubs }: { initialPubs: Pub[] }) {
-  const [pubs, setSelectedPubs] = useState<Pub[]>(initialPubs);
+  const [stops, setStops] = useState<RouteStop[]>(() =>
+    initialPubs.map((pub, id) => ({ id, pub })),
+  );
+  const nextId = useRef(initialPubs.length);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
   const { getGameCode, getPlayerId } = useLocalStorage();
+  const pubs = useMemo(() => stops.map((stop) => stop.pub), [stops]);
   const complete = pubs.length === REQUIRED_PUB_COUNT;
 
-  const add = ({ name, latitude, longitude }: PlaceSearchResult) =>
-    setSelectedPubs((current) =>
-      [...current, { name, latitude, longitude }].slice(0, REQUIRED_PUB_COUNT),
-    );
+  function add({ name, latitude, longitude }: PlaceSearchResult) {
+    const stop = { id: nextId.current++, pub: { name, latitude, longitude } };
+    setStops((current) => [...current, stop].slice(0, REQUIRED_PUB_COUNT));
+  }
+
+  function move(index: number, direction: Direction) {
+    setStops((current) => {
+      const destination = index + (direction === "earlier" ? -1 : 1);
+      if (destination < 0 || destination >= current.length) return current;
+      const next = [...current];
+      [next[index], next[destination]] = [next[destination], next[index]];
+      return next;
+    });
+  }
 
   const save = async () => {
     const gameCode = getGameCode();
@@ -111,17 +187,19 @@ export default function RouteBuilder({ initialPubs }: { initialPubs: Pub[] }) {
       </div>
       <div className="editor-columns">
         <div className="stack">
-          {!complete && (
+          {!complete && !saving && (
             <PubSearchAutocomplete
               onSelect={add}
               biasLatitude={pubs[0]?.latitude}
               biasLongitude={pubs[0]?.longitude}
             />
           )}
-          {pubs.length > 0 && (
+          {stops.length > 0 && (
             <RouteSoFar
-              pubs={pubs}
-              onRemoveLast={() => setSelectedPubs(pubs.slice(0, -1))}
+              stops={stops}
+              saving={saving}
+              onMove={move}
+              onRemoveLast={() => setStops((current) => current.slice(0, -1))}
             />
           )}
           {error && <ErrorMessage message={error} />}
